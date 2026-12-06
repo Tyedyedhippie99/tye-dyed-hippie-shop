@@ -12,22 +12,22 @@ jobs:
     steps:
       - name: Verify access to the storefront project
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFARE_API_TOKEN }}
         run: |
           account_id=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
           api_token=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')
           if [[ -z "$account_id" ]]; then
-            echo 'CLOUDFLARE_ACCOUNT_ID: missing from this workflow run.' >&2
+            echo 'CLOUD_ACCOUNT_ID: missing from this workflow run.' >&2
           elif [[ ! "$account_id" =~ ^[a-fA-F0-9]{32}$ ]]; then
-            echo 'CLOUDFLARE_ACCOUNT_ID: present, but it is not a 32-character hexadecimal account ID.' >&2
+            echo 'CLOUD_ACCOUNT_ID: present, but it is not a 32-character hexadecimal account ID.' >&2
           else
-            echo 'CLOUDFLARE_ACCOUNT_ID: present and valid format.'
+            echo 'CLOUD_ACCOUNT_ID: present and valid format.'
           fi
           if [[ -z "$api_token" ]]; then
-            echo 'CLOUDFLARE_API_TOKEN: missing from this workflow run.' >&2
+            echo 'CLOUDFARE_API_TOKEN: missing from this workflow run.' >&2
           else
-            echo 'CLOUDFLARE_API_TOKEN: present.'
+            echo 'CLOUDFARE_API_TOKEN: present.'
           fi
           if [[ ! "$account_id" =~ ^[a-fA-F0-9]{32}$ || -z "$api_token" ]]; then exit 1; fi
           echo "::add-mask::$account_id"
