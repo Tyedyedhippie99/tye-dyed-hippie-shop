@@ -1,8 +1,7 @@
 export const artistChoice = { id: 'artist-choice', name: 'Leave the design to Andrew' };
 export const salesMessage = 'Your Colors. Your Style. Your Original Creation.';
 export const handcrafted = 'I make each piece by hand. Pick a design and colors you love, and I’ll make something with its own character. That’s one of my favorite things about TYE DYE.';
-export const paymentPolicy = 'No upfront payments or deposits accepted.';
-export const paymentTiming = 'I’ll send you photos of your finished piece for your approval. Full payment is due after you approve the photos and before your order ships.';
+export const paymentTiming = 'I’ll send you photos of your finished piece for your approval. Full payment, including shipping and any applicable taxes, is due after you approve the photos and before your order ships.';
 export const sizingConfirmation = 'I’ll confirm your sizing and check garment availability with you before I start.';
 
 // Add only artwork photographs that Andrew has approved for public storefront use.
@@ -13,7 +12,8 @@ export const matchingHearts = {
   name: 'Two Hearts Become One',
   button: 'Order Your Matching Heart Shirts',
   copy: [
-    'Two shirts. One heart. Stand beside the one you love, put your arms around each other, and bring your two hearts together.',
+    'Two Shirts. One Heart.',
+    'Stand beside the one you love, put your arms around each other, and bring your two hearts together.',
     'Choose your favorite colors and individual shirt sizes, and I would love to make a pair special for you!',
     'Perfect for couples, weddings, anniversaries, Valentine’s Day or simply celebrating your love for one another.',
   ],
@@ -50,8 +50,7 @@ export const overallsSizes = [
 
 export const customProducts = [
   { id: 'bedding', name: 'Custom TYE DYED Bedding', sizes: beddingSizes, variants: [
-    ['complete-set', 'Complete bedding set'], ['fitted-sheet', 'Fitted sheet'], ['flat-sheet', 'Flat sheet'],
-    ['pillowcases', 'Pillowcases'], ['coordinated', 'Coordinated bedding combination'],
+    ['complete-set', 'Complete bedding set'], ['pillowcases', 'Matching pillowcase pair'],
   ] },
   { id: 'overalls', name: 'Custom TYE DYED Overalls', overallsSizes, variants: [
     ['individual', 'Individual overalls'], ['couples', 'Matching couples overalls'],
@@ -80,8 +79,8 @@ export const flagships = [
     detailPhoto: 'gallery-add-095', companionPhoto: 'gallery-add-027',
     subtitle: 'Why should your clothes have all the fun?',
     description: 'Let’s bring some groovy color into your bedroom! Choose your favorite colors and bed size, and I’ll create a bedding set especially for you.',
-    details: 'I can make you a whole coordinated set or just the pieces you need. Pick fitted sheets, flat sheets, pillowcases or a combination in California King, King, Queen, Full, Twin or Twin XL.',
-    seo: 'Request custom TYE DYED bedding, sheets, pillowcases, or a complete coordinated bedding set in six standard sizes.',
+    details: 'I can make a complete bedding set in your colors. Each set includes a fitted sheet, a flat sheet and coordinating pillowcases. I also make matching pillowcase pairs separately.',
+    seo: 'Request a complete custom TYE DYED bedding set in six standard sizes or a matching pair of pillowcases.',
     button: 'Order Custom Bedding', collection: 'complete-set' },
   { id: 'overalls', title: 'Custom TYE DYED Overalls', photoIds: ['gallery-024', 'gallery-003', 'gallery-025', 'gallery-009'],
     companionPhoto: 'gallery-025',
@@ -103,14 +102,19 @@ export const storefrontOffers = [
     copy: 'I’ll send waves of your favorite colors rolling across a custom Ripple shirt.' },
   { title: 'Lost Universe Collection', product: 'shirt', design: 'lost-universe', expansionPhoto: 'gallery-add-023', shop: 't-shirts',
     copy: 'This shirt is from my Lost Universe collection. Let’s make one in your colors.' },
-  { title: 'Galaxy Designs', product: 'shirt', design: 'galaxy', photo: 'gallery-037', shop: 't-shirts',
+  { title: 'Galaxy Designs', product: 'galaxy-request', design: 'galaxy', photo: 'gallery-037', shop: 't-shirts',
     copy: 'Tell me what your little corner of the universe looks like. I’ll bring the stars.' },
   { title: 'Peace Sign Designs', product: 'shirt', design: 'peace-signs', photo: 'gallery-007', shop: 't-shirts',
     copy: 'I’ll put peace front and center, with your favorite colors all around it.' },
+  { title: 'Smiley Face Shirts', product: 'shirt', design: 'smiley-face', photo: 'gallery-041', shop: 't-shirts',
+    copy: 'Pick the colors you’d like around that big smile.' },
   { title: 'Hoodies', product: 'hoodie', design: 'spiral', photo: 'gallery-020', shop: 'hoodies',
     copy: 'Let’s make your favorite layer a little brighter. I can carry the color all the way out to the sleeves.' },
   { title: 'Long-Sleeve Shirts', product: 'long-sleeve', design: 'hearts', photo: 'gallery-014', expansionPhoto: 'gallery-add-082', shop: 'long-sleeve-shirts',
     copy: 'Give me a few colors you love and I’ll keep them flowing right down the sleeves.' },
+  { title: 'Tank Tops', product: 'tank-top', design: 'spiral', expansionPhoto: 'gallery-add-052', copy: 'Pick your favorite colors and let’s make a tank top for bright days.' },
+  { title: 'Crewneck Sweatshirts', product: 'sweatshirt', design: 'spiral', expansionPhoto: 'gallery-add-060', copy: 'Stay cozy in something I dyed just for you.' },
+  { title: 'Little Hippies', product: 'baby-one-piece', expansionPhoto: 'gallery-add-031', copy: 'A little color for your littlest hippies. Ask me about onesies or children’s T-shirts.' },
   { title: 'Dresses', product: 'dress', design: 'hearts', photo: 'gallery-057', expansionPhoto: 'gallery-add-051', shop: 'dresses',
     copy: 'I’ll make a dress in your colors, and I’d love to work in a heart if that feels like you.' },
   { title: 'Matching Couples Collections', product: matchingHearts.id, design: 'hearts', photo: 'gallery-036', collectionPage: '/matching-couples/',

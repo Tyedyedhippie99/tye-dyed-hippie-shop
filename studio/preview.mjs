@@ -8,13 +8,13 @@ import { handleOrderRequest } from './orders/api.js';
 const privateGallery = process.argv.includes('--private-gallery');
 const demoOrders = process.argv.includes('--orders-preview');
 const port = Number(process.env.PORT || 3000);
-const output = resolve(import.meta.dirname, privateGallery ? 'dist-private' : 'dist');
+const output = resolve(import.meta.dirname, privateGallery ? 'dist-private' : process.argv.includes('--public-gallery') ? 'dist-release' : 'dist');
 const localOrigins = [`http://localhost:${port}`, `http://127.0.0.1:${port}`];
 const siteOrigin = process.env.STOREFRONT_PREVIEW_ORIGIN || localOrigins[1];
 const types = new Map(Object.entries({
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
-  '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png',
+  '.xml': 'application/xml; charset=utf-8', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.woff2': 'font/woff2',
   '.vtt': 'text/vtt; charset=utf-8', '.mp4': 'video/mp4', '.webm': 'video/webm',
   '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg',

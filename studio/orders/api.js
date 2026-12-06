@@ -1,4 +1,5 @@
 import { checkOwner, checkTurnstile } from './access.js';
+import { currentPricing, pricedOrder, pricingRoute } from './pricing-store.js';
 import { handleArtInAction } from './art-in-action.js';
 import { emailPattern, json, limitedRequest, privateHeaders, readForm, RequestError, requireInput, value } from './request.js';
 import { deliverDue, maxAttempts } from './notifications.js';
@@ -67,10 +68,10 @@ function productInput(form, products) {
   };
 }
 
-function orderInput(form, catalog) {
+function orderInput(form, catalog, pricing) {
   const designId = value(form, 'design', 'signature design', 64);
   const design = catalog.designs.find(item => item.id === designId);
-  requireInput(design, 'Select a signature design.');
+  requireInput(pricing || design, 'Select a signature design.');
   const photoId = value(form, 'inspiration', 'inspiration photograph', 64, false);
   const photo = catalog.photos.find(item => item.id === photoId);
   requireInput(!photoId || photo, 'Choose a photograph from the inspiration gallery.');
@@ -79,12 +80,14 @@ function orderInput(form, catalog) {
   const phone = value(form, 'phone', 'phone number', 35);
   const desiredDate = value(form, 'desiredDate', 'desired completion date', 10, false);
   const quantity = Number(value(form, 'quantity', 'quantity', 3));
-  const product = productInput(form, catalog.products);
+  const fulfillment = choose(form, 'fulfillment', 'fulfillment method', ['Shipping', 'Local pickup']);
+  const product = pricing ? pricedOrder(form, pricing, quantity, fulfillment) : productInput(form, catalog.products);
+  if (pricing && product.productId === 'overalls') Object.assign(product, { waist: measurement(form, 'waist'), inseam: measurement(form, 'inseam') });
   requireInput(emailPattern.test(email), 'Enter a valid email address.');
   requireInput(/^\+?[\d\s().-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 7, 'Enter a valid phone number.');
   requireInput(Number.isInteger(quantity) && quantity >= 1 && quantity <= 999, 'Enter a quantity between 1 and 999.');
   if (product.productId === 'two-hearts-become-one') {
-    requireInput(quantity === 2 && designId === 'hearts', 'Choose two matching heart shirts.');
+    if (!pricing) requireInput(quantity === 2 && designId === 'hearts', 'Choose two matching heart shirts.');
     requireInput(!photo || photo.pair, 'Choose a photograph from the matching heart shirt examples.');
   }
   if (desiredDate) {
@@ -95,10 +98,10 @@ function orderInput(form, catalog) {
   return {
     customer: { name: value(form, 'name', 'customer name', 100), email, phone,
       contact: choose(form, 'contact', 'contact method', ['Email', 'Text', 'Phone call']) },
-    details: { designId, designName: design.name, photo: photo || null, ...product,
+    details: { designId, designName: design?.name, photo: photo || null, ...product,
       quantity, colors: value(form, 'colors', 'preferred colors', 240, false),
       special: value(form, 'special', 'special requests', 2000, false), desiredDate,
-      fulfillment: choose(form, 'fulfillment', 'fulfillment method', ['Shipping', 'Local pickup']),
+      fulfillment,
       payment: choose(form, 'payment', 'payment method', methods) },
   };
 }
@@ -141,7 +144,8 @@ async function orderRoute(request, env, services) {
   const token = form.get('cf-turnstile-response');
   requireInput(services.demo || (typeof token === 'string' && await checkTurnstile(token, env, env.SITE_ORIGIN)),
     'Please complete the spam check and try again.');
-  const { customer, details } = orderInput(form, env.ORDER_CATALOG);
+  const pricing = env.ORDER_CATALOG.priced ? await currentPricing(env) : null;
+  const { customer, details } = orderInput(form, env.ORDER_CATALOG, pricing);
   const files = await orderPhotos(form, 'references');
   const id = 'TDH-' + crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();
   const now = Date.now();
@@ -376,9 +380,11 @@ export async function handleOrderRequest(request, env, ctx, services = {}) {
         pathname === '/api/owner/art-in-action' || pathname.startsWith('/api/owner/art-in-action/')) {
       return await handleArtInAction(request, env, pathname, services);
     }
+    if (pathname === '/api/pricing' || pathname === '/api/owner/pricing') return await pricingRoute(request, env, ownerApiPath);
     if (ownerApiPath) return await ownerApi(request, env, pathname, ctx, services);
     if (pathname === '/api/custom/config' && request.method === 'GET') {
-      return json({ enabled: services.demo || isEnabled(env), demo: Boolean(services.demo),
+      const pricing = env.ORDER_CATALOG.priced ? await currentPricing(env) : null;
+      return json({ enabled: services.demo || isEnabled(env), demo: Boolean(services.demo), pricing,
         siteKey: services.demo ? null : env.TURNSTILE_SITE_KEY || null, catalog: env.ORDER_CATALOG });
     }
     if (pathname === '/api/custom/requests' && request.method === 'POST') {

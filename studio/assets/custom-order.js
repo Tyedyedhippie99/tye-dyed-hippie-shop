@@ -1,3 +1,5 @@
+import { moneyUSD, priceEstimate, priceLabel, priceRule } from './pricing.js';
+
 const form = document.querySelector('#custom-order');
 const availability = document.querySelector('#custom-availability');
 const confirmation = document.querySelector('#request-confirmation');
@@ -13,6 +15,12 @@ const requestKey = crypto.randomUUID();
 let widget;
 let catalog;
 let demo = false;
+let pricing;
+let rule;
+let mixed = false;
+const estimate = document.querySelector('#order-estimate');
+const counts = document.querySelector('#overall-matching-sizes');
+const quantity = form.elements.quantity;
 
 function selectPhoto() {
   const photo = catalog.photos.find(entry => entry.id === inspiration.value);
@@ -48,44 +56,105 @@ function field(selector, enabled, required = false) {
   input.required = enabled && required;
 }
 
-function matchingSizes() {
-  const visible = product.value === 'overalls' && collection.value !== 'individual';
-  const sizes = document.querySelector('#overall-matching-sizes');
-  sizes.hidden = !visible;
-  for (const option of sizes.querySelectorAll('input')) option.disabled = !visible;
+function options(el, choices, selected, prompt) {
+  el.replaceChildren(...(prompt ? [new Option(prompt, '')] : []), ...choices.map(([id, label]) => new Option(label, id)));
+  if (choices.some(([id]) => id === selected)) el.value = selected;
 }
 
-function selectProduct(collectionId = '') {
-  const item = catalog.products.find(entry => entry.id === product.value);
-  const bedding = item?.id === 'bedding';
-  const overalls = item?.id === 'overalls';
-  const pair = item?.id === matchingHearts;
-  const variants = item?.variants || [];
-  document.querySelector('#collection-label').textContent = bedding ? 'Bedding combination' : 'Overalls collection';
-  collection.replaceChildren(...variants.map(([id, name]) => new Option(name, id)));
-  if (variants.some(([id]) => id === collectionId)) collection.value = collectionId;
-  field('#collection-field', Boolean(variants.length), true);
-  field('#regular-size-field', !bedding && !overalls && !pair, true);
+function selectProduct(variant = '', requestedDesign = design.value) {
+  const item = pricing.book.products[product.value];
+  const choices = (item?.variants || []).filter(option => option.available !== false);
+  options(collection, choices.map(({ id, name }) => [id, name]), variant);
+  field('#collection-field', choices.length > 0, true);
+  selectOptions(requestedDesign);
+}
+
+function selectOptions(requestedDesign) {
+  rule = priceRule(pricing.book, product.value, collection.value);
+  const overalls = product.value === 'overalls';
+  mixed = overalls && Boolean(collection.value) && collection.value !== 'individual';
+  const pair = rule?.sizeMode === 'pair';
+  const custom = rule?.sizeMode === 'custom' || rule?.sizeMode === 'dimensions';
+  const available = (rule?.sizes || []).filter(size => !rule.unavailableSizes?.includes(size));
+  const sizes = available.map(size => [size, rule?.limitedSizes?.includes(size)
+    ? size + (product.value === 'tank-top' ? ' · subject to garment availability' : ' · limited availability, subject to confirmation') : size]);
+  for (const input of [form.elements.listedSize, form.elements.firstShirtSize, form.elements.secondShirtSize]) {
+    options(input, sizes, input.value, 'Choose a size');
+  }
+  options(design, Object.keys(rule?.designs || {}).map(id => [id, pricing.book.designs[id]]), requestedDesign);
+  field('#priced-size-field', Boolean(rule?.sizes?.length) && !mixed && !pair, true);
+  field('#regular-size-field', custom, true);
   field('#first-shirt-size', pair, true);
   field('#second-shirt-size', pair, true);
-  const quantity = form.elements.quantity;
-  if (pair) {
-    design.value = 'hearts';
-    quantity.value = '2';
-  } else if (quantity.readOnly) {
-    quantity.value = '1';
-  }
-  quantity.readOnly = pair;
-  for (const option of design.options) option.disabled = pair && option.value !== 'hearts';
-  field('#overalls-size-field', overalls, true);
-  field('#bedding-size-field', bedding, true);
-  field('#other-product-field', item?.id === 'other', true);
+  field('#other-product-field', product.value === 'other', true);
+  const pillowcases = priceRule(pricing.book, 'bedding', 'pillowcases');
+  field('#extra-pairs-field', product.value === 'bedding' && collection.value === 'complete-set' && Number.isInteger(pillowcases?.base));
+  document.querySelector('#regular-size-label').textContent = rule?.sizeMode === 'dimensions' ? 'Preferred dimensions' : 'Preferred size';
   for (const label of form.querySelectorAll('.overall-measure')) {
     label.hidden = !overalls;
     label.querySelector('input').disabled = !overalls;
   }
   document.querySelector('#custom-overalls-sizing').hidden = !overalls;
-  matchingSizes();
+  const saved = new Map([...counts.querySelectorAll('input')].map(input => [input.name, input.value]));
+  for (const field of counts.querySelectorAll('label')) field.remove();
+  for (const [size, title] of mixed ? sizes : []) {
+    const label = document.createElement('label');
+    label.textContent = title;
+    const input = document.createElement('input');
+    const key = 'count-' + size;
+    Object.assign(input, { name: key, type: 'number', min: '0', max: '999', value: saved.get(key) || '0', inputMode: 'numeric' });
+    label.append(input);
+    counts.append(label);
+  }
+  counts.hidden = !mixed;
+  if (quantity.readOnly && !mixed) quantity.value = '1';
+  quantity.readOnly = mixed;
+  document.querySelector('#quantity-label').textContent = rule?.unit === 'pair' ? 'Quantity (pairs)' : 'Quantity';
+  showEstimate();
+}
+
+function getSelection() {
+  const size = form.elements.listedSize.disabled
+    ? (form.elements.customSize.disabled ? '' : form.elements.customSize.value) : form.elements.listedSize.value;
+  const mixedCounts = mixed ? [...counts.querySelectorAll('input')].map(input => [input.name.slice(6), Number(input.value)]).filter(([, count]) => count) : undefined;
+  if (mixed) quantity.value = String(mixedCounts.reduce((total, [, count]) => total + count, 0));
+  return { product: product.value, variant: collection.value, design: design.value, size, quantity: Number(quantity.value),
+    first: form.elements.firstShirtSize.value, second: form.elements.secondShirtSize.value, counts: mixedCounts,
+    extraPairs: form.elements.extraPairs.disabled ? 0 : Number(form.elements.extraPairs.value) };
+}
+
+function showEstimate() {
+  if (!pricing) return;
+  const selected = getSelection();
+  const price = priceEstimate(pricing.book, selected);
+  const lines = [];
+  if (price.error) {
+    lines.push(price.error);
+  } else if (price.quote) {
+    lines.push(priceLabel(pricing.book, selected.product, selected.design, selected.variant));
+    if (selected.product === 'dress' && price.quote.min && price.quote.max) {
+      lines.push(`Typical range ${moneyUSD(price.quote.min)}–${moneyUSD(price.quote.max)}. I’ll confirm the final price personally.`);
+    } else lines.push('I’ll confirm your product price personally.');
+  } else {
+    lines.push(`Estimated product subtotal ${moneyUSD(price.subtotal)}`);
+    lines.push(`Product price ${moneyUSD(price.base)} for ${price.quantity} ${price.unit}${price.quantity === 1 ? '' : 's'}`);
+    if (price.designUpgrade) lines.push(`Design upgrade +${moneyUSD(price.designUpgrade)}`);
+    if (price.sizeSurcharge) lines.push(`Size surcharge +${moneyUSD(price.sizeSurcharge)}`);
+    if (price.extras) lines.push(`${price.extraPairs} matching pillowcase pair${price.extraPairs > 1 ? 's' : ''} +${moneyUSD(price.extras)}`);
+    if (price.pillowcases) lines.push(`Each set includes a fitted sheet, flat sheet and ${price.pillowcases} pillowcase${price.pillowcases === 1 ? '' : 's'}.`);
+  }
+  if (price.limited?.length) lines.push(selected.product === 'tank-top' ? 'I’ll confirm 4XL tank top availability personally.'
+    : `${price.limited.join(', ')} has limited availability and is subject to my personal confirmation.`);
+  lines.push('I’ll confirm shipping and any applicable taxes personally. No payment is due now.');
+  estimate.replaceChildren(...lines.map((line, index) => {
+    const item = document.createElement(index === 0 ? 'strong' : 'p');
+    item.textContent = line;
+    return item;
+  }));
+}
+
+function setDestination() {
+  field('#destination-field', form.elements.fulfillment.value === 'Shipping', true);
 }
 
 function loadChallenge(sitekey) {
@@ -110,15 +179,17 @@ async function prepareForm() {
     return;
   }
   catalog = config.catalog;
+  pricing = config.pricing;
   demo = config.demo;
   const query = new URLSearchParams(location.search);
   const linkedPhoto = catalog.photos.find(photo => photo.id === query.get('photo'));
   const initialDesign = query.get('design') || linkedPhoto?.design;
   const initialProduct = query.get('product') || linkedPhoto?.product;
-  if (catalog.designs.some(entry => entry.id === initialDesign)) design.value = initialDesign;
-  if (catalog.products.some(entry => entry.id === initialProduct)) product.value = initialProduct;
-  selectProduct(query.get('collection'));
+  options(product, Object.entries(pricing.book.products).filter(([, item]) => item.available !== false)
+    .map(([id, { name }]) => [id, name]), initialProduct, 'Choose a product');
+  selectProduct(query.get('collection') || '', initialDesign);
   orderPhotos(query.get('photo'));
+  setDestination();
   if (config.siteKey) await loadChallenge(config.siteKey);
   availability.textContent = demo ? 'Private test preview. Use sample information only. Email is captured locally.' : '';
   form.hidden = false;
@@ -130,7 +201,12 @@ product.addEventListener('change', () => {
   orderPhotos();
 });
 inspiration.addEventListener('change', selectPhoto);
-collection.addEventListener('change', matchingSizes);
+collection.addEventListener('change', () => {
+  selectOptions(design.value);
+  orderPhotos();
+});
+form.elements.fulfillment.addEventListener('change', setDestination);
+for (const name of ['change', 'input']) form.addEventListener(name, showEstimate);
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -139,7 +215,15 @@ form.addEventListener('submit', async event => {
     status.textContent = 'Use up to three photos, each 1.5 MB or smaller.';
     return;
   }
+  const selection = getSelection();
+  const price = priceEstimate(pricing.book, selection);
+  if (price.error) {
+    status.textContent = price.error;
+    return;
+  }
   const data = new FormData(form);
+  data.set('size', selection.size);
+  data.set('pricingVersion', String(pricing.version));
   data.set('requestKey', requestKey);
   submit.disabled = true;
   status.textContent = 'Saving your request…';

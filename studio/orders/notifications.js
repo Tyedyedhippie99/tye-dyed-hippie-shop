@@ -11,6 +11,8 @@ function signedUpEmail(order, kind, env) {
     `Preferred contact: ${customer.contact}`,
   ];
   const design = details.designName;
+  const estimate = details.pricing;
+  const dollars = amount => '$' + (amount / 100).toFixed(2);
   const artwork = details.photo ? [details.photo.pair, details.photo.alt, new URL(details.photo.src, env.SITE_ORIGIN)]
     .filter(Boolean).join('\n') : 'No photograph selected';
   const response = [
@@ -21,7 +23,9 @@ function signedUpEmail(order, kind, env) {
     ...(details.additionalSizes?.length ? [`Additional requested sizes: ${details.additionalSizes.join(', ')}`] : []),
     ...(details.waist ? [`Waist: ${details.waist} in`] : []),
     ...(details.inseam ? [`Inseam: ${details.inseam} in`] : []),
-    `Quantity: ${details.quantity}`,
+    `Quantity: ${details.quantity}${estimate ? ' ' + estimate.unit + (details.quantity === 1 ? '' : 's') : ''}`,
+    ...(estimate?.subtotal != null ? [`Estimated product subtotal: ${dollars(estimate.subtotal)} before shipping and any tax`] : []),
+    ...(details.destination ? [`Shipping destination: ${details.destination}`] : []),
     `Colors: ${details.colors || 'No preference'}`, `Special requests: ${details.special || 'None'}`,
     `Desired date: ${details.desiredDate || 'Flexible'}`, `Fulfillment: ${details.fulfillment}`,
     `Preferred payment: ${details.payment}`,

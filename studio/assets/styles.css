@@ -489,3 +489,25 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
   .action-viewer figure img { height: 55vh; }
 }
 .action-owner-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+
+.product-price { font-weight: 700; color: var(--purple-deep); }
+.price-table { width: 100%; border-collapse: collapse; text-align: left; margin-block: .65rem; font-size: .95rem; }
+.price-table td, .price-table th { vertical-align: top; border-bottom: 1px solid var(--line); padding: .46rem .35rem; }
+.price-table th { font-weight: 600; }
+.price-table td { color: var(--purple-deep); font-weight: 700; text-align: right; }
+.pricing-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 1rem; margin-top: 1.25rem; align-items: start; }
+.price-directory-card { border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(.8rem, 2.25vw, 1.4rem); background: var(--panel); }
+.price-directory-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; background: var(--mat); margin-bottom: .8rem; }
+.price-directory-card h2 { font-size: 1.6rem; }
+.order-estimate { background: var(--lavender); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem; }
+.order-estimate strong { display: block; color: var(--purple-deep); font-size: 1.3rem; }
+.order-estimate p { margin-top: .25rem; color: var(--quiet); }
+.order-steps summary { cursor: pointer; font-weight: 700; }
+.custom-form fieldset.size-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: .5rem; border: 1px solid var(--line); padding: .65rem; }
+.custom-form fieldset.size-options label { display: grid; }
+.custom-form fieldset.size-options input { width: 100%; min-height: 44px; }
+.price-editor-set { min-width: 0; border: 1px solid var(--line); border-radius: .8rem; padding: 1rem; }
+.price-editor-row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; padding-block: .55rem; border-bottom: 1px solid var(--line); }
+.price-editor-row input[type="number"] { max-width: 10rem; }
+.custom-form .editor-toggle { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.custom-form .editor-toggle input { min-height: auto; width: 1.2rem; height: 1.2rem; accent-color: var(--purple); }

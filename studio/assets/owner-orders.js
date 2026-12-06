@@ -38,6 +38,14 @@ async function loadList(offset = 0) {
 }
 
 function fields(details) {
+  const estimate = details.pricing;
+  const pricing = estimate ? [
+    ['Product subtotal before upgrades', estimate.base == null ? 'Personal quote' : money(estimate.base)],
+    ...(estimate.designUpgrade ? [['Design upgrade', money(estimate.designUpgrade)]] : []),
+    ...(estimate.sizeSurcharge ? [['Size surcharge', money(estimate.sizeSurcharge)]] : []),
+    ...(estimate.extras ? [['Pillowcase pairs', money(estimate.extras)]] : []),
+    ...(estimate.subtotal == null ? [] : [['Estimated product subtotal', money(estimate.subtotal)]]),
+  ] : [];
   const rows = [
     ['Signature design', details.designName], ['Garment or product', details.product],
     ...(details.collectionName ? [['Collection', details.collectionName]] : []),
@@ -45,9 +53,9 @@ function fields(details) {
     ...(details.additionalSizes?.length ? [['Additional sizes', details.additionalSizes.join(', ')]] : []),
     ...(details.waist ? [['Waist', `${details.waist} in`]] : []),
     ...(details.inseam ? [['Inseam', `${details.inseam} in`]] : []),
-    ['Quantity', details.quantity], ['Preferred colors', details.colors],
+    ['Quantity', estimate ? `${details.quantity} ${estimate.unit}${details.quantity === 1 ? '' : 's'}` : details.quantity], ...pricing, ['Preferred colors', details.colors],
     ['Special requests', details.special], ['Desired date', details.desiredDate],
-    ['Fulfillment', details.fulfillment], ['Preferred payment', details.payment],
+    ['Fulfillment', details.fulfillment], ...(details.destination ? [['Shipping destination', details.destination]] : []), ['Preferred payment', details.payment],
   ];
   return `<dl class="order-summary">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value || '—')}</dd></div>`).join('')}</dl>`;
 }
@@ -64,6 +72,7 @@ function quoteForm(order, productionStages, methods) {
     ${priceField('artwork', 'Agreed artwork price', management.artwork)}
     ${priceField('tax', 'Applicable tax', management.tax)}
     ${priceField('shipping', 'Shipping charge', management.shipping)}</div>
+    <p>Agreed total including shipping and tax ${order.balance.total == null ? 'awaiting quote' : money(order.balance.total)}</p>
     <label>Production notes <textarea name="notes" rows="4" maxlength="4000">${escape(management.notes)}</textarea></label>
     <button class="button" type="submit">Save quote and production</button>
   </form>`;

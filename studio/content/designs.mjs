@@ -29,6 +29,9 @@ export const signatureDesigns = [
   { id: 'peace-signs', name: 'Peace Signs',
     description: 'Peace and love, right on your sleeve if you like. I can put the peace sign up front and let your favorite colors spread out around it.',
     photoIds: ['gallery-007', 'gallery-063', 'gallery-064'] },
+  { id: 'smiley-face', name: 'Smiley Face',
+    description: 'I put a big smile right in the middle. Pick your colors and I’ll give the smile a little room to shine.',
+    photoIds: ['gallery-041'] },
 ];
 
 export const paymentMessage = 'When I get your request, I’ll reach out so we can talk through your design, the price and when it might be ready. I accept Zelle, Venmo and Cash App. I’ll share payment details after we’ve worked out your order.';

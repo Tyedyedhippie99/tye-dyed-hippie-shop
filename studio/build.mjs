@@ -8,7 +8,9 @@ import { layout, pages } from './site.mjs';
 
 const root = import.meta.dirname;
 const privatePreview = process.argv.includes('--private-gallery');
-const output = join(root, privatePreview ? 'dist-private' : 'dist');
+const publicGallery = process.argv.includes('--public-gallery');
+if (publicGallery && privatePreview) throw new Error('Choose either the owner preview or the public release build.');
+const output = join(root, privatePreview ? 'dist-private' : publicGallery ? 'dist-release' : 'dist');
 const assets = join(root, 'assets');
 const privateSource = join(root, 'private-gallery');
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -125,7 +127,7 @@ async function archivePhoto(sourcePath, includeInPreview) {
 }
 
 const imported = [];
-if (privatePreview) {
+if (privatePreview || publicGallery) {
   imported.push(...JSON.parse(await readFile(join(privateSource, 'gallery.json'), 'utf8')));
   try {
     imported.push(...JSON.parse(await readFile(join(privateSource, 'gallery-expansion.json'), 'utf8')));
@@ -159,9 +161,15 @@ for (const item of imported) {
   if (item.displayDefault) archive.push({ ...item, src, variants });
 }
 
-const documents = pages(archive, { privatePreview });
+const documents = pages(archive, { privatePreview, publicGallery });
 unique(documents.map(page => page.path), 'Page paths');
-const controlFiles = {
+const controlFiles = publicGallery ? {
+  '_headers': '/*\n  X-Content-Type-Options: nosniff\n/owner/*\n  X-Robots-Tag: noindex, nofollow\n',
+  'robots.txt': `User-agent: *\nDisallow: /owner/\nDisallow: /api/\nSitemap: ${studio.origin}/sitemap.xml\n`,
+  'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${documents.filter(page =>
+    !page.path.startsWith('/owner/') && !page.canonicalPath && page.path !== '/404.html')
+    .map(page => `<url><loc>${studio.origin}${page.path}</loc></url>`).join('\n')}\n</urlset>\n`,
+} : {
   '_headers': '/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n',
   'robots.txt': 'User-agent: *\nDisallow: /\n',
 };
@@ -178,24 +186,26 @@ for (const [assetPath, source] of archiveAssets) {
 for (const page of documents) {
   const file = join(output, page.path, page.path.endsWith('/') ? 'index.html' : '');
   await mkdir(join(file, '..'), { recursive: true });
-  await writeFile(file, layout(page));
+  await writeFile(file, layout(page, { launch: publicGallery }));
 }
 for (const [name, contents] of Object.entries(controlFiles)) await writeFile(join(output, name), contents);
 const worker = join(output, '_worker.js');
 await mkdir(worker);
-for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js', 'request.js', 'art-in-action.js']) {
+for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js', 'request.js', 'art-in-action.js', 'pricing-store.js']) {
   await cp(join(root, 'orders', name), join(worker, name));
 }
+await cp(join(assets, 'pricing.js'), join(worker, 'pricing.js'));
 const portfolio = storefrontPhotos(archive);
 const designs = designsWithPhotos(portfolio);
 const references = new Map(portfolio.filter(photo => photo.category !== 'process').map(photo => [photo.id, photo]));
-if (privatePreview) {
+if (privatePreview || publicGallery) {
   for (const id of [...storefrontOffers.map(offer => offer.photo).filter(Boolean), ...flagships.flatMap(collection => collection.photoIds),
     ...signatureDesigns.flatMap(design => design.photoIds)]) {
     requireValue(references.has(id), `No authentic photo is configured for ${id}.`);
   }
 }
 const catalog = {
+  priced: true,
   products: customProducts,
   designs: [artistChoice, ...designs.map(({ id, name }) => ({ id, name }))],
   photos: [...references.values()].map(photo => {

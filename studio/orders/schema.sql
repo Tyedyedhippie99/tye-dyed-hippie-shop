@@ -78,3 +78,9 @@ CREATE TABLE IF NOT EXISTS action_photos (
 CREATE INDEX IF NOT EXISTS action_gallery_order ON action_photos(state, group_key, id);
 CREATE INDEX IF NOT EXISTS action_gallery_featured ON action_photos(state, featured DESC, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS action_owner_order ON action_photos(state, created_at DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS storefront_pricing (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  version INTEGER NOT NULL,
+  settings TEXT NOT NULL
+);
