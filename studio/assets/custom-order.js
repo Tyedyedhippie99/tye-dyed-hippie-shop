@@ -8,6 +8,7 @@ const design = form.elements.design;
 const product = form.elements.product;
 const collection = form.elements.collection;
 const inspiration = form.elements.inspiration;
+const matchingHearts = 'two-hearts-become-one';
 const requestKey = crypto.randomUUID();
 let widget;
 let catalog;
@@ -20,21 +21,22 @@ function selectPhoto() {
   const img = selected.querySelector('img');
   img.src = photo.thumb || photo.src;
   img.alt = photo.alt;
-  selected.querySelector('figcaption').textContent = photo.alt;
+  selected.querySelector('figcaption').textContent = [photo.pair, photo.title || photo.alt].filter(Boolean).join(' · ');
 }
 
 function orderPhotos(photoId = inspiration.value) {
-  const relevant = catalog.photos.filter(photo => photo.product === product.value || photo.design === design.value);
-  const other = catalog.photos.filter(photo => !relevant.includes(photo));
+  const pair = product.value === matchingHearts;
+  const relevant = catalog.photos.filter(photo => pair ? photo.pair : photo.product === product.value || photo.design === design.value);
+  const other = pair ? [] : catalog.photos.filter(photo => !relevant.includes(photo));
   inspiration.replaceChildren(new Option('No photo selected', ''));
-  for (const [label, photos] of [['Design and product inspiration', relevant], ['More gallery photographs', other]]) {
+  for (const [label, photos] of [[pair ? 'Matching heart shirt examples' : 'Design and product inspiration', relevant], ['More gallery photographs', other]]) {
     if (!photos.length) continue;
     const group = document.createElement('optgroup');
     group.label = label;
-    group.append(...photos.map(photo => new Option(photo.alt, photo.id)));
+    group.append(...photos.map(photo => new Option(photo.title || photo.alt, photo.id)));
     inspiration.append(group);
   }
-  if (catalog.photos.some(photo => photo.id === photoId)) inspiration.value = photoId;
+  if ([...inspiration.options].some(option => option.value === photoId)) inspiration.value = photoId;
   selectPhoto();
 }
 
@@ -57,12 +59,24 @@ function selectProduct(collectionId = '') {
   const item = catalog.products.find(entry => entry.id === product.value);
   const bedding = item?.id === 'bedding';
   const overalls = item?.id === 'overalls';
+  const pair = item?.id === matchingHearts;
   const variants = item?.variants || [];
   document.querySelector('#collection-label').textContent = bedding ? 'Bedding combination' : 'Overalls collection';
   collection.replaceChildren(...variants.map(([id, name]) => new Option(name, id)));
   if (variants.some(([id]) => id === collectionId)) collection.value = collectionId;
   field('#collection-field', Boolean(variants.length), true);
-  field('#regular-size-field', !bedding && !overalls, true);
+  field('#regular-size-field', !bedding && !overalls && !pair, true);
+  field('#first-shirt-size', pair, true);
+  field('#second-shirt-size', pair, true);
+  const quantity = form.elements.quantity;
+  if (pair) {
+    design.value = 'hearts';
+    quantity.value = '2';
+  } else if (quantity.readOnly) {
+    quantity.value = '1';
+  }
+  quantity.readOnly = pair;
+  for (const option of design.options) option.disabled = pair && option.value !== 'hearts';
   field('#overalls-size-field', overalls, true);
   field('#bedding-size-field', bedding, true);
   field('#other-product-field', item?.id === 'other', true);

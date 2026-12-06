@@ -27,6 +27,8 @@ node studio/preview.mjs --private-gallery
 
 The importer preserves the original WebP photos, creates smaller responsive versions, and keeps only the gallery metadata used by the site. Imported photos, metadata, and `studio/dist-private` are excluded from Git. The normal build in `studio/dist` excludes the package. Serve the private build through the authenticated owner preview.
 
+For the 123-photo expansion, extract both ZIPs to the same private staging directory, keeping the shared manifest, and run `python3 studio/import-gallery-expansion.py /path/to/staging` after the first import. The script verifies the complete set before generating optimized previews. It keeps the originals in staging and uses `content/gallery-expansion.tsv` for the reviewed gallery placement, captions and duplicate references. Rebuild with `--private-gallery` to include the expansion.
+
 The archive uses photo and group identifiers, while the shop continues to use its existing product records. Each piece in the package is historical and unavailable for purchase. The alternate creekside portrait is retained in the private source and omitted from the rendered preview. Before public release, confirm customer permission for website display, parent or guardian consent for any pictured minors, and any required rights for third-party motifs.
 
 Edit portfolio headings and descriptions by entry ID in `content/portfolio-copy.mjs`. Photo captions and alternative text use separate overrides keyed by photo ID, so reimporting the photo package preserves the edited copy.

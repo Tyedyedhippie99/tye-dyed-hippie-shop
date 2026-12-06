@@ -322,7 +322,7 @@ figcaption, .product-card-copy { padding: .9rem 1rem; color: var(--quiet); }
 .flagship-heading h3 a:hover { color: var(--orchid); }
 .flagship-copy > p, .order-card-copy > p { color: var(--quiet); }
 .flagship-copy .flagship-subtitle { color: var(--white); font: italic clamp(1.55rem, 3vw, 2.05rem)/1.1 var(--serif); }
-.flagship-heading .made-to-order, .order-card-copy .made-to-order { display: flex; align-items: center; gap: .5rem; color: var(--lime); font-size: .75rem; font-weight: 700; }
+.made-to-order { display: flex; align-items: center; gap: .5rem; color: var(--lime); font-size: .75rem; font-weight: 700; }
 .made-to-order svg { flex: none; }
 .storefront-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .9rem; }
 .flagship-copy .storefront-actions { margin-top: auto; padding-top: .65rem; }
@@ -338,6 +338,18 @@ figcaption, .product-card-copy { padding: .9rem 1rem; color: var(--quiet); }
 .portfolio-order { padding: 0 1rem .8rem; }
 .portfolio-order .text-link { min-height: 44px; }
 .order-sidebar .collection-photo { margin-top: 1rem; }
+.heart-feature { margin-block: clamp(1.4rem, 4vw, 3.5rem); padding: clamp(1rem, 3.4vw, 2.5rem); border: 1px solid #704984; border-radius: 8px; background: var(--panel); }
+.heart-feature-copy { max-width: 64ch; }
+.heart-feature-copy h2 { margin-block: .35rem .65rem; font: 900 clamp(2.4rem, 6vw, 4.4rem)/.95 var(--display); }
+.heart-feature-copy > p:not(.made-to-order) { margin-block: .6rem; color: var(--quiet); }
+.heart-examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.heart-example-group { margin-top: 1.65rem; }
+.heart-example-group .heart-examples { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: .6rem; }
+.heart-examples figure { overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: var(--dark); }
+.heart-examples img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+.heart-examples figcaption { padding: .7rem .85rem; }
+.heart-examples figcaption .text-link { min-height: 44px; }
+.heart-example-notice { margin-top: 1rem; }
 
 @media (min-width: 681px) and (max-width: 1080px) {
   .header-row { min-height: 65px; flex-wrap: wrap; }
@@ -356,6 +368,7 @@ figcaption, .product-card-copy { padding: .9rem 1rem; color: var(--quiet); }
   #order > .section-heading { margin-bottom: 1.2rem; }
   .order-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flagship-grid { grid-template-columns: 1fr; }
+  .heart-examples, .heart-example-group .heart-examples { grid-template-columns: 1fr; }
 }
 @media (max-width: 360px) {
   .order-grid { grid-template-columns: 1fr; }

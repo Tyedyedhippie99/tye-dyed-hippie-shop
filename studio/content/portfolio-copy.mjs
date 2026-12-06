@@ -1,5 +1,13 @@
 // Gallery headings and descriptions use stable entry IDs. They are independent of image alt text.
 export const portfolioCopy = {
+  'two-hearts-multicolor': {
+    title: 'Two Hearts Become One · Warm Rainbow Shirts',
+    description: 'See the two individually handcrafted shirts side by side and then separated, with half of the heart on each shirt.',
+  },
+  'two-hearts-couple-demo': {
+    title: 'Two Hearts Become One',
+    description: 'Two poses show how the half hearts meet when a couple wears their shirts together.',
+  },
   'blue-family': {
     title: 'Matching TYE DYED Family Overalls',
     description: 'Rich blues and violet carry through the matching TYE DYED overalls and the baby’s outfit.',

@@ -32,6 +32,7 @@ export function designsWithPhotos(photos) {
     photos: [...new Map([
       ...(design.approvedPhotos || []).map(photo => [photo.id, photo]),
       ...design.photoIds.flatMap(id => byId.has(id) ? [[id, byId.get(id)]] : []),
+      ...photos.filter(photo => photo.design === design.id).map(photo => [photo.id, photo]),
     ]).values()],
   }));
 }
@@ -41,6 +42,6 @@ export function storefrontPhotos(importedPhotos) {
   const byDesign = new Map(signatureDesigns.flatMap(design =>
     [...design.photoIds, ...(design.approvedPhotos || []).map(photo => photo.id)].map(id => [id, design.id])));
   return [...photos.values()].map(photo => ({
-    ...photo, ...portfolioPhotoCopy[photo.id], design: byDesign.get(photo.id),
+    ...photo, ...portfolioPhotoCopy[photo.id], design: byDesign.get(photo.id) || photo.design,
   }));
 }

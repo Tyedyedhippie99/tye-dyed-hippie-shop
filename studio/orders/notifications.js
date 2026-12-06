@@ -11,7 +11,8 @@ function signedUpEmail(order, kind, env) {
     `Preferred contact: ${customer.contact}`,
   ];
   const design = details.designName;
-  const artwork = details.photo ? `${details.photo.alt}\n${new URL(details.photo.src, env.SITE_ORIGIN)}` : 'No photograph selected';
+  const artwork = details.photo ? [details.photo.pair, details.photo.alt, new URL(details.photo.src, env.SITE_ORIGIN)]
+    .filter(Boolean).join('\n') : 'No photograph selected';
   const response = [
     `Request: ${order.id}`, `Signature design: ${design}`, `Inspiration: ${artwork}`,
     `Product: ${details.product}`,

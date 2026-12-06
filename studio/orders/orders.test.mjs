@@ -14,6 +14,8 @@ const origin = 'https://shop.example.test';
 const owner = 'owner@example.test';
 const path = '/api/custom/requests';
 const inspiration = { id: 'gallery-058', src: '/assets/portfolio/t-shirts/ripple.webp', alt: 'Ripple in blue and red.' };
+const heartInspiration = { id: 'gallery-add-100', src: '/assets/portfolio/matching-sets/gallery-add-100.webp',
+  alt: 'Two multicolor shirts joined to form one heart.', pair: 'Warm rainbow matching shirts' };
 const jpeg = Uint8Array.from([255, 216, 255, 224, 0, 8, 1, 2, 255, 217]);
 const publicForm = (requestKey, edits = {}, uploads = []) => {
   const form = new FormData();
@@ -36,7 +38,9 @@ async function harness(t) {
   const local = previewDatabase(directory);
   const env = {
     ORDERS_DB: local.database, SITE_ORIGIN: origin, EMAIL_FROM: 'shop@example.test', EMAIL_OWNER_TO: owner,
-    ORDER_CATALOG: { products: customProducts, designs: [artistChoice, { id: 'ripple', name: 'Ripple' }], photos: [inspiration] },
+    ORDER_CATALOG: { products: customProducts,
+      designs: [artistChoice, { id: 'ripple', name: 'Ripple' }, { id: 'hearts', name: 'Hearts' }],
+      photos: [inspiration, heartInspiration] },
     VERIFIED_PAYMENT_DETAILS: JSON.stringify({ Venmo: { verified: true, instructions: 'Private test instruction.' },
       Zelle: { verified: false, instructions: 'Unverified test instruction.' } }),
     ASSETS: { fetch: () => new Response('Owner shell') },
@@ -220,6 +224,37 @@ test('existing ready orders keep their quote and do not acquire shipping clearan
   assert.equal(order.management.shippingStatus, 'Not Ready to Ship');
   assert.equal(order.balance.total, 9500);
   assert.equal(order.management.notes, 'Prior order note.');
+});
+
+test('matching heart shirt requests require two sizes and keep the selected pair through confirmation', async t => {
+  const { directory, request, jobs } = await harness(t);
+  const pair = { product: 'two-hearts-become-one', design: 'hearts', inspiration: heartInspiration.id,
+    firstShirtSize: 'M', secondShirtSize: 'XL', colors: 'Turquoise and violet', size: '' };
+  const submit = edits => request(path, { method: 'POST', body: publicForm(crypto.randomUUID(), { ...pair, ...edits }) });
+  for (const invalid of [{ firstShirtSize: '' }, { secondShirtSize: '' }, { quantity: '1' },
+    { quantity: '3' }, { design: 'ripple' }, { inspiration: inspiration.id }]) {
+    assert.equal((await submit(invalid)).status, 400);
+  }
+  const submitted = await submit();
+  assert.equal(submitted.status, 201);
+  const { requestNumber } = await submitted.json();
+  await Promise.all(jobs);
+  const { order } = await (await request('/api/owner/orders/' + requestNumber)).json();
+  assert.equal(order.details.size, 'Shirt 1: M · Shirt 2: XL');
+  assert.equal(order.details.quantity, 2);
+  assert.equal(order.details.colors, 'Turquoise and violet');
+  assert.deepEqual(order.details.photo, heartInspiration);
+  const mail = new DatabaseSync(join(directory, 'orders.sqlite'), { readOnly: true });
+  t.after(() => mail.close());
+  const messages = mail.prepare('SELECT details FROM preview_mail').all().map(row => JSON.parse(row.details));
+  assert.equal(messages.length, 2);
+  for (const message of messages) {
+    assert.match(message.subject, new RegExp(requestNumber));
+    assert.ok(message.text.includes(heartInspiration.pair));
+    assert.ok(message.text.includes(origin + heartInspiration.src));
+    assert.ok(message.text.includes(order.details.size));
+    assert.ok(message.text.includes(order.details.colors));
+  }
 });
 
 test('supports only standard bedding sizes and carries collection, design and measurements into the owner email', async t => {

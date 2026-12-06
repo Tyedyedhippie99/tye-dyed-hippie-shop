@@ -175,7 +175,7 @@ async function showOrder(id, notice = '') {
         <a class="text-link" href="tel:${escape(tel)}">Call ${escape(customer.phone)}</a>
         <a class="text-link" href="sms:${escape(tel)}">Send a text</a></div>
       ${fields(details)}
-      ${details.photo ? `<figure class="selected-inspiration"><img src="${escape(details.photo.src)}" alt="${escape(details.photo.alt)}"><figcaption>Selected inspiration · ${escape(details.photo.alt)}</figcaption></figure>` : ''}
+      ${details.photo ? `<figure class="selected-inspiration"><img src="${escape(details.photo.src)}" alt="${escape(details.photo.alt)}"><figcaption>Selected inspiration · ${escape([details.photo.pair, details.photo.title || details.photo.alt].filter(Boolean).join(' · '))}</figcaption></figure>` : ''}
       ${order.attachments.length ? `<h4>Reference photographs</h4><div class="owner-references">${order.attachments.map((photo, index) =>
         `<a href="${base}/photos/${encodeURIComponent(photo.id)}"><img loading="lazy" src="${base}/photos/${encodeURIComponent(photo.id)}" alt="Customer reference photograph ${index + 1}"></a>`).join('')}</div>` : ''}
       <h4>Email notifications</h4><ul>${order.emails.map(email => {

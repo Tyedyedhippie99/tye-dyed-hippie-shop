@@ -92,6 +92,10 @@ function productInput(form, products) {
     requireInput(collection !== 'individual' || !additionalSizes.length, 'Additional sizes apply to matching or group overalls.');
   } else if (product.sizes) {
     size = choose(form, 'beddingSize', 'bedding size', product.sizes);
+  } else if (productId === 'two-hearts-become-one') {
+    const first = value(form, 'firstShirtSize', 'first shirt size', 45);
+    const second = value(form, 'secondShirtSize', 'second shirt size', 45);
+    size = `Shirt 1: ${first} · Shirt 2: ${second}`;
   } else {
     size = value(form, 'size', 'preferred size', 90);
   }
@@ -119,9 +123,14 @@ function orderInput(form, catalog) {
   const phone = value(form, 'phone', 'phone number', 35);
   const desiredDate = value(form, 'desiredDate', 'desired completion date', 10, false);
   const quantity = Number(value(form, 'quantity', 'quantity', 3));
+  const product = productInput(form, catalog.products);
   requireInput(emailPattern.test(email), 'Enter a valid email address.');
   requireInput(/^\+?[\d\s().-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 7, 'Enter a valid phone number.');
   requireInput(Number.isInteger(quantity) && quantity >= 1 && quantity <= 999, 'Enter a quantity between 1 and 999.');
+  if (product.productId === 'two-hearts-become-one') {
+    requireInput(quantity === 2 && designId === 'hearts', 'Choose two matching heart shirts.');
+    requireInput(!photo || photo.pair, 'Choose a photograph from the matching heart shirt examples.');
+  }
   if (desiredDate) {
     const date = new Date(desiredDate + 'T00:00:00Z');
     requireInput(/^\d{4}-\d\d-\d\d$/.test(desiredDate) && !Number.isNaN(date.valueOf()) &&
@@ -130,7 +139,7 @@ function orderInput(form, catalog) {
   return {
     customer: { name: value(form, 'name', 'customer name', 100), email, phone,
       contact: choose(form, 'contact', 'contact method', ['Email', 'Text', 'Phone call']) },
-    details: { designId, designName: design.name, photo: photo || null, ...productInput(form, catalog.products),
+    details: { designId, designName: design.name, photo: photo || null, ...product,
       quantity, colors: value(form, 'colors', 'preferred colors', 240, false),
       special: value(form, 'special', 'special requests', 2000, false), desiredDate,
       fulfillment: choose(form, 'fulfillment', 'fulfillment method', ['Shipping', 'Local pickup']),

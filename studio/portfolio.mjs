@@ -21,11 +21,19 @@ export const portfolioCategories = [
     description: 'See tightly spaced rainbow rings, broad concentric bands, and a scalloped mandala on larger pieces of fabric.' },
   { slug: 'faith', name: 'Faith-inspired creations', shop: 'christian-inspired-creations',
     description: 'A golden cross at the center of rainbow rings brings faith and TYE DYE together.' },
+  { slug: 'tank-tops', name: 'Sleeveless Tops', description: 'Explore bold color and signature designs on sleeveless tops.' },
+  { slug: 'sweatshirts', name: 'Sweatshirts', description: 'See how color flows across Andrew’s TYE DYED sweatshirts.' },
+  { slug: 'baby', name: 'Baby One-Pieces', description: 'See how bright colors and patterns fit on the smallest garments.' },
+  { slug: 'specialty-clothing', name: 'Other Wearable Art', description: 'Browse TYE DYE on button-ups and other garments.' },
 ];
 
-export function groupPhotos(photos) {
+export function groupPhotos(photos, { expandedBedding = false } = {}) {
   const entries = new Map();
-  for (const photo of photos) {
+  for (const original of photos) {
+    const photo = expandedBedding && original.id === 'gallery-070' ? {
+      ...original, group: 'bedding-cool-rainbow', position: 1, collection: 'complete-set',
+      title: 'Cool-Rimmed Rainbow Bedding with Pillowcases',
+    } : original;
     const id = photo.group || photo.id;
     if (!entries.has(id)) {
       const copy = portfolioCopy[id];
@@ -34,10 +42,15 @@ export function groupPhotos(photos) {
         category: photo.category,
         title: copy?.title || photo.title,
         description: copy?.description,
+        customTitle: Boolean(copy),
         photos: [],
       });
     }
     entries.get(id).photos.push(photo);
   }
-  return [...entries.values()];
+  return [...entries.values()].map(({ customTitle, ...entry }) => {
+    const ordered = entry.photos.some(photo => photo.position) ?
+      [...entry.photos].sort((first, second) => (first.position || 0) - (second.position || 0)) : entry.photos;
+    return { ...entry, photos: ordered, title: customTitle ? entry.title : ordered[0].title };
+  });
 }

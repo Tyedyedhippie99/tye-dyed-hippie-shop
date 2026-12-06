@@ -2,7 +2,7 @@ import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { studio, categories, products, gallery } from './content/store.mjs';
 import { designsWithPhotos, signatureDesigns, storefrontPhotos } from './content/designs.mjs';
-import { approvedStorefrontPhotos, artistChoice, customProducts, flagships, photoSelection, storefrontOffers } from './content/storefront.mjs';
+import { approvedStorefrontPhotos, artistChoice, customProducts, flagships, heartPairName, photoSelection, storefrontOffers } from './content/storefront.mjs';
 import { portfolioCategories } from './portfolio.mjs';
 import { layout, pages } from './site.mjs';
 
@@ -112,7 +112,7 @@ for (const link of studio.socialLinks) {
 }
 
 const archiveAssets = new Map();
-const archiveCategories = new Set([...portfolioCategories.map(category => category.slug), 'artist', 'customers']);
+const archiveCategories = new Set([...portfolioCategories.map(category => category.slug), 'artist', 'customers', 'process']);
 const archiveGroups = new Map();
 
 async function archivePhoto(sourcePath, includeInPreview) {
@@ -124,12 +124,21 @@ async function archivePhoto(sourcePath, includeInPreview) {
   return '/' + assetPath;
 }
 
-const imported = privatePreview ? JSON.parse(await readFile(join(privateSource, 'gallery.json'), 'utf8')) : [];
+const imported = [];
+if (privatePreview) {
+  imported.push(...JSON.parse(await readFile(join(privateSource, 'gallery.json'), 'utf8')));
+  try {
+    imported.push(...JSON.parse(await readFile(join(privateSource, 'gallery-expansion.json'), 'utf8')));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
 unique(imported.map(item => item.id), 'Gallery image IDs');
 unique(imported.map(item => item.src), 'Gallery image paths');
 const archive = [];
 for (const item of imported) {
-  requireValue(/^gallery-[0-9]{3}$/.test(item.id) && archiveCategories.has(item.category), `Invalid gallery record ${item.id}.`);
+  requireValue(/^gallery-(?:add-)?[0-9]{3}$/.test(item.id) && archiveCategories.has(item.category), `Invalid gallery record ${item.id}.`);
+  requireValue(!item.design || signatureDesigns.some(design => design.id === item.design), `Unrecognized design on ${item.id}.`);
   requireValue(item.title?.trim() && item.alt?.trim() && typeof item.displayDefault === 'boolean',
     `Provide a title, accessible description, and display setting for ${item.id}.`);
   requireValue(Number.isInteger(item.width) && item.width > 0 && Number.isInteger(item.height) && item.height > 0,
@@ -179,7 +188,7 @@ for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'work
 }
 const portfolio = storefrontPhotos(archive);
 const designs = designsWithPhotos(portfolio);
-const references = new Map([...portfolio, ...designs.flatMap(design => design.photos)].map(photo => [photo.id, photo]));
+const references = new Map(portfolio.filter(photo => photo.category !== 'process').map(photo => [photo.id, photo]));
 if (privatePreview) {
   for (const id of [...storefrontOffers.map(offer => offer.photo), ...flagships.flatMap(collection => collection.photoIds),
     ...signatureDesigns.flatMap(design => design.photoIds)]) {
@@ -192,7 +201,8 @@ const catalog = {
   photos: [...references.values()].map(photo => {
     const { id, src, alt, variants } = photo;
     const selection = photoSelection(photo);
-    return { id, src, alt, thumb: variants?.[0]?.src, product: selection.product, design: selection.design };
+    return { id, src, alt, title: photo.title, thumb: variants?.[0]?.src, product: selection.product,
+      design: selection.design, collection: selection.collection, pair: heartPairName(photo) };
   }),
 };
 await writeFile(join(worker, 'catalog.js'), `export const catalog = ${JSON.stringify(catalog)};\n`);
