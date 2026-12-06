@@ -1,0 +1,30 @@
+name: Publish the approved storefront
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-order-configuration
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build and validate the public storefront
+        run: |
+          npx --yes --package=node@24 -- node studio/build.mjs --public-gallery
+          npx --yes --package=node@24 -- node --test studio/orders/*.test.mjs
+      - name: Publish and verify the production Pages deployment
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFARE_API_TOKEN }}
+        run: node .github/scripts/publish-shop.mjs

@@ -1,0 +1,1387 @@
+[
+  {
+    "id": "gallery-001",
+    "category": "artist",
+    "title": "Creekside portrait with colorful overalls and dog",
+    "alt": "Creekside portrait with colorful overalls and dog",
+    "width": 1152,
+    "height": 1536,
+    "src": "photos/artist/01-creekside-portrait-with-colorful-overalls-and-dog.webp",
+    "variants": [
+      {
+        "src": "photos/artist/01-creekside-portrait-with-colorful-overalls-and-dog-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/artist/01-creekside-portrait-with-colorful-overalls-and-dog-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "creek-portrait"
+  },
+  {
+    "id": "gallery-002",
+    "category": "artist",
+    "title": "Outdoor portrait with blue and green overalls and dog",
+    "alt": "Outdoor portrait with blue and green overalls and dog",
+    "width": 1152,
+    "height": 1536,
+    "src": "photos/artist/02-outdoor-portrait-with-blue-and-green-overalls-and-dog.webp",
+    "variants": [
+      {
+        "src": "photos/artist/02-outdoor-portrait-with-blue-and-green-overalls-and-dog-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/artist/02-outdoor-portrait-with-blue-and-green-overalls-and-dog-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-003",
+    "category": "customers",
+    "title": "Family in coordinated blue and purple TYE DYE outfits",
+    "alt": "Family in coordinated blue and purple TYE DYE outfits",
+    "width": 960,
+    "height": 720,
+    "src": "photos/customers/03-family-in-coordinated-blue-and-purple-tye-dye-outfits.webp",
+    "variants": [
+      {
+        "src": "photos/customers/03-family-in-coordinated-blue-and-purple-tye-dye-outfits-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/03-family-in-coordinated-blue-and-purple-tye-dye-outfits-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "blue-family"
+  },
+  {
+    "id": "gallery-004",
+    "category": "customers",
+    "title": "Outdoor family portrait with blue overalls and infant outfit",
+    "alt": "Outdoor family portrait with blue overalls and infant outfit",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/customers/04-outdoor-family-portrait-with-blue-overalls-and-infant-outfit.webp",
+    "variants": [
+      {
+        "src": "photos/customers/04-outdoor-family-portrait-with-blue-overalls-and-infant-outfit-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/04-outdoor-family-portrait-with-blue-overalls-and-infant-outfit-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "blue-family"
+  },
+  {
+    "id": "gallery-005",
+    "category": "customers",
+    "title": "Parents and infant in coordinated blue TYE DYE",
+    "alt": "Parents and infant in coordinated blue TYE DYE",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/customers/05-parents-and-infant-in-coordinated-blue-tye-dye.webp",
+    "variants": [
+      {
+        "src": "photos/customers/05-parents-and-infant-in-coordinated-blue-tye-dye-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/05-parents-and-infant-in-coordinated-blue-tye-dye-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "blue-family"
+  },
+  {
+    "id": "gallery-006",
+    "category": "t-shirts",
+    "title": "Blue violet and black radial spiral T-shirt",
+    "alt": "Blue violet and black radial spiral T-shirt",
+    "width": 1280,
+    "height": 720,
+    "src": "photos/t-shirts/06-blue-violet-and-black-radial-spiral-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/06-blue-violet-and-black-radial-spiral-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/06-blue-violet-and-black-radial-spiral-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-007",
+    "category": "t-shirts",
+    "title": "Turquoise peace symbol with rainbow accents T-shirt",
+    "alt": "Turquoise peace symbol with rainbow accents T-shirt",
+    "width": 1125,
+    "height": 633,
+    "src": "photos/t-shirts/07-turquoise-peace-symbol-with-rainbow-accents-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/07-turquoise-peace-symbol-with-rainbow-accents-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/07-turquoise-peace-symbol-with-rainbow-accents-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-008",
+    "category": "pants",
+    "title": "Multicolored wide-leg pants with contrasting patterns",
+    "alt": "Multicolored wide-leg pants with contrasting patterns",
+    "width": 1152,
+    "height": 1536,
+    "src": "photos/pants/08-multicolored-wide-leg-pants-with-contrasting-patterns.webp",
+    "variants": [
+      {
+        "src": "photos/pants/08-multicolored-wide-leg-pants-with-contrasting-patterns-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/pants/08-multicolored-wide-leg-pants-with-contrasting-patterns-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-009",
+    "category": "overalls",
+    "title": "Blue and green radial pattern overalls",
+    "alt": "Blue and green radial pattern overalls",
+    "width": 1152,
+    "height": 1536,
+    "src": "photos/overalls/09-blue-and-green-radial-pattern-overalls.webp",
+    "variants": [
+      {
+        "src": "photos/overalls/09-blue-and-green-radial-pattern-overalls-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/overalls/09-blue-and-green-radial-pattern-overalls-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-010",
+    "category": "dresses",
+    "title": "Rainbow spiral garment displayed on mannequin",
+    "alt": "Rainbow spiral garment displayed on mannequin",
+    "width": 900,
+    "height": 1600,
+    "src": "photos/dresses/10-rainbow-spiral-garment-displayed-on-mannequin.webp",
+    "variants": [
+      {
+        "src": "photos/dresses/10-rainbow-spiral-garment-displayed-on-mannequin-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/dresses/10-rainbow-spiral-garment-displayed-on-mannequin-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-011",
+    "category": "long-sleeve",
+    "title": "Purple and blue spiral with lime center long-sleeve shirt",
+    "alt": "Purple and blue spiral with lime center long-sleeve shirt",
+    "width": 1536,
+    "height": 1152,
+    "src": "photos/long-sleeve/11-purple-and-blue-spiral-with-lime-center-long-sleeve-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/11-purple-and-blue-spiral-with-lime-center-long-sleeve-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/11-purple-and-blue-spiral-with-lime-center-long-sleeve-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-012",
+    "category": "long-sleeve",
+    "title": "Green blue and violet cloud pattern long-sleeve shirt",
+    "alt": "Green blue and violet cloud pattern long-sleeve shirt",
+    "width": 1536,
+    "height": 1152,
+    "src": "photos/long-sleeve/12-green-blue-and-violet-cloud-pattern-long-sleeve-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/12-green-blue-and-violet-cloud-pattern-long-sleeve-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/12-green-blue-and-violet-cloud-pattern-long-sleeve-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-013",
+    "category": "long-sleeve",
+    "title": "Rainbow spiral with dark radiating lines long-sleeve shirt",
+    "alt": "Rainbow spiral with dark radiating lines long-sleeve shirt",
+    "width": 1536,
+    "height": 1152,
+    "src": "photos/long-sleeve/13-rainbow-spiral-with-dark-radiating-lines-long-sleeve-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/13-rainbow-spiral-with-dark-radiating-lines-long-sleeve-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/13-rainbow-spiral-with-dark-radiating-lines-long-sleeve-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-014",
+    "category": "long-sleeve",
+    "title": "Burgundy heart with blue and green surround long-sleeve shirt",
+    "alt": "Burgundy heart with blue and green surround long-sleeve shirt",
+    "width": 1536,
+    "height": 1152,
+    "src": "photos/long-sleeve/14-burgundy-heart-with-blue-and-green-surround-long-sleeve-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/14-burgundy-heart-with-blue-and-green-surround-long-sleeve-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/14-burgundy-heart-with-blue-and-green-surround-long-sleeve-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-015",
+    "category": "t-shirts",
+    "title": "Pink heart with rainbow rings T-shirt",
+    "alt": "Pink heart with rainbow rings T-shirt",
+    "width": 1152,
+    "height": 1536,
+    "src": "photos/t-shirts/15-pink-heart-with-rainbow-rings-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/15-pink-heart-with-rainbow-rings-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/15-pink-heart-with-rainbow-rings-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-016",
+    "category": "long-sleeve",
+    "title": "Dark long-sleeve shirt with green and magenta spiral",
+    "alt": "Dark long-sleeve shirt with green and magenta spiral",
+    "width": 1125,
+    "height": 633,
+    "src": "photos/long-sleeve/16-dark-long-sleeve-shirt-with-green-and-magenta-spiral.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/16-dark-long-sleeve-shirt-with-green-and-magenta-spiral-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/16-dark-long-sleeve-shirt-with-green-and-magenta-spiral-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-017",
+    "category": "long-sleeve",
+    "title": "Dark long-sleeve shirt with bright multicolor spiral",
+    "alt": "Dark long-sleeve shirt with bright multicolor spiral",
+    "width": 960,
+    "height": 720,
+    "src": "photos/long-sleeve/17-dark-long-sleeve-shirt-with-bright-multicolor-spiral.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/17-dark-long-sleeve-shirt-with-bright-multicolor-spiral-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/17-dark-long-sleeve-shirt-with-bright-multicolor-spiral-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-018",
+    "category": "long-sleeve",
+    "title": "Rainbow spiral button-neck long-sleeve top",
+    "alt": "Rainbow spiral button-neck long-sleeve top",
+    "width": 1536,
+    "height": 1152,
+    "src": "photos/long-sleeve/18-rainbow-spiral-button-neck-long-sleeve-top.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/18-rainbow-spiral-button-neck-long-sleeve-top-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/18-rainbow-spiral-button-neck-long-sleeve-top-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-019",
+    "category": "long-sleeve",
+    "title": "Multiple colorful spirals on dark long-sleeve shirt",
+    "alt": "Multiple colorful spirals on dark long-sleeve shirt",
+    "width": 1536,
+    "height": 1152,
+    "src": "photos/long-sleeve/19-multiple-colorful-spirals-on-dark-long-sleeve-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/19-multiple-colorful-spirals-on-dark-long-sleeve-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/19-multiple-colorful-spirals-on-dark-long-sleeve-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-020",
+    "category": "hoodies",
+    "title": "Bold rainbow spiral hooded sweatshirt",
+    "alt": "Bold rainbow spiral hooded sweatshirt",
+    "width": 1536,
+    "height": 1152,
+    "src": "photos/hoodies/20-bold-rainbow-spiral-hooded-sweatshirt.webp",
+    "variants": [
+      {
+        "src": "photos/hoodies/20-bold-rainbow-spiral-hooded-sweatshirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/hoodies/20-bold-rainbow-spiral-hooded-sweatshirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-022",
+    "category": "artist",
+    "title": "Galaxy-print shirt portrait holding a puppy",
+    "alt": "Galaxy-print shirt portrait holding a puppy",
+    "width": 1170,
+    "height": 1496,
+    "src": "photos/artist/22-galaxy-print-shirt-portrait-holding-a-puppy.webp",
+    "variants": [
+      {
+        "src": "photos/artist/22-galaxy-print-shirt-portrait-holding-a-puppy-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/artist/22-galaxy-print-shirt-portrait-holding-a-puppy-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-023",
+    "category": "pants",
+    "title": "Peace heart and smiley motif rainbow wide-leg garment",
+    "alt": "Peace heart and smiley motif rainbow wide-leg garment",
+    "width": 720,
+    "height": 960,
+    "src": "photos/pants/23-peace-heart-and-smiley-motif-rainbow-wide-leg-garment.webp",
+    "variants": [
+      {
+        "src": "photos/pants/23-peace-heart-and-smiley-motif-rainbow-wide-leg-garment-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-024",
+    "category": "overalls",
+    "title": "Multicolor galaxy overalls with white star details",
+    "alt": "Multicolor galaxy overalls with white star details",
+    "width": 720,
+    "height": 1280,
+    "src": "photos/overalls/24-multicolor-galaxy-overalls-with-white-star-details.webp",
+    "variants": [
+      {
+        "src": "photos/overalls/24-multicolor-galaxy-overalls-with-white-star-details-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-025",
+    "category": "customers",
+    "title": "Two people wearing colorful overalls",
+    "alt": "Two people wearing colorful overalls",
+    "width": 1060,
+    "height": 1600,
+    "src": "photos/customers/25-two-people-wearing-colorful-overalls.webp",
+    "variants": [
+      {
+        "src": "photos/customers/25-two-people-wearing-colorful-overalls-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/25-two-people-wearing-colorful-overalls-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-026",
+    "category": "artist",
+    "title": "Creekside portrait with colorful pants and dog",
+    "alt": "Creekside portrait with colorful pants and dog",
+    "width": 720,
+    "height": 960,
+    "src": "photos/artist/26-creekside-portrait-with-colorful-pants-and-dog.webp",
+    "variants": [
+      {
+        "src": "photos/artist/26-creekside-portrait-with-colorful-pants-and-dog-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-027",
+    "category": "customers",
+    "title": "Snowboarder wearing purple and blue TYE DYE overalls",
+    "alt": "Snowboarder wearing purple and blue TYE DYE overalls",
+    "width": 1199,
+    "height": 1600,
+    "src": "photos/customers/27-snowboarder-wearing-purple-and-blue-tye-dye-overalls.webp",
+    "variants": [
+      {
+        "src": "photos/customers/27-snowboarder-wearing-purple-and-blue-tye-dye-overalls-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/27-snowboarder-wearing-purple-and-blue-tye-dye-overalls-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-028",
+    "category": "artist",
+    "title": "Creekside portrait with blue overalls and dog",
+    "alt": "Creekside portrait with blue overalls and dog",
+    "width": 1170,
+    "height": 1450,
+    "src": "photos/artist/28-creekside-portrait-with-blue-overalls-and-dog.webp",
+    "variants": [
+      {
+        "src": "photos/artist/28-creekside-portrait-with-blue-overalls-and-dog-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/artist/28-creekside-portrait-with-blue-overalls-and-dog-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-029",
+    "category": "t-shirts",
+    "title": "Rainbow concentric rings T-shirt",
+    "alt": "Rainbow concentric rings T-shirt",
+    "width": 1280,
+    "height": 720,
+    "src": "photos/t-shirts/29-rainbow-concentric-rings-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/29-rainbow-concentric-rings-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/29-rainbow-concentric-rings-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-030",
+    "category": "dresses",
+    "title": "Multicolor geode-pattern sleeveless garment",
+    "alt": "Multicolor geode-pattern sleeveless garment",
+    "width": 960,
+    "height": 960,
+    "src": "photos/dresses/30-multicolor-geode-pattern-sleeveless-garment.webp",
+    "variants": [
+      {
+        "src": "photos/dresses/30-multicolor-geode-pattern-sleeveless-garment-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/dresses/30-multicolor-geode-pattern-sleeveless-garment-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-031",
+    "category": "artist",
+    "title": "Colorful overalls on a custom bicycle",
+    "alt": "Colorful overalls on a custom bicycle",
+    "width": 640,
+    "height": 1384,
+    "src": "photos/artist/31-colorful-overalls-on-a-custom-bicycle.webp",
+    "variants": [
+      {
+        "src": "photos/artist/31-colorful-overalls-on-a-custom-bicycle-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-032",
+    "category": "hoodies",
+    "title": "Blue green galaxy hoodie with dancing bear motif",
+    "alt": "Blue green galaxy hoodie with dancing bear motif",
+    "width": 960,
+    "height": 540,
+    "src": "photos/hoodies/32-blue-green-galaxy-hoodie-with-dancing-bear-motif.webp",
+    "variants": [
+      {
+        "src": "photos/hoodies/32-blue-green-galaxy-hoodie-with-dancing-bear-motif-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/hoodies/32-blue-green-galaxy-hoodie-with-dancing-bear-motif-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-033",
+    "category": "long-sleeve",
+    "title": "Green purple and burgundy spiral long-sleeve shirt",
+    "alt": "Green purple and burgundy spiral long-sleeve shirt",
+    "width": 960,
+    "height": 720,
+    "src": "photos/long-sleeve/33-green-purple-and-burgundy-spiral-long-sleeve-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/33-green-purple-and-burgundy-spiral-long-sleeve-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/33-green-purple-and-burgundy-spiral-long-sleeve-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-034",
+    "category": "t-shirts",
+    "title": "Lime and purple shirt with colorful van motif",
+    "alt": "Lime and purple shirt with colorful van motif",
+    "width": 720,
+    "height": 960,
+    "src": "photos/t-shirts/34-lime-and-purple-shirt-with-colorful-van-motif.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/34-lime-and-purple-shirt-with-colorful-van-motif-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-035",
+    "category": "matching-sets",
+    "title": "Two rainbow half-heart shirts displayed apart",
+    "alt": "Two rainbow half-heart shirts displayed apart",
+    "width": 960,
+    "height": 720,
+    "src": "photos/matching-sets/35-two-rainbow-half-heart-shirts-displayed-apart.webp",
+    "variants": [
+      {
+        "src": "photos/matching-sets/35-two-rainbow-half-heart-shirts-displayed-apart-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/matching-sets/35-two-rainbow-half-heart-shirts-displayed-apart-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "rainbow-heart-pair"
+  },
+  {
+    "id": "gallery-036",
+    "category": "matching-sets",
+    "title": "Two rainbow half-heart shirts joined to form a heart",
+    "alt": "Two rainbow half-heart shirts joined to form a heart",
+    "width": 960,
+    "height": 720,
+    "src": "photos/matching-sets/36-two-rainbow-half-heart-shirts-joined-to-form-a-heart.webp",
+    "variants": [
+      {
+        "src": "photos/matching-sets/36-two-rainbow-half-heart-shirts-joined-to-form-a-heart-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/matching-sets/36-two-rainbow-half-heart-shirts-joined-to-form-a-heart-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "rainbow-heart-pair"
+  },
+  {
+    "id": "gallery-037",
+    "category": "t-shirts",
+    "title": "Blue green galaxy T-shirt with white star details",
+    "alt": "Blue green galaxy T-shirt with white star details",
+    "width": 720,
+    "height": 960,
+    "src": "photos/t-shirts/37-blue-green-galaxy-t-shirt-with-white-star-details.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/37-blue-green-galaxy-t-shirt-with-white-star-details-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-038",
+    "category": "t-shirts",
+    "title": "Black and rainbow concentric rings T-shirt",
+    "alt": "Black and rainbow concentric rings T-shirt",
+    "width": 1600,
+    "height": 1200,
+    "src": "photos/t-shirts/38-black-and-rainbow-concentric-rings-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/38-black-and-rainbow-concentric-rings-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/38-black-and-rainbow-concentric-rings-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-039",
+    "category": "customers",
+    "title": "Group in coordinated rainbow heart and spiral shirts",
+    "alt": "Group in coordinated rainbow heart and spiral shirts",
+    "width": 1600,
+    "height": 1351,
+    "src": "photos/customers/39-group-in-coordinated-rainbow-heart-and-spiral-shirts.webp",
+    "variants": [
+      {
+        "src": "photos/customers/39-group-in-coordinated-rainbow-heart-and-spiral-shirts-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/39-group-in-coordinated-rainbow-heart-and-spiral-shirts-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-040",
+    "category": "bedding",
+    "title": "Burgundy turquoise and navy circular-pattern bedding with pillowcases",
+    "alt": "Burgundy turquoise and navy circular-pattern bedding with pillowcases",
+    "width": 1152,
+    "height": 1536,
+    "src": "photos/bedding/40-burgundy-turquoise-and-navy-circular-pattern-bedding-with-pillowcases.webp",
+    "variants": [
+      {
+        "src": "photos/bedding/40-burgundy-turquoise-and-navy-circular-pattern-bedding-with-pillowcases-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/40-burgundy-turquoise-and-navy-circular-pattern-bedding-with-pillowcases-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "burgundy-bedding"
+  },
+  {
+    "id": "gallery-041",
+    "category": "t-shirts",
+    "title": "Yellow smiley face with dark concentric rings T-shirt",
+    "alt": "Yellow smiley face with dark concentric rings T-shirt",
+    "width": 720,
+    "height": 960,
+    "src": "photos/t-shirts/41-yellow-smiley-face-with-dark-concentric-rings-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/41-yellow-smiley-face-with-dark-concentric-rings-t-shirt-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-042",
+    "category": "bedding",
+    "title": "Burgundy turquoise and navy circular textile detail",
+    "alt": "Burgundy turquoise and navy circular textile detail",
+    "width": 1536,
+    "height": 1372,
+    "src": "photos/bedding/42-burgundy-turquoise-and-navy-circular-textile-detail.webp",
+    "variants": [
+      {
+        "src": "photos/bedding/42-burgundy-turquoise-and-navy-circular-textile-detail-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/42-burgundy-turquoise-and-navy-circular-textile-detail-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "burgundy-bedding"
+  },
+  {
+    "id": "gallery-043",
+    "category": "hoodies",
+    "title": "Multicolor spiral zip-front hoodie",
+    "alt": "Multicolor spiral zip-front hoodie",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/hoodies/43-multicolor-spiral-zip-front-hoodie.webp",
+    "variants": [
+      {
+        "src": "photos/hoodies/43-multicolor-spiral-zip-front-hoodie-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/hoodies/43-multicolor-spiral-zip-front-hoodie-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-044",
+    "category": "t-shirts",
+    "title": "Orange gold and dark galaxy spiral T-shirt",
+    "alt": "Orange gold and dark galaxy spiral T-shirt",
+    "width": 1152,
+    "height": 1536,
+    "src": "photos/t-shirts/44-orange-gold-and-dark-galaxy-spiral-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/44-orange-gold-and-dark-galaxy-spiral-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/44-orange-gold-and-dark-galaxy-spiral-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-045",
+    "category": "matching-sets",
+    "title": "Coordinated red and blue galaxy overalls and shirt",
+    "alt": "Coordinated red and blue galaxy overalls and shirt",
+    "width": 720,
+    "height": 960,
+    "src": "photos/matching-sets/45-coordinated-red-and-blue-galaxy-overalls-and-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/matching-sets/45-coordinated-red-and-blue-galaxy-overalls-and-shirt-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": "red-blue-galaxy"
+  },
+  {
+    "id": "gallery-046",
+    "category": "matching-sets",
+    "title": "Red and blue galaxy T-shirt detail",
+    "alt": "Red and blue galaxy T-shirt detail",
+    "width": 720,
+    "height": 960,
+    "src": "photos/matching-sets/46-red-and-blue-galaxy-t-shirt-detail.webp",
+    "variants": [
+      {
+        "src": "photos/matching-sets/46-red-and-blue-galaxy-t-shirt-detail-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": "red-blue-galaxy"
+  },
+  {
+    "id": "gallery-047",
+    "category": "textiles",
+    "title": "Large rainbow concentric-ring textile displayed outdoors",
+    "alt": "Large rainbow concentric-ring textile displayed outdoors",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/textiles/47-large-rainbow-concentric-ring-textile-displayed-outdoors.webp",
+    "variants": [
+      {
+        "src": "photos/textiles/47-large-rainbow-concentric-ring-textile-displayed-outdoors-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/textiles/47-large-rainbow-concentric-ring-textile-displayed-outdoors-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-048",
+    "category": "t-shirts",
+    "title": "Green rust and black spiral T-shirt",
+    "alt": "Green rust and black spiral T-shirt",
+    "width": 720,
+    "height": 960,
+    "src": "photos/t-shirts/48-green-rust-and-black-spiral-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/48-green-rust-and-black-spiral-t-shirt-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-049",
+    "category": "bedding",
+    "title": "Rainbow circular-pattern bedding with heart pillowcases",
+    "alt": "Rainbow circular-pattern bedding with heart pillowcases",
+    "width": 720,
+    "height": 960,
+    "src": "photos/bedding/49-rainbow-circular-pattern-bedding-with-heart-pillowcases.webp",
+    "variants": [
+      {
+        "src": "photos/bedding/49-rainbow-circular-pattern-bedding-with-heart-pillowcases-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-050",
+    "category": "customers",
+    "title": "Large group wearing coordinated heart and spiral shirts",
+    "alt": "Large group wearing coordinated heart and spiral shirts",
+    "width": 1600,
+    "height": 1067,
+    "src": "photos/customers/50-large-group-wearing-coordinated-heart-and-spiral-shirts.webp",
+    "variants": [
+      {
+        "src": "photos/customers/50-large-group-wearing-coordinated-heart-and-spiral-shirts-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/50-large-group-wearing-coordinated-heart-and-spiral-shirts-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-051",
+    "category": "t-shirts",
+    "title": "Bright rainbow spiral with dark outer edges T-shirt",
+    "alt": "Bright rainbow spiral with dark outer edges T-shirt",
+    "width": 960,
+    "height": 720,
+    "src": "photos/t-shirts/51-bright-rainbow-spiral-with-dark-outer-edges-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/51-bright-rainbow-spiral-with-dark-outer-edges-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/51-bright-rainbow-spiral-with-dark-outer-edges-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-052",
+    "category": "t-shirts",
+    "title": "Dark rainbow spiral with fine radial lines T-shirt",
+    "alt": "Dark rainbow spiral with fine radial lines T-shirt",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/t-shirts/52-dark-rainbow-spiral-with-fine-radial-lines-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/52-dark-rainbow-spiral-with-fine-radial-lines-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/52-dark-rainbow-spiral-with-fine-radial-lines-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-053",
+    "category": "textiles",
+    "title": "Black and rainbow concentric-ring textile close-up",
+    "alt": "Black and rainbow concentric-ring textile close-up",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/textiles/53-black-and-rainbow-concentric-ring-textile-close-up.webp",
+    "variants": [
+      {
+        "src": "photos/textiles/53-black-and-rainbow-concentric-ring-textile-close-up-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/textiles/53-black-and-rainbow-concentric-ring-textile-close-up-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-054",
+    "category": "t-shirts",
+    "title": "Green orange and violet galaxy T-shirt with star details",
+    "alt": "Green orange and violet galaxy T-shirt with star details",
+    "width": 720,
+    "height": 960,
+    "src": "photos/t-shirts/54-green-orange-and-violet-galaxy-t-shirt-with-star-details.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/54-green-orange-and-violet-galaxy-t-shirt-with-star-details-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-055",
+    "category": "t-shirts",
+    "title": "Blue violet and orange galaxy shirt",
+    "alt": "Blue violet and orange galaxy shirt",
+    "width": 370,
+    "height": 493,
+    "src": "photos/t-shirts/55-blue-violet-and-orange-galaxy-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/55-blue-violet-and-orange-galaxy-shirt-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-056",
+    "category": "t-shirts",
+    "title": "Burgundy blue green and white galaxy T-shirt",
+    "alt": "Burgundy blue green and white galaxy T-shirt",
+    "width": 720,
+    "height": 960,
+    "src": "photos/t-shirts/56-burgundy-blue-green-and-white-galaxy-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/56-burgundy-blue-green-and-white-galaxy-t-shirt-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-057",
+    "category": "dresses",
+    "title": "Black sleeveless dress with pink heart and white rings",
+    "alt": "Black sleeveless dress with pink heart and white rings",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/dresses/57-black-sleeveless-dress-with-pink-heart-and-white-rings.webp",
+    "variants": [
+      {
+        "src": "photos/dresses/57-black-sleeveless-dress-with-pink-heart-and-white-rings-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/dresses/57-black-sleeveless-dress-with-pink-heart-and-white-rings-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-058",
+    "category": "t-shirts",
+    "title": "Rainbow wave pattern T-shirt",
+    "alt": "Rainbow wave pattern T-shirt",
+    "width": 960,
+    "height": 540,
+    "src": "photos/t-shirts/58-rainbow-wave-pattern-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/58-rainbow-wave-pattern-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/58-rainbow-wave-pattern-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-059",
+    "category": "textiles",
+    "title": "Pink turquoise and purple mandala textile",
+    "alt": "Pink turquoise and purple mandala textile",
+    "width": 960,
+    "height": 540,
+    "src": "photos/textiles/59-pink-turquoise-and-purple-mandala-textile.webp",
+    "variants": [
+      {
+        "src": "photos/textiles/59-pink-turquoise-and-purple-mandala-textile-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/textiles/59-pink-turquoise-and-purple-mandala-textile-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-060",
+    "category": "t-shirts",
+    "title": "Dark rainbow rings shirt with central peace motif",
+    "alt": "Dark rainbow rings shirt with central peace motif",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/t-shirts/60-dark-rainbow-rings-shirt-with-central-peace-motif.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/60-dark-rainbow-rings-shirt-with-central-peace-motif-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/60-dark-rainbow-rings-shirt-with-central-peace-motif-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-061",
+    "category": "pants",
+    "title": "Purple pants with orange winding stripes",
+    "alt": "Purple pants with orange winding stripes",
+    "width": 540,
+    "height": 960,
+    "src": "photos/pants/61-purple-pants-with-orange-winding-stripes.webp",
+    "variants": [
+      {
+        "src": "photos/pants/61-purple-pants-with-orange-winding-stripes-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-062",
+    "category": "pants",
+    "title": "Rainbow pants with dark radiating lines",
+    "alt": "Rainbow pants with dark radiating lines",
+    "width": 540,
+    "height": 960,
+    "src": "photos/pants/62-rainbow-pants-with-dark-radiating-lines.webp",
+    "variants": [
+      {
+        "src": "photos/pants/62-rainbow-pants-with-dark-radiating-lines-360w.webp",
+        "width": 360
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-063",
+    "category": "long-sleeve",
+    "title": "Purple peace symbol on dark shirt with rainbow sleeves",
+    "alt": "Purple peace symbol on dark shirt with rainbow sleeves",
+    "width": 1125,
+    "height": 633,
+    "src": "photos/long-sleeve/63-purple-peace-symbol-on-dark-shirt-with-rainbow-sleeves.webp",
+    "variants": [
+      {
+        "src": "photos/long-sleeve/63-purple-peace-symbol-on-dark-shirt-with-rainbow-sleeves-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/63-purple-peace-symbol-on-dark-shirt-with-rainbow-sleeves-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-064",
+    "category": "t-shirts",
+    "title": "Turquoise peace symbol with blue and purple rings T-shirt",
+    "alt": "Turquoise peace symbol with blue and purple rings T-shirt",
+    "width": 1125,
+    "height": 633,
+    "src": "photos/t-shirts/64-turquoise-peace-symbol-with-blue-and-purple-rings-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/64-turquoise-peace-symbol-with-blue-and-purple-rings-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/64-turquoise-peace-symbol-with-blue-and-purple-rings-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-065",
+    "category": "matching-sets",
+    "title": "Two multicolor half-heart shirts displayed apart",
+    "alt": "Two multicolor half-heart shirts displayed apart",
+    "width": 1280,
+    "height": 720,
+    "src": "photos/matching-sets/65-two-multicolor-half-heart-shirts-displayed-apart.webp",
+    "variants": [
+      {
+        "src": "photos/matching-sets/65-two-multicolor-half-heart-shirts-displayed-apart-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/matching-sets/65-two-multicolor-half-heart-shirts-displayed-apart-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "multicolor-heart-pair"
+  },
+  {
+    "id": "gallery-066",
+    "category": "matching-sets",
+    "title": "Two multicolor half-heart shirts joined to form a heart",
+    "alt": "Two multicolor half-heart shirts joined to form a heart",
+    "width": 1280,
+    "height": 721,
+    "src": "photos/matching-sets/66-two-multicolor-half-heart-shirts-joined-to-form-a-heart.webp",
+    "variants": [
+      {
+        "src": "photos/matching-sets/66-two-multicolor-half-heart-shirts-joined-to-form-a-heart-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/matching-sets/66-two-multicolor-half-heart-shirts-joined-to-form-a-heart-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": "multicolor-heart-pair"
+  },
+  {
+    "id": "gallery-067",
+    "category": "faith",
+    "title": "Golden cross surrounded by rainbow rings T-shirt",
+    "alt": "Golden cross surrounded by rainbow rings T-shirt",
+    "width": 1200,
+    "height": 1600,
+    "src": "photos/faith/67-golden-cross-surrounded-by-rainbow-rings-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/faith/67-golden-cross-surrounded-by-rainbow-rings-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/faith/67-golden-cross-surrounded-by-rainbow-rings-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-068",
+    "category": "t-shirts",
+    "title": "Blue and purple circular-pattern T-shirt",
+    "alt": "Blue and purple circular-pattern T-shirt",
+    "width": 1280,
+    "height": 720,
+    "src": "photos/t-shirts/68-blue-and-purple-circular-pattern-t-shirt.webp",
+    "variants": [
+      {
+        "src": "photos/t-shirts/68-blue-and-purple-circular-pattern-t-shirt-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/68-blue-and-purple-circular-pattern-t-shirt-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-069",
+    "category": "hoodies",
+    "title": "Blue green and purple galaxy zip-front hoodie",
+    "alt": "Blue green and purple galaxy zip-front hoodie",
+    "width": 960,
+    "height": 540,
+    "src": "photos/hoodies/69-blue-green-and-purple-galaxy-zip-front-hoodie.webp",
+    "variants": [
+      {
+        "src": "photos/hoodies/69-blue-green-and-purple-galaxy-zip-front-hoodie-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/hoodies/69-blue-green-and-purple-galaxy-zip-front-hoodie-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  },
+  {
+    "id": "gallery-070",
+    "category": "bedding",
+    "title": "Rainbow spiral bedding with coordinated pillowcases",
+    "alt": "Rainbow spiral bedding with coordinated pillowcases",
+    "width": 1125,
+    "height": 1500,
+    "src": "photos/bedding/70-rainbow-spiral-bedding-with-coordinated-pillowcases.webp",
+    "variants": [
+      {
+        "src": "photos/bedding/70-rainbow-spiral-bedding-with-coordinated-pillowcases-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/70-rainbow-spiral-bedding-with-coordinated-pillowcases-720w.webp",
+        "width": 720
+      }
+    ],
+    "displayDefault": true,
+    "group": null
+  }
+]

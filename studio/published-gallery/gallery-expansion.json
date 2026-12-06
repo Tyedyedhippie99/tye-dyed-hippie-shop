@@ -1,0 +1,1903 @@
+[
+  {
+    "id": "gallery-add-001",
+    "src": "photos/long-sleeve/gallery-add-001.webp",
+    "displayDefault": true,
+    "title": "Color Burst Long Sleeve",
+    "alt": "Long-sleeve shirt with black spiral lines over blue, orange and violet dye.",
+    "category": "long-sleeve",
+    "design": "spiral",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/long-sleeve/gallery-add-001-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/gallery-add-001-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-002",
+    "src": "photos/t-shirts/gallery-add-002.webp",
+    "displayDefault": true,
+    "title": "Rainbow Smile Shirt",
+    "alt": "T-shirt with a yellow smiling face surrounded by narrow rainbow rays.",
+    "category": "t-shirts",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-002-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-002-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-003",
+    "src": "photos/t-shirts/gallery-add-003.webp",
+    "displayDefault": true,
+    "title": "Sunshine Smile Shirt",
+    "alt": "T-shirt with a yellow smiling face surrounded by red, green and blue rays.",
+    "category": "t-shirts",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-003-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-003-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-004",
+    "src": "photos/t-shirts/gallery-add-004.webp",
+    "displayDefault": true,
+    "title": "A Smile in Cool Colors",
+    "alt": "T-shirt with a yellow smiling face framed by turquoise, purple and green bands.",
+    "category": "t-shirts",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-004-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-004-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-005",
+    "src": "photos/t-shirts/gallery-add-005.webp",
+    "displayDefault": true,
+    "title": "Golden Light Shirt",
+    "alt": "Purple and green T-shirt with a bright yellow and orange center.",
+    "category": "t-shirts",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-005-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-005-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-006",
+    "src": "photos/process/gallery-add-006.webp",
+    "displayDefault": true,
+    "title": "Color in the Dye Tub",
+    "alt": "Dye-colored fabric and ice in a round dark tub.",
+    "category": "process",
+    "width": 540,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/process/gallery-add-006-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-007",
+    "src": "photos/t-shirts/gallery-add-007.webp",
+    "displayDefault": true,
+    "title": "Ember and Teal Spiral Shirt",
+    "alt": "T-shirt with an orange and burgundy spiral winding through blue and teal.",
+    "category": "t-shirts",
+    "design": "spiral",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-007-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-007-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-008",
+    "src": "photos/process/gallery-add-008.webp",
+    "displayDefault": true,
+    "title": "A Palette on Ice",
+    "alt": "Pieces of ice tinted red, yellow, violet and blue in a metal bowl.",
+    "category": "process",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/process/gallery-add-008-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/process/gallery-add-008-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-009",
+    "src": "photos/hoodies/gallery-add-009.webp",
+    "displayDefault": true,
+    "title": "Autumn Burst Hoodie",
+    "alt": "Hoodie with orange rays across purple, green and black fabric.",
+    "category": "hoodies",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/hoodies/gallery-add-009-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/hoodies/gallery-add-009-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-010",
+    "src": "photos/customers/gallery-add-010.webp",
+    "displayDefault": true,
+    "title": "Together in Deep Blue",
+    "alt": "Two people in blue and green TYE DYED outfits standing beside a tree.",
+    "category": "customers",
+    "width": 480,
+    "height": 480,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-010-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-011",
+    "src": "photos/specialty-clothing/gallery-add-011.webp",
+    "displayDefault": true,
+    "title": "Wear the Rainbow",
+    "alt": "A person wearing a loose rainbow TYE DYED garment with bands of blue, green, yellow and red.",
+    "category": "specialty-clothing",
+    "width": 540,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/specialty-clothing/gallery-add-011-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-012",
+    "src": "photos/dresses/gallery-add-012.webp",
+    "displayDefault": true,
+    "title": "Violet Burst Dress",
+    "alt": "A person wearing a sleeveless violet and blue dress with a burst near the waist.",
+    "category": "dresses",
+    "width": 540,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/dresses/gallery-add-012-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-013",
+    "src": "photos/overalls/gallery-add-013.webp",
+    "displayDefault": true,
+    "title": "Warm Galaxy Overalls",
+    "alt": "Overalls with yellow, orange, burgundy and green Galaxy coloring.",
+    "category": "overalls",
+    "design": "galaxy",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/overalls/gallery-add-013-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-014",
+    "src": "photos/overalls/gallery-add-014.webp",
+    "displayDefault": true,
+    "title": "Blue and Green Galaxy Overalls",
+    "alt": "Overalls with blue, green and violet Galaxy coloring laid flat on gray carpet.",
+    "category": "overalls",
+    "design": "galaxy",
+    "width": 540,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/overalls/gallery-add-014-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-015",
+    "src": "photos/overalls/gallery-add-015.webp",
+    "displayDefault": true,
+    "title": "Turquoise Galaxy Overalls",
+    "alt": "Overalls with turquoise, violet and bright green Galaxy coloring on gray carpet.",
+    "category": "overalls",
+    "design": "galaxy",
+    "width": 540,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/overalls/gallery-add-015-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-016",
+    "src": "photos/customers/gallery-add-016.webp",
+    "displayDefault": true,
+    "title": "A Day Out in Matching Color",
+    "alt": "Two people outdoors wearing blue, purple and green TYE DYED overalls.",
+    "category": "customers",
+    "collection": "couples",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-016-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-017",
+    "src": "photos/customers/gallery-add-017.webp",
+    "displayDefault": true,
+    "title": "Deckside in Blue",
+    "alt": "A person wearing blue and violet TYE DYED overalls on a wooden deck.",
+    "category": "customers",
+    "collection": "individual",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-017-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-018",
+    "src": "photos/customers/gallery-add-018.webp",
+    "displayDefault": true,
+    "title": "Bright Layers and Galaxy Color",
+    "alt": "A person wearing purple and blue TYE DYED overalls over a rainbow shirt.",
+    "category": "customers",
+    "collection": "individual",
+    "width": 426,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-018-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-019",
+    "src": "photos/customers/gallery-add-019.webp",
+    "displayDefault": true,
+    "title": "Color Out in the Sunshine",
+    "alt": "A person wearing a bright rainbow TYE DYED outfit outdoors with arms extended.",
+    "category": "customers",
+    "width": 513,
+    "height": 524,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-019-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-020",
+    "src": "photos/customers/gallery-add-020.webp",
+    "displayDefault": true,
+    "title": "Turquoise Overalls in Motion",
+    "alt": "A person wearing turquoise and violet TYE DYED overalls with arms extended.",
+    "category": "customers",
+    "collection": "individual",
+    "width": 555,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-020-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-021",
+    "src": "photos/overalls/gallery-add-021.webp",
+    "displayDefault": true,
+    "title": "Rainbow Chevron Overalls",
+    "alt": "Overalls with angled bands of red, orange, yellow, green and black.",
+    "category": "overalls",
+    "width": 540,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/overalls/gallery-add-021-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-022",
+    "src": "photos/t-shirts/gallery-add-022.webp",
+    "displayDefault": true,
+    "title": "Turquoise Halo Smile",
+    "alt": "T-shirt with a yellow smiling face surrounded by red, turquoise, green and purple rings.",
+    "category": "t-shirts",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-022-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-022-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-023",
+    "src": "photos/t-shirts/gallery-add-023.webp",
+    "displayDefault": true,
+    "title": "Lost Universe T-Shirt",
+    "alt": "TYE DYED T-shirt with flecks of white over cloudlike patches of blue, violet and green.",
+    "category": "t-shirts",
+    "design": "lost-universe",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-023-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-023-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-024",
+    "src": "photos/t-shirts/gallery-add-024.webp",
+    "displayDefault": true,
+    "title": "Sunbursts on Midnight Blue",
+    "alt": "Blue and black T-shirt with two bright orange and yellow bursts.",
+    "category": "t-shirts",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-024-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-024-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-025",
+    "src": "photos/long-sleeve/gallery-add-025.webp",
+    "displayDefault": true,
+    "title": "Rainbow Columns Long Sleeve",
+    "alt": "Long-sleeve shirt with repeated multicolor marks in rows down its front.",
+    "category": "long-sleeve",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/long-sleeve/gallery-add-025-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/gallery-add-025-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-026",
+    "src": "photos/tank-tops/gallery-add-026.webp",
+    "displayDefault": true,
+    "title": "Mr. Charlie in a Sleeveless Cut",
+    "alt": "Sleeveless top with centered black and rainbow concentric rings.",
+    "category": "tank-tops",
+    "design": "mr-charlie",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/tank-tops/gallery-add-026-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/tank-tops/gallery-add-026-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-027",
+    "src": "photos/bedding/gallery-add-027.webp",
+    "displayDefault": true,
+    "title": "Bright Rainbow Bedding with Pillowcases",
+    "alt": "An assembled bed with a bright rainbow pattern and two coordinating pillowcases.",
+    "category": "bedding",
+    "group": "bedding-bright-rainbow",
+    "collection": "complete-set",
+    "width": 1078,
+    "height": 1440,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-027-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/gallery-add-027-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 1
+  },
+  {
+    "id": "gallery-add-028",
+    "src": "photos/bedding/gallery-add-028.webp",
+    "displayDefault": true,
+    "title": "Bright Rainbow Bedding · Sheet View 1",
+    "alt": "A rainbow spiral sheet spread on a bed, with blue and green at the foot.",
+    "category": "bedding",
+    "group": "bedding-bright-rainbow",
+    "width": 1078,
+    "height": 1440,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-028-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/gallery-add-028-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 2
+  },
+  {
+    "id": "gallery-add-029",
+    "src": "photos/bedding/gallery-add-029.webp",
+    "displayDefault": true,
+    "title": "Bright Rainbow Bedding · Sheet View 2",
+    "alt": "A rainbow spiral sheet spread on a bed, with red and violet draping over the side.",
+    "category": "bedding",
+    "group": "bedding-bright-rainbow",
+    "width": 1078,
+    "height": 1440,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-029-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/gallery-add-029-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 3
+  },
+  {
+    "id": "gallery-add-030",
+    "src": "photos/customers/gallery-add-030.webp",
+    "displayDefault": true,
+    "title": "Blue and Violet in the Wild",
+    "alt": "A person with a long white beard wearing a blue, green and violet TYE DYED shirt.",
+    "category": "customers",
+    "width": 690,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-030-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-031",
+    "src": "photos/baby/gallery-add-031.webp",
+    "displayDefault": true,
+    "title": "Baby One-Piece in Bright Blue",
+    "alt": "A baby wearing a blue, green, purple and red one-piece.",
+    "category": "baby",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/baby/gallery-add-031-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-032",
+    "src": "photos/baby/gallery-add-032.webp",
+    "displayDefault": true,
+    "title": "Baby One-Piece in Deep Blue",
+    "alt": "A baby wearing a deep blue and black one-piece.",
+    "category": "baby",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/baby/gallery-add-032-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-033",
+    "src": "photos/baby/gallery-add-033.webp",
+    "displayDefault": true,
+    "title": "Baby One-Piece with a Rainbow Ring",
+    "alt": "A baby wearing a dark one-piece with a rainbow ring on the front.",
+    "category": "baby",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/baby/gallery-add-033-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-034",
+    "src": "photos/t-shirts/gallery-add-034.webp",
+    "displayDefault": true,
+    "title": "Blue on Black Shirt",
+    "alt": "Black T-shirt with irregular blue patches across the front.",
+    "category": "t-shirts",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-034-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-034-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-035",
+    "src": "photos/overalls/gallery-add-035.webp",
+    "displayDefault": true,
+    "title": "Mountain Color Overalls",
+    "alt": "Overalls with jagged bands of brown, yellow, turquoise and green.",
+    "category": "overalls",
+    "width": 541,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/overalls/gallery-add-035-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-036",
+    "src": "photos/long-sleeve/gallery-add-036.webp",
+    "displayDefault": true,
+    "title": "Full-Spectrum Spiral Long Sleeve",
+    "alt": "Long-sleeve shirt with a red, orange, green and blue spiral.",
+    "category": "long-sleeve",
+    "design": "spiral",
+    "width": 1125,
+    "height": 633,
+    "variants": [
+      {
+        "src": "photos/long-sleeve/gallery-add-036-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/gallery-add-036-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-037",
+    "src": "photos/long-sleeve/gallery-add-037.webp",
+    "displayDefault": true,
+    "title": "A Rainbow Around a Heart",
+    "alt": "Long-sleeve shirt with a red heart surrounded by rainbow bands on black.",
+    "category": "long-sleeve",
+    "design": "hearts",
+    "width": 960,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/long-sleeve/gallery-add-037-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/gallery-add-037-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-038",
+    "src": "photos/bedding/gallery-add-038.webp",
+    "displayDefault": true,
+    "title": "Cool-Rimmed Rainbow Bedding · Sheet View 1",
+    "alt": "A multicolor spiral sheet with gray and black bands and a cool-toned edge.",
+    "category": "bedding",
+    "group": "bedding-cool-rainbow",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-038-360w.webp",
+        "width": 360
+      }
+    ],
+    "position": 2
+  },
+  {
+    "id": "gallery-add-039",
+    "src": "photos/bedding/gallery-add-039.webp",
+    "displayDefault": true,
+    "title": "Cool-Rimmed Rainbow Bedding · Sheet View 2",
+    "alt": "A multicolor spiral sheet with a gray ring and a warm red and yellow edge.",
+    "category": "bedding",
+    "group": "bedding-cool-rainbow",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-039-360w.webp",
+        "width": 360
+      }
+    ],
+    "position": 3
+  },
+  {
+    "id": "gallery-add-041",
+    "src": "photos/t-shirts/gallery-add-041.webp",
+    "displayDefault": true,
+    "title": "Blue on Black · Alternate View",
+    "alt": "A small image of a blue and black shirt between colored bands, with a red heart graphic.",
+    "category": "t-shirts",
+    "width": 720,
+    "height": 1280,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-041-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-042",
+    "src": "photos/bedding/gallery-add-042.webp",
+    "displayDefault": true,
+    "title": "Dark-Band Rainbow Bedding · Sheet View 1",
+    "alt": "A sheet with broad black rings, red and orange dye, and yellow at the edge.",
+    "category": "bedding",
+    "group": "bedding-dark-rainbow",
+    "width": 721,
+    "height": 1280,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-042-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/gallery-add-042-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 2
+  },
+  {
+    "id": "gallery-add-043",
+    "src": "photos/bedding/gallery-add-043.webp",
+    "displayDefault": true,
+    "title": "Dark-Band Rainbow Bedding with Pillowcases",
+    "alt": "An assembled bed with broad black rings, orange and red bands, and matching pillowcases.",
+    "category": "bedding",
+    "group": "bedding-dark-rainbow",
+    "collection": "complete-set",
+    "width": 721,
+    "height": 1280,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-043-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/gallery-add-043-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 1
+  },
+  {
+    "id": "gallery-add-044",
+    "src": "photos/bedding/gallery-add-044.webp",
+    "displayDefault": true,
+    "title": "Dark-Band Rainbow Bedding · Sheet View 2",
+    "alt": "A closer view of a sheet with black, yellow, red and pink concentric bands.",
+    "category": "bedding",
+    "group": "bedding-dark-rainbow",
+    "width": 721,
+    "height": 1280,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-044-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/gallery-add-044-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 3
+  },
+  {
+    "id": "gallery-add-045",
+    "src": "photos/hoodies/gallery-add-045.webp",
+    "displayDefault": true,
+    "title": "Rainbow Streak Zip Hoodie",
+    "alt": "Zip hoodie with deep blue across the front and rainbow color extending along both sleeves.",
+    "category": "hoodies",
+    "width": 960,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/hoodies/gallery-add-045-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/hoodies/gallery-add-045-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-046",
+    "src": "photos/artist/gallery-add-046.webp",
+    "displayDefault": true,
+    "title": "Andrew with His Wearable Art",
+    "alt": "Andrew wearing patterned overalls beside colorful garments on display.",
+    "category": "artist",
+    "collection": "individual",
+    "width": 1229,
+    "height": 1229,
+    "variants": [
+      {
+        "src": "photos/artist/gallery-add-046-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/artist/gallery-add-046-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-047",
+    "src": "photos/t-shirts/gallery-add-047.webp",
+    "displayDefault": true,
+    "title": "Mr. Charlie in Bright Rings",
+    "alt": "T-shirt with narrowly spaced rainbow rings across a black background.",
+    "category": "t-shirts",
+    "design": "mr-charlie",
+    "width": 960,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-047-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-047-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-048",
+    "src": "photos/long-sleeve/gallery-add-048.webp",
+    "displayDefault": true,
+    "title": "Red and Turquoise Rays",
+    "alt": "Long-sleeve shirt with a radiating mix of red, blue, violet and turquoise.",
+    "category": "long-sleeve",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/long-sleeve/gallery-add-048-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/gallery-add-048-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-049",
+    "src": "photos/t-shirts/gallery-add-049.webp",
+    "displayDefault": true,
+    "title": "Crossing Rainbow Bands",
+    "alt": "T-shirt with diagonal bands of blue, green, yellow and red.",
+    "category": "t-shirts",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-049-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-049-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-051",
+    "src": "photos/dresses/gallery-add-051.webp",
+    "displayDefault": true,
+    "title": "Heart on Blue Dress",
+    "alt": "Blue and black sleeveless dress with a bright pink heart outlined in yellow.",
+    "category": "dresses",
+    "design": "hearts",
+    "width": 720,
+    "height": 1280,
+    "variants": [
+      {
+        "src": "photos/dresses/gallery-add-051-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-052",
+    "src": "photos/tank-tops/gallery-add-052.webp",
+    "displayDefault": true,
+    "title": "Blue and Lime Spiral Tank",
+    "alt": "Sleeveless top with a blue and lime spiral fading into violet and black.",
+    "category": "tank-tops",
+    "design": "spiral",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/tank-tops/gallery-add-052-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/tank-tops/gallery-add-052-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-053",
+    "src": "photos/overalls/gallery-add-053.webp",
+    "displayDefault": true,
+    "title": "Gold and Blue Patterned Overalls",
+    "alt": "Overalls with gold, blue and black marks in alternating rows down the legs.",
+    "category": "overalls",
+    "width": 1152,
+    "height": 1536,
+    "variants": [
+      {
+        "src": "photos/overalls/gallery-add-053-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/overalls/gallery-add-053-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-054",
+    "src": "photos/tank-tops/gallery-add-054.webp",
+    "displayDefault": true,
+    "title": "Sunburst Sleeveless Top",
+    "alt": "Sleeveless top with orange, red and yellow rays in a dark blue field.",
+    "category": "tank-tops",
+    "width": 720,
+    "height": 1280,
+    "variants": [
+      {
+        "src": "photos/tank-tops/gallery-add-054-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-055",
+    "src": "photos/specialty-clothing/gallery-add-055.webp",
+    "displayDefault": true,
+    "title": "Pink and Green Galaxy Garment",
+    "alt": "Pink, green and blue fabric with white speckles across it.",
+    "category": "specialty-clothing",
+    "design": "galaxy",
+    "width": 1280,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/specialty-clothing/gallery-add-055-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/specialty-clothing/gallery-add-055-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-057",
+    "src": "photos/customers/gallery-add-057.webp",
+    "displayDefault": true,
+    "title": "Shared Color at the Doorstep",
+    "alt": "Two people in multicolor TYE DYED tops standing together on a porch.",
+    "category": "customers",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-057-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/gallery-add-057-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-060",
+    "src": "photos/sweatshirts/gallery-add-060.webp",
+    "displayDefault": true,
+    "title": "Red and Violet Spiral Sweatshirt",
+    "alt": "Sweatshirt with a red, violet and cream spiral across the front.",
+    "category": "sweatshirts",
+    "design": "spiral",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/sweatshirts/gallery-add-060-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/sweatshirts/gallery-add-060-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-061",
+    "src": "photos/textiles/gallery-add-061.webp",
+    "displayDefault": true,
+    "title": "A Ring of Color on Sky Blue",
+    "alt": "Large blue textile spread on grass, with a small rainbow ring in the middle.",
+    "category": "textiles",
+    "width": 1536,
+    "height": 1152,
+    "variants": [
+      {
+        "src": "photos/textiles/gallery-add-061-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/textiles/gallery-add-061-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-062",
+    "src": "photos/dresses/gallery-add-062.webp",
+    "displayDefault": true,
+    "title": "Blue and Violet Galaxy Dress",
+    "alt": "Blue and violet sleeveless Galaxy dress with a dark radiating pattern.",
+    "category": "dresses",
+    "design": "galaxy",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/dresses/gallery-add-062-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/dresses/gallery-add-062-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-064",
+    "src": "photos/overalls/gallery-add-064.webp",
+    "displayDefault": true,
+    "title": "Electric Blue Overalls",
+    "alt": "Overalls with electric blue and teal against a dark background, laid on grass.",
+    "category": "overalls",
+    "width": 1152,
+    "height": 1536,
+    "variants": [
+      {
+        "src": "photos/overalls/gallery-add-064-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/overalls/gallery-add-064-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-066",
+    "src": "photos/pants/gallery-add-066.webp",
+    "displayDefault": true,
+    "title": "Rainbow and Violet Pants",
+    "alt": "Pants with rainbow chevrons on one leg and a violet pattern on the other.",
+    "category": "pants",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/pants/gallery-add-066-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/pants/gallery-add-066-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-067",
+    "src": "photos/dresses/gallery-add-067.webp",
+    "displayDefault": true,
+    "title": "Spring Color Dress",
+    "alt": "A person wearing a flowing dress with green, blue, violet and pink streaks.",
+    "category": "dresses",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/dresses/gallery-add-067-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/dresses/gallery-add-067-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-069",
+    "src": "photos/dresses/gallery-add-069.webp",
+    "displayDefault": true,
+    "title": "Violet and Green Spiral Dress",
+    "alt": "A person holding up a deep violet, blue and green spiral garment.",
+    "category": "dresses",
+    "design": "spiral",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/dresses/gallery-add-069-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/dresses/gallery-add-069-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-070",
+    "src": "photos/t-shirts/gallery-add-070.webp",
+    "displayDefault": true,
+    "title": "Rainbow Spiral on Black",
+    "alt": "Black T-shirt with a tight red, yellow, green and blue spiral.",
+    "category": "t-shirts",
+    "design": "spiral",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-070-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-070-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-072",
+    "src": "photos/customers/gallery-add-072.webp",
+    "displayDefault": true,
+    "title": "Head to Toe in Color",
+    "alt": "A person wearing a coordinated rainbow shirt and pants indoors.",
+    "category": "customers",
+    "width": 1199,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-072-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/gallery-add-072-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-073",
+    "src": "photos/pants/gallery-add-073.webp",
+    "displayDefault": true,
+    "title": "Blue and Copper Pants",
+    "alt": "Pants with turquoise and red-orange patterns streaking down the legs.",
+    "category": "pants",
+    "width": 720,
+    "height": 1280,
+    "variants": [
+      {
+        "src": "photos/pants/gallery-add-073-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-074",
+    "src": "photos/hoodies/gallery-add-074.webp",
+    "displayDefault": true,
+    "title": "Storm Blue and Rainbow Hoodie",
+    "alt": "Zip hoodie with dark blue on one side and red, yellow and green on the other.",
+    "category": "hoodies",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "src": "photos/hoodies/gallery-add-074-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/hoodies/gallery-add-074-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-076",
+    "src": "photos/dresses/gallery-add-076.webp",
+    "displayDefault": true,
+    "title": "Peace, Love and a Smile Dress",
+    "alt": "Violet sleeveless dress with a peace sign, pink heart and yellow smiling face.",
+    "category": "dresses",
+    "design": "peace-signs",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/dresses/gallery-add-076-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-078",
+    "src": "photos/pants/gallery-add-078.webp",
+    "displayDefault": true,
+    "title": "Warm Rainbow Rings Pants",
+    "alt": "Pants with warm red, orange and green rings across both legs.",
+    "category": "pants",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/pants/gallery-add-078-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-079",
+    "src": "photos/t-shirts/gallery-add-079.webp",
+    "displayDefault": true,
+    "title": "Mr. Charlie on Black",
+    "alt": "Black T-shirt with bright concentric rainbow bands across the chest.",
+    "category": "t-shirts",
+    "design": "mr-charlie",
+    "width": 960,
+    "height": 540,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-079-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-079-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-082",
+    "src": "photos/long-sleeve/gallery-add-082.webp",
+    "displayDefault": true,
+    "title": "A Bright Red Heart Long Sleeve",
+    "alt": "Long-sleeve shirt with a red heart, a dotted white outline and multicolor sleeves.",
+    "category": "long-sleeve",
+    "design": "hearts",
+    "width": 960,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/long-sleeve/gallery-add-082-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/long-sleeve/gallery-add-082-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-084",
+    "src": "photos/pants/gallery-add-084.webp",
+    "displayDefault": true,
+    "title": "Violet Rings Pants",
+    "alt": "Pants with two violet circles over pale blue and purple bands.",
+    "category": "pants",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/pants/gallery-add-084-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-085",
+    "src": "photos/specialty-clothing/gallery-add-085.webp",
+    "displayDefault": true,
+    "title": "Copper and Turquoise Button-Up",
+    "alt": "Short-sleeve collared shirt with red, copper and turquoise vertical bands.",
+    "category": "specialty-clothing",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/specialty-clothing/gallery-add-085-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-086",
+    "src": "photos/specialty-clothing/gallery-add-086.webp",
+    "displayDefault": true,
+    "title": "Rainbow Layers from Head to Toe",
+    "alt": "A person wearing a warm rainbow top and coordinating pants.",
+    "category": "specialty-clothing",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/specialty-clothing/gallery-add-086-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-090",
+    "src": "photos/hoodies/gallery-add-090.webp",
+    "displayDefault": true,
+    "title": "Heart in Warm Color Hoodie",
+    "alt": "Orange, red and green hoodie with a red heart in the center.",
+    "category": "hoodies",
+    "design": "hearts",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/hoodies/gallery-add-090-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-091",
+    "src": "photos/pants/gallery-add-091.webp",
+    "displayDefault": true,
+    "title": "Warm and Cool Color Pants",
+    "alt": "Pants with warm rainbow color on one leg and deep blue on the other.",
+    "category": "pants",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/pants/gallery-add-091-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-092",
+    "src": "photos/pants/gallery-add-092.webp",
+    "displayDefault": true,
+    "title": "Turquoise and Flame Pants",
+    "alt": "Pants with turquoise and green stripes on one leg and orange rays on the other.",
+    "category": "pants",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/pants/gallery-add-092-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-093",
+    "src": "photos/textiles/gallery-add-093.webp",
+    "displayDefault": true,
+    "title": "Warm Spiral Textile",
+    "alt": "Rectangular textile with a tight spiral in orange, yellow and deep green.",
+    "category": "textiles",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/textiles/gallery-add-093-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-094",
+    "src": "photos/bedding/gallery-add-094.webp",
+    "displayDefault": true,
+    "title": "Sunlit Rainbow Bedding with Pillowcases",
+    "alt": "An assembled bed with green, orange and red bands and coordinating pillowcases.",
+    "category": "bedding",
+    "collection": "complete-set",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-094-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-095",
+    "src": "photos/bedding/gallery-add-095.webp",
+    "displayDefault": true,
+    "title": "Rainbow Ring Bedding with Pillowcases",
+    "alt": "An assembled bed with multicolor rings across the bed and pillowcases.",
+    "category": "bedding",
+    "collection": "complete-set",
+    "width": 960,
+    "height": 540,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-095-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/gallery-add-095-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-096",
+    "src": "photos/bedding/gallery-add-096.webp",
+    "displayDefault": true,
+    "title": "Gold-Edge Rainbow Sheet",
+    "alt": "A sheet in black, red and orange rings with a wide yellow section at the foot.",
+    "category": "bedding",
+    "width": 720,
+    "height": 1280,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-096-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-097",
+    "src": "photos/bedding/gallery-add-097.webp",
+    "displayDefault": true,
+    "title": "Full-Spectrum Bedding with Pillowcases",
+    "alt": "An assembled bed with a bright rainbow spiral and two coordinating pillowcases.",
+    "category": "bedding",
+    "collection": "complete-set",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-097-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-098",
+    "src": "photos/bedding/gallery-add-098.webp",
+    "displayDefault": true,
+    "title": "Deep Blue and Orange Ring Bedding",
+    "alt": "An assembled bed with blue, orange and yellow rings and coordinating pillowcases.",
+    "category": "bedding",
+    "collection": "complete-set",
+    "width": 960,
+    "height": 540,
+    "variants": [
+      {
+        "src": "photos/bedding/gallery-add-098-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/bedding/gallery-add-098-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-099",
+    "src": "photos/matching-sets/gallery-add-099.webp",
+    "displayDefault": true,
+    "title": "Multicolor Heart Shirts · Separated",
+    "alt": "Two multicolor shirts laid apart, each showing half of a red and yellow heart.",
+    "category": "matching-sets",
+    "design": "hearts",
+    "group": "two-hearts-multicolor",
+    "width": 960,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/matching-sets/gallery-add-099-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/matching-sets/gallery-add-099-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 2
+  },
+  {
+    "id": "gallery-add-100",
+    "src": "photos/matching-sets/gallery-add-100.webp",
+    "displayDefault": true,
+    "title": "Multicolor Heart Shirts · Joined",
+    "alt": "Two multicolor shirts laid together so the red and yellow half hearts form one heart.",
+    "category": "matching-sets",
+    "design": "hearts",
+    "group": "two-hearts-multicolor",
+    "width": 960,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/matching-sets/gallery-add-100-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/matching-sets/gallery-add-100-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 1
+  },
+  {
+    "id": "gallery-add-101",
+    "src": "photos/t-shirts/gallery-add-101.webp",
+    "displayDefault": true,
+    "title": "Blue Double Spiral Shirt",
+    "alt": "Blue T-shirt with two winding spirals in light blue and violet.",
+    "category": "t-shirts",
+    "design": "spiral",
+    "width": 960,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-101-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-101-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-102",
+    "src": "photos/t-shirts/gallery-add-102.webp",
+    "displayDefault": true,
+    "title": "Green and Pink Spiral Shirt",
+    "alt": "T-shirt with a green, pink and red spiral crossing deep violet bands.",
+    "category": "t-shirts",
+    "design": "spiral",
+    "width": 960,
+    "height": 720,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-102-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-102-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-103",
+    "src": "photos/hoodies/gallery-add-103.webp",
+    "displayDefault": true,
+    "title": "Blue and Rose Zip Hoodie",
+    "alt": "Zip hoodie mottled with blue, rose, gray and purple.",
+    "category": "hoodies",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "src": "photos/hoodies/gallery-add-103-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/hoodies/gallery-add-103-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-105",
+    "src": "photos/t-shirts/gallery-add-105.webp",
+    "displayDefault": true,
+    "title": "A Little Red Heart Shirt",
+    "alt": "Dark blue and gray T-shirt with a red heart outlined in yellow.",
+    "category": "t-shirts",
+    "design": "hearts",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-105-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-105-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-106",
+    "src": "photos/process/gallery-add-106.webp",
+    "displayDefault": true,
+    "title": "A Color Reveal at the Sink",
+    "alt": "A hand held near a strip of brightly dyed fabric stretched across a sink rack.",
+    "category": "process",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/process/gallery-add-106-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/process/gallery-add-106-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-107",
+    "src": "photos/matching-sets/gallery-add-107.webp",
+    "displayDefault": true,
+    "title": "Red and Blue Galaxy Overalls · Garment View",
+    "alt": "Overalls with blue, red and white Galaxy color laid flat on gray carpet.",
+    "category": "matching-sets",
+    "design": "galaxy",
+    "group": "red-blue-galaxy",
+    "collection": "individual",
+    "width": 1152,
+    "height": 1536,
+    "variants": [
+      {
+        "src": "photos/matching-sets/gallery-add-107-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/matching-sets/gallery-add-107-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 3
+  },
+  {
+    "id": "gallery-add-109",
+    "src": "photos/t-shirts/gallery-add-109.webp",
+    "displayDefault": true,
+    "title": "Mr. Charlie in Narrow Rainbow Rings",
+    "alt": "Dark T-shirt with narrow rainbow rings centered on the front.",
+    "category": "t-shirts",
+    "design": "mr-charlie",
+    "width": 1152,
+    "height": 1536,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-109-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-109-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-110",
+    "src": "photos/overalls/gallery-add-110.webp",
+    "displayDefault": true,
+    "title": "Overalls in Warm Rainbow Color",
+    "alt": "Overalls with yellow, red, green and turquoise dye down both legs.",
+    "category": "overalls",
+    "width": 1152,
+    "height": 1536,
+    "variants": [
+      {
+        "src": "photos/overalls/gallery-add-110-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/overalls/gallery-add-110-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-111",
+    "src": "photos/t-shirts/gallery-add-111.webp",
+    "displayDefault": true,
+    "title": "A Heart Among Cool Color",
+    "alt": "Blue, green and violet T-shirt with a small red heart.",
+    "category": "t-shirts",
+    "design": "hearts",
+    "width": 1152,
+    "height": 1536,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-111-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-111-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-113",
+    "src": "photos/t-shirts/gallery-add-113.webp",
+    "displayDefault": true,
+    "title": "A Red Heart in Rainbow Rays",
+    "alt": "T-shirt with a red heart surrounded by short rainbow rays.",
+    "category": "t-shirts",
+    "design": "hearts",
+    "width": 1152,
+    "height": 1536,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-113-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-113-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-114",
+    "src": "photos/t-shirts/gallery-add-114.webp",
+    "displayDefault": true,
+    "title": "Rainbow Oval Shirt",
+    "alt": "Red-sleeved T-shirt with a large oval of yellow, green, blue and red bands.",
+    "category": "t-shirts",
+    "width": 366,
+    "height": 206,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-114-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-115",
+    "src": "photos/t-shirts/gallery-add-115.webp",
+    "displayDefault": true,
+    "title": "Ripple in Red, Gold and Teal",
+    "alt": "T-shirt with broad rippling bands of red, gold, green and blue.",
+    "category": "t-shirts",
+    "design": "ripple",
+    "width": 1125,
+    "height": 633,
+    "variants": [
+      {
+        "src": "photos/t-shirts/gallery-add-115-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/t-shirts/gallery-add-115-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-116",
+    "src": "photos/customers/gallery-add-116.webp",
+    "displayDefault": true,
+    "title": "Color from Bib to Boot",
+    "alt": "A person wearing purple and blue TYE DYED overalls over a red shirt.",
+    "category": "customers",
+    "collection": "individual",
+    "width": 720,
+    "height": 960,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-116-360w.webp",
+        "width": 360
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-118",
+    "src": "photos/artist/gallery-add-118.webp",
+    "displayDefault": true,
+    "title": "Overalls Around the Studio",
+    "alt": "A person wearing patterned overalls in a room with exposed framing.",
+    "category": "artist",
+    "collection": "individual",
+    "width": 1080,
+    "height": 1440,
+    "variants": [
+      {
+        "src": "photos/artist/gallery-add-118-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/artist/gallery-add-118-720w.webp",
+        "width": 720
+      }
+    ]
+  },
+  {
+    "id": "gallery-add-122",
+    "src": "photos/customers/gallery-add-122.webp",
+    "displayDefault": true,
+    "title": "Two Hearts Become One · Together",
+    "alt": "Two people wearing matching shirts with their arms around each other and the heart halves meeting.",
+    "category": "customers",
+    "design": "hearts",
+    "group": "two-hearts-couple-demo",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-122-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/gallery-add-122-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 1
+  },
+  {
+    "id": "gallery-add-123",
+    "src": "photos/customers/gallery-add-123.webp",
+    "displayDefault": true,
+    "title": "Two Hearts Become One · Half Hearts",
+    "alt": "Two people standing together in matching shirts with their individual half hearts visible.",
+    "category": "customers",
+    "design": "hearts",
+    "group": "two-hearts-couple-demo",
+    "width": 1200,
+    "height": 1600,
+    "variants": [
+      {
+        "src": "photos/customers/gallery-add-123-360w.webp",
+        "width": 360
+      },
+      {
+        "src": "photos/customers/gallery-add-123-720w.webp",
+        "width": 720
+      }
+    ],
+    "position": 2
+  }
+]
