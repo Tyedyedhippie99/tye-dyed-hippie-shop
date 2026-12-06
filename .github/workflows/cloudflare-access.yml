@@ -1,0 +1,31 @@
+name: Check Cloudflare access
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check-project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify access to the storefront project
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ || -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo 'Add the Cloudflare account ID and deployment token to the repository Actions secrets.' >&2
+            exit 1
+          fi
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl --silent --show-error --max-time 20 --output "$response" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/tye-dyed-hippie-shop")
+          if [[ "$status" != 200 ]] || ! jq -e '.success and (.result.name == "tye-dyed-hippie-shop")' "$response" >/dev/null; then
+            echo "Cloudflare project verification failed (HTTP $status). Check the account ID and the token’s Pages permission." >&2
+            exit 1
+          fi
+          echo 'Access verified for tye-dyed-hippie-shop. This check did not deploy anything.'
