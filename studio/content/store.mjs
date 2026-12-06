@@ -6,7 +6,7 @@ export const studio = {
   message: 'Handmade with love. Created with passion. Inspired by faith.',
   welcome: {
     heading: 'Welcome to My Colorful Little World!',
-    greeting: 'Hey there, beautiful people! I’m Andrew, better known to many folks as Mr. TYE DYE.',
+    greeting: 'Hey there, beautiful people! I’m Andrew, better known to many folks as the TYE DYED HIPPIE.',
     paragraphs: [
       'Come on in, make yourself comfortable and take a look around. There’s a whole lot of color, a little bit of craziness and plenty of love around here.',
       'I don’t just talk TYE DYE. I live TYE DYE!',
