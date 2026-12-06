@@ -14,13 +14,23 @@ const apiGet = (path, options = {}) => fetch(origin + path, { redirect: 'manual'
 function configured(project, acceptingOrders) {
   const production = project.deployment_configs?.production;
   const vars = production?.env_vars || {};
-  const emailSecrets = ['RESEND_API_KEY', 'EMAIL_OWNER_TO', 'ACCESS_OWNER_EMAIL'];
-  requireValue(production?.d1_databases?.ORDERS_DB?.id && vars.SITE_ORIGIN?.value === origin &&
-    vars.TURNSTILE_SITE_KEY?.value && vars.TURNSTILE_SECRET_KEY?.type === 'secret_text' && vars.EMAIL_FROM?.value &&
-    vars.ACCESS_ISSUER?.value === accessOrigin && vars.ACCESS_AUDIENCE &&
-    emailSecrets.every(key => vars[key]?.type === 'secret_text') && !vars.TDH_LAUNCH_TEST_KEY &&
-    vars.ORDERS_ENABLED?.value === String(acceptingOrders), 'Production is missing an order, email, spam protection, or owner configuration setting.');
-  requireValue(project.deployment_configs?.preview?.env_vars?.ORDERS_ENABLED?.value === 'false', 'Preview ordering is not closed.');
+  const required = {
+    'database binding': production?.d1_databases?.ORDERS_DB?.id,
+    'canonical origin': vars.SITE_ORIGIN?.value === origin,
+    'Turnstile site key': vars.TURNSTILE_SITE_KEY?.value,
+    'Turnstile secret': vars.TURNSTILE_SECRET_KEY?.type === 'secret_text',
+    'email sender': vars.EMAIL_FROM?.value,
+    'Resend secret': vars.RESEND_API_KEY?.type === 'secret_text',
+    'order inbox': vars.EMAIL_OWNER_TO?.type === 'secret_text',
+    'owner identity': vars.ACCESS_OWNER_EMAIL?.type === 'secret_text',
+    'Access issuer': vars.ACCESS_ISSUER?.value === accessOrigin,
+    'Access audience': vars.ACCESS_AUDIENCE,
+    'no preview gate in production': !vars.TDH_LAUNCH_TEST_KEY,
+    'production order switch': vars.ORDERS_ENABLED?.value === String(acceptingOrders) || vars.ORDERS_ENABLED?.value === acceptingOrders,
+    'preview order switch stays closed': ['false', false].includes(project.deployment_configs?.preview?.env_vars?.ORDERS_ENABLED?.value),
+  };
+  const missing = Object.entries(required).filter(([, pass]) => !pass).map(([key]) => key);
+  requireValue(!missing.length, `Cloudflare configuration check failed: ${missing.join(', ')}.`);
 }
 
 async function smoke() {
@@ -93,10 +103,21 @@ async function publish() {
     await api(projectPath, 'Configure GitHub builds and enable production orders', { method: 'PATCH', body: {
       ...productionFlags(true), build_config: { root_dir: '', build_command: releaseCommand, destination_dir: 'studio/dist-release' },
     } });
-    const ready = await api(projectPath, 'Confirm configuration before deploying');
-    configured(ready, true);
-    requireValue(ready.canonical_deployment?.id === before && ready.build_config?.build_command === releaseCommand &&
-      ready.build_config?.destination_dir === 'studio/dist-release', 'The expected build settings or Coming Soon deployment changed before publication.');
+    let failure;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      try {
+        const ready = await api(projectPath, 'Confirm configuration before deploying');
+        configured(ready, true);
+        requireValue(ready.canonical_deployment?.id === before && ready.build_config?.build_command === releaseCommand &&
+          ready.build_config?.destination_dir === 'studio/dist-release', 'The expected build settings or Coming Soon deployment changed before publication.');
+        failure = null;
+        break;
+      } catch (error) {
+        failure = error;
+        await delay(1500);
+      }
+    }
+    if (failure) throw failure;
     await wrangler(process.cwd(), ['pages', 'deploy', output, '--project-name', name, '--branch', 'main',
       '--commit-hash', revision, '--commit-message', 'Publish the approved TYE DYED HIPPIE storefront'], 'Cloudflare Pages production deployment');
     await waitForSmoke();
