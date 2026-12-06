@@ -1,4 +1,5 @@
 import { studio, categories, products, gallery } from './content/store.mjs';
+import { groupPhotos, portfolioCategories } from './portfolio.mjs';
 
 const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -109,14 +110,20 @@ function emptyState(title, copy, symbol, action = '') {
     <div><h3>${title}</h3><p>${copy}</p>${action}</div></div>`;
 }
 
-function mediaAsset(item, { eager = false } = {}) {
+const gridSizes = '(max-width: 350px) calc(100vw - 36px), (max-width: 680px) calc((100vw - 52px) / 2), min(29vw, 396px)';
+const portraitSizes = '(max-width: 680px) calc(100vw - 36px), min(43vw, 580px)';
+
+function mediaAsset(item, { eager = false, sizes = gridSizes } = {}) {
   if (item.type === 'video') {
     return `<video controls playsinline preload="none" aria-label="${escape(item.alt)}"${item.poster ? ` poster="${escape(item.poster)}"` : ''}>
       <source src="${escape(item.src)}"${item.format ? ` type="${escape(item.format)}"` : ''}>
       ${item.captions ? `<track kind="captions" src="${escape(item.captions)}" srclang="en" label="English">` : ''}
       <a href="${escape(item.src)}">Open video</a></video>`;
   }
-  return `<img src="${escape(item.src)}" alt="${escape(item.alt)}" width="${item.width}" height="${item.height}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
+  const sources = item.variants?.length ? [
+    ...item.variants, { src: item.src, width: item.width },
+  ].map(variant => `${escape(variant.src)} ${variant.width}w`).join(', ') : '';
+  return `<img src="${escape(item.src)}"${sources ? ` srcset="${sources}" sizes="${sizes}"` : ''} alt="${escape(item.alt)}" width="${item.width}" height="${item.height}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
 }
 
 function mediaGallery(items) {
@@ -140,6 +147,28 @@ const sold = products.filter(product => product.status === 'sold' && product.sho
 const featured = available.filter(product => product.featured);
 const artwork = gallery.filter(item => item.published);
 const paragraphs = values => values.map(value => `<p>${escape(value)}</p>`).join('');
+const galleryPath = entry => route(`gallery/piece/${entry.id}`);
+const archiveNotice = 'Historical artwork for custom inspiration. These pieces are unavailable for purchase.';
+const featuredPhotoIds = ['gallery-024', 'gallery-037', 'gallery-047', 'gallery-057', 'gallery-067', 'gallery-066'];
+
+function portfolioCards(entries) {
+  return `<div class="portfolio-grid">${entries.map(entry => {
+    const cover = entry.cover || entry.photos[0];
+    const headingId = `card-${cover.id}`;
+    return `<article class="portfolio-card"><a href="${galleryPath(entry)}" aria-labelledby="${headingId}">
+      ${mediaAsset(cover)}
+      <div class="portfolio-card-copy"><h3 id="${headingId}">${escape(entry.title)}</h3>
+        ${entry.photos.length > 1 ? `<p>${entry.photos.length} photos</p>` : ''}</div>
+    </a></article>`;
+  }).join('')}</div>`;
+}
+
+function featuredArchive(entries) {
+  return featuredPhotoIds.flatMap(id => {
+    const entry = entries.find(item => item.photos.some(photo => photo.id === id));
+    return entry ? [{ ...entry, cover: entry.photos.find(photo => photo.id === id) }] : [];
+  });
+}
 
 function storyCard(kind, category, heading, copy, action, url, symbol) {
   return `<article class="story-card story-${kind}">
@@ -155,7 +184,7 @@ function testimonials() {
   </div></section>`;
 }
 
-function home() {
+function home(past) {
   return `<section class="hero" aria-labelledby="hero-title">
     <div class="hero-image" aria-hidden="true"></div>
     <div class="shell hero-wrap">
@@ -172,10 +201,16 @@ function home() {
   <div class="values"><div class="shell values-inner">
     <span>Handmade with love</span>${icon('sparkle', 13)}<span>Created with passion</span>${icon('sparkle', 13)}<span>Inspired by faith</span>
   </div></div>
-  <section class="shell home-section" id="featured" aria-labelledby="featured-title">
+  ${past.length ? `<section class="shell home-section" id="featured" aria-labelledby="past-featured-title">
+    ${label('Custom Inspiration')}
+    <div class="section-heading"><div><h2 id="past-featured-title">Featured Past Creations</h2><p>${archiveNotice}</p></div>
+      ${textLink('Explore the full gallery', '/gallery/')}</div>
+    ${portfolioCards(past)}
+  </section>` : ''}
+  <section class="shell home-section${past.length ? ' home-stock' : ''}" id="${past.length ? 'available' : 'featured'}" aria-labelledby="featured-title">
     ${label('From the Dye Table')}
     <div class="section-heading">
-      <div><h2 id="featured-title">Featured Creations</h2><p>Original TYE DYE and wearable art, handmade by Andrew.</p></div>
+      <div><h2 id="featured-title">${past.length ? 'Available in the Shop' : 'Featured Creations'}</h2><p>Original TYE DYE and wearable art, handmade by Andrew.</p></div>
       ${textLink('Explore the shop', '/shop/')}
     </div>
     ${featured.length ? productCards(featured) : emptyState('Featured pieces coming soon', 'Browse the shop by category or plan a custom creation.', 'bag')}
@@ -196,8 +231,10 @@ function pageIntro(kicker, heading, intro, symbol) {
   return `<section class="page-intro"><div class="shell">${label(kicker, symbol)}<h1>${escape(heading)}</h1><p>${escape(intro)}</p></div></section>`;
 }
 
-function catalog(category) {
+function catalog(category, archiveAvailable) {
   const items = category ? available.filter(product => product.categories.includes(category.slug)) : available;
+  const relatedArchive = category && portfolioCategories.find(item => item.shop === category.slug);
+  const galleryLink = relatedArchive ? `${route(`gallery/${relatedArchive.slug}`)}#past-creations` : '/gallery/#past-creations';
   return `${pageIntro('Handmade TYE DYE & Wearable Art', category?.name || 'The Shop',
     category?.description || 'Explore Andrew’s original creations and browse by category.', 'bag')}
     <section class="shell inner-section" aria-labelledby="browse-heading">
@@ -209,6 +246,7 @@ function catalog(category) {
       ${items.length ? productCards(items) :
         emptyState(category ? 'No pieces in this category yet' : 'No pieces listed yet',
           'Check back for new work, or start planning a custom creation.', 'bag', textLink('Explore custom creations', '/custom/'))}
+      ${archiveAvailable ? `<p class="related-gallery">${textLink('Explore past creations for inspiration', galleryLink)}</p>` : ''}
     </section>`;
 }
 
@@ -228,13 +266,19 @@ function productDetail(product) {
   </section>`;
 }
 
-function artist() {
+function artist(photos) {
+  const portrait = photos.find(photo => photo.id === 'gallery-001');
+  const otherPhotos = photos.filter(photo => photo !== portrait).map(photo => ({ ...photo, caption: photo.title }));
+  if (portrait) otherPhotos.push(...studio.artistMedia);
   return `${pageIntro('The Hands Behind the Dye', 'Meet Andrew', studio.slogan, 'spiral')}
     <section class="shell inner-section writing-grid">
       <div class="prose"><h2>Meet the Artist</h2><p>Andrew is the artist behind TYE DYED HIPPIE. His original, handmade TYE DYE brings together creativity, individuality, and his faith in Jesus Christ.</p>
       ${paragraphs(studio.artistBio)}<blockquote>“${studio.artistMessage}”<cite>Andrew</cite></blockquote>${textLink('Explore the creative gallery', '/gallery/')}</div>
-      ${studio.artistMedia.length ? mediaGallery(studio.artistMedia) : '<div class="decorative abstract-artist" aria-hidden="true"></div>'}
-    </section>`;
+      ${portrait ? `<figure class="artist-portrait">${mediaAsset({ ...portrait, alt: 'Andrew in colorful overalls beside Princess Patty at a creek.' }, { sizes: portraitSizes })}<figcaption>Andrew and Princess Patty</figcaption></figure>`
+        : studio.artistMedia.length ? mediaGallery(studio.artistMedia) : '<div class="decorative abstract-artist" aria-hidden="true"></div>'}
+    </section>
+    ${otherPhotos.length ? `<section class="shell inner-section" aria-labelledby="artist-photos"><h2 id="artist-photos">Around the Studio</h2>
+      ${mediaGallery(otherPhotos)}</section>` : ''}`;
 }
 
 function giving() {
@@ -249,18 +293,69 @@ function giving() {
     </section>`;
 }
 
-function galleryPage() {
-  return `${pageIntro('Inside the Studio', 'Creative Gallery',
-    'See how folded, tied, and dyed fabric becomes one-of-a-kind wearable art.', 'camera')}
-    <section class="shell inner-section" aria-labelledby="studio-work"><h2 id="studio-work">Behind the Scenes</h2>
-      ${artwork.length ? mediaGallery(artwork) : emptyState('Studio footage will appear here', 'Look for folding, tying, dyeing, and artwork reveals as Andrew adds them.', 'camera')}
-    </section>
+function galleryFilters(category) {
+  return `<nav class="filters" aria-label="Gallery categories">
+    <a href="/gallery/#past-creations"${category ? '' : ' aria-current="page"'}>All past creations</a>
+    ${portfolioCategories.map(item => `<a href="${route(`gallery/${item.slug}`)}#past-creations"${item === category ? ' aria-current="page"' : ''}>${escape(item.name)}</a>`).join('')}
+  </nav>`;
+}
+
+function galleryPage(entries, category, { hasPortfolio, hasCustomers }) {
+  const shopCategory = category && categories.find(item => item.slug === category.shop);
+  const intro = hasPortfolio ? 'Explore Andrew’s original TYE DYE artwork and find ideas for a custom creation.'
+    : 'See how folded, tied, and dyed fabric becomes one-of-a-kind wearable art.';
+  return `${pageIntro('Creative Gallery', category?.name || 'The Artist’s Gallery', intro, 'camera')}
     <section class="shell inner-section" id="past-creations" aria-labelledby="past-heading"><h2 id="past-heading">Past Creations</h2>
-      ${sold.length ? productCards(sold) : emptyState('The artwork archive is coming', 'Sold pieces selected for the gallery will appear here.', 'spiral', textLink('Explore custom creations', '/custom/'))}
+      ${hasPortfolio ? `<p class="archive-notice">${archiveNotice}</p>
+        <div class="archive-actions">${textLink('Plan a custom creation', '/custom/')}
+        ${hasCustomers ? textLink('Meet the Happy Hippies', '/gallery/happy-hippies/') : ''}
+        ${shopCategory ? textLink(`Browse ${shopCategory.name.toLowerCase()} in the shop`, route(`shop/${shopCategory.slug}`)) : ''}</div>
+        ${galleryFilters(category)}
+        ${entries.length ? portfolioCards(entries) : emptyState('No past creations in this category yet', 'Choose another category to explore the gallery.', 'spiral')}`
+      : sold.length ? productCards(sold) : emptyState('The artwork archive is coming', 'Past pieces selected for the gallery will appear here.', 'spiral', textLink('Explore custom creations', '/custom/'))}
+      ${hasPortfolio && !category && sold.length ? `<h3 class="archive-subheading">Past shop listings</h3>${productCards(sold)}` : ''}
+    </section>
+    ${category ? '' : `<section class="shell inner-section" aria-labelledby="studio-work"><h2 id="studio-work">Behind the Scenes</h2>
+      ${artwork.length ? mediaGallery(artwork) : emptyState('Studio footage will appear here', 'Look for folding, tying, dyeing, and artwork reveals as Andrew adds them.', 'camera')}
+    </section>`}`;
+}
+
+function happyHippies(entries) {
+  return `${pageIntro('The Artist’s Gallery', 'Happy Hippies', 'Real people wearing Andrew’s TYE DYE creations.', 'heart')}
+    <section class="shell inner-section" aria-labelledby="customer-gallery-heading">
+      <div class="section-heading"><div><h2 id="customer-gallery-heading">TYE DYE in the Wild</h2><p>Coordinated outfits, bright colors, and work shared by the people who wear it.</p></div>
+      ${textLink('Explore past creations', '/gallery/#past-creations')}</div>
+      ${portfolioCards(entries)}
     </section>`;
 }
 
-function custom() {
+function archiveDetail(entry) {
+  const isCustomer = entry.category === 'customers';
+  const back = isCustomer ? '/gallery/happy-hippies/' : `${route(`gallery/${entry.category}`)}#past-creations`;
+  return `${pageIntro(isCustomer ? 'Happy Hippies' : 'Past Creations · Custom Inspiration', entry.title,
+    isCustomer ? 'Photos shared by people who wear Andrew’s work.' : archiveNotice, 'camera')}
+    <section class="shell inner-section archive-detail" aria-labelledby="gallery-photos-heading">
+      <div class="section-heading"><h2 id="gallery-photos-heading">${entry.photos.length > 1 ? 'Gallery Photos' : 'Gallery Photo'}</h2>
+        ${textLink(isCustomer ? 'Back to Happy Hippies' : 'Back to the category', back)}</div>
+      <div class="archive-photos">${entry.photos.map((photo, index) => `<figure>
+        ${mediaAsset(photo, { eager: index === 0, sizes: portraitSizes })}
+        <figcaption>${escape(photo.title)}</figcaption>
+      </figure>`).join('')}</div>
+      ${isCustomer ? '' : `<p class="related-gallery">${textLink('Use this as inspiration for a custom creation', '/custom/')}</p>`}
+    </section>`;
+}
+
+function customInspiration(entries) {
+  if (!entries.length) return '';
+  return `<section class="shell inner-section" aria-labelledby="custom-inspiration">
+    <div class="section-heading"><div><h2 id="custom-inspiration">Custom Inspiration</h2>
+      <p>Explore coordinated outfits and split-heart shirt pairs. These past creations are unavailable for purchase.</p></div>
+      ${textLink('Browse matching sets', '/gallery/matching-sets/#past-creations')}</div>
+    ${portfolioCards(entries)}
+  </section>`;
+}
+
+function custom(inspiration) {
   return `${pageIntro('Made for You', 'Custom Creations', 'Bring your colors, patterns, and ideas to a one-of-a-kind piece.', 'sparkles')}
     <section class="shell inner-section writing-grid">
       <div class="prose"><h2>Plan your piece</h2>
@@ -280,7 +375,8 @@ function custom() {
       </form>
       <noscript><p>Include the garment or product type, size, colors, patterns, desired date, and design or reference notes in your draft.</p></noscript></div>
       <div class="decorative abstract-custom" aria-hidden="true"></div>
-    </section>`;
+    </section>
+    ${customInspiration(inspiration)}`;
 }
 
 function productSchema(product) {
@@ -301,18 +397,36 @@ function productSchema(product) {
   return data;
 }
 
-export function pages() {
+export function pages(photos = []) {
+  const artistPhotos = photos.filter(photo => photo.category === 'artist');
+  const customers = groupPhotos(photos.filter(photo => photo.category === 'customers'));
+  const portfolio = groupPhotos(photos.filter(photo => photo.category !== 'artist' && photo.category !== 'customers'));
+  const archiveOptions = { hasPortfolio: portfolio.length > 0, hasCustomers: customers.length > 0 };
+  const galleryDescription = archiveOptions.hasPortfolio
+    ? 'Explore Andrew’s historical TYE DYE artwork, see past creations by category, and find inspiration for a custom piece.'
+    : 'Explore Andrew’s creative process, TYE DYE demonstrations, and past one-of-a-kind work.';
   return [
-    { path: '/', title: studio.name, description: `Explore Andrew’s original handmade TYE DYE, wearable art, and custom creations. ${studio.slogan}`, body: home() },
-    { path: '/shop/', active: 'shop', title: 'Shop Handmade TYE DYE', description: 'Browse TYE DYED clothing, home textiles, wearable art, and other original creations from Andrew’s independent studio.', body: catalog() },
+    { path: '/', title: studio.name, description: `Explore Andrew’s original handmade TYE DYE, wearable art, and custom creations. ${studio.slogan}`, body: home(featuredArchive(portfolio)) },
+    { path: '/shop/', active: 'shop', title: 'Shop Handmade TYE DYE', description: 'Browse TYE DYED clothing, home textiles, wearable art, and other original creations from Andrew’s independent studio.', body: catalog(undefined, archiveOptions.hasPortfolio) },
     ...categories.map(category => ({ path: route(`shop/${category.slug}`), active: 'shop', title: category.name,
-      description: category.description || `Browse ${category.name.toLowerCase()} from Andrew’s independent handmade TYE DYE studio.`, body: catalog(category) })),
+      description: category.description || `Browse ${category.name.toLowerCase()} from Andrew’s independent handmade TYE DYE studio.`, body: catalog(category, archiveOptions.hasPortfolio) })),
     ...[...available, ...sold].map(product => ({ path: productPath(product), active: product.status === 'sold' ? 'gallery' : 'shop', title: product.seoTitle || product.name,
       description: product.seoDescription || product.description, image: product.photos[0].src, body: productDetail(product), structuredData: productSchema(product) })),
-    { path: '/artist/', active: 'artist', title: 'Meet Andrew', description: 'Meet Andrew, the independent TYE DYE artist behind TYE DYED HIPPIE, and learn about his art and faith.', body: artist() },
-    { path: '/gallery/', active: 'gallery', title: 'Creative Gallery', description: 'Explore Andrew’s creative process, TYE DYE demonstrations, and previously sold one-of-a-kind work.', body: galleryPage() },
+    { path: '/artist/', active: 'artist', title: 'Meet Andrew', description: 'Meet Andrew, the independent TYE DYE artist behind TYE DYED HIPPIE, and learn about his art and faith.', body: artist(artistPhotos) },
+    { path: '/gallery/', active: 'gallery', title: 'The Artist’s Gallery', description: galleryDescription, body: galleryPage(portfolio, undefined, archiveOptions) },
+    ...(archiveOptions.hasPortfolio ? portfolioCategories.map(category => ({
+      path: route(`gallery/${category.slug}`), active: 'gallery', title: `${category.name} · Past Creations`,
+      description: `Explore ${category.name.toLowerCase()} in Andrew’s TYE DYE gallery.`,
+      body: galleryPage(portfolio.filter(entry => entry.category === category.slug), category, archiveOptions),
+    })) : []),
+    ...(customers.length ? [{ path: '/gallery/happy-hippies/', active: 'gallery', title: 'Happy Hippies',
+      description: 'See real people wearing Andrew’s TYE DYE creations.', body: happyHippies(customers) }] : []),
+    ...[...portfolio, ...customers].map(entry => ({ path: galleryPath(entry), active: 'gallery', title: entry.title,
+      description: entry.category === 'customers' ? 'Photos shared by people who wear Andrew’s work.' : archiveNotice,
+      body: archiveDetail(entry),
+    })),
     { path: '/giving/', active: 'giving', title: 'Color With a Purpose', description: 'Learn about Andrew’s intention to support Christian ministry and community outreach through handmade TYE DYE artwork.', body: giving() },
-    { path: '/custom/', title: 'Custom Creations', description: 'Plan a one-of-a-kind TYE DYED piece with your preferred colors, patterns, garment, or textile.', body: custom() },
+    { path: '/custom/', title: 'Custom Creations', description: 'Plan a one-of-a-kind TYE DYED piece with your preferred colors, patterns, garment, or textile.', body: custom(portfolio.filter(entry => entry.category === 'matching-sets')) },
     { path: '/404.html', title: 'Page Not Found', description: 'Return to the TYE DYED HIPPIE storefront.', body: `${pageIntro('Page Not Found', 'Out of the Swirl', 'This page isn’t available.', 'spiral')}<div class="shell inner-section">${button('Return to the studio', '/')}</div>` },
   ];
 }

@@ -15,6 +15,20 @@ The local server uses port 3000 by default. Set `PORT` to use a different port. 
 
 Keep development on a separate branch with the [Cloudflare Pages skip-build prefix](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/#skipping-a-build-via-a-commit-message) until Andrew approves publication. After approval, the existing Git-integrated Pages project can run `node studio/build.mjs` and serve `studio/dist` from the repository root as its build output. Review the launch URLs, replace the preview crawl rules, and add an XML sitemap before enabling indexing.
 
+## Preview the historical photo package
+
+Run these commands from the repository root using Python 3 with Pillow installed for the import. Stop the local preview process first if it is already using the same port.
+
+```sh
+python3 studio/import-gallery.py /path/to/TYE_DYED_HIPPIE_Shop_Gallery_CODEX.zip
+node studio/build.mjs --private-gallery
+node studio/preview.mjs --private-gallery
+```
+
+The importer preserves the original WebP photos, creates smaller responsive versions, and keeps only the gallery metadata used by the site. Imported photos, metadata, and `studio/dist-private` are excluded from Git. The normal build in `studio/dist` excludes the package. Serve the private build through the authenticated owner preview.
+
+The archive uses photo and group identifiers, while the shop continues to use its existing product records. Each piece in the package is historical and unavailable for purchase. The alternate creekside portrait is retained in the private source and omitted from the rendered preview. Before public release, confirm customer permission for website display, parent or guardian consent for any pictured minors, and any required rights for third-party motifs.
+
 ## Add approved content
 
 `content/store.mjs` is the Stage 1 source for approved material. Its product, gallery, biography, social, testimonial, soundtrack, and giving-story sections start empty. Put approved, optimized media in `assets/`. The cosmic ink is generated decorative brand imagery.

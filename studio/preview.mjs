@@ -2,7 +2,8 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 
-const output = resolve(import.meta.dirname, 'dist');
+const privateGallery = process.argv.includes('--private-gallery');
+const output = resolve(import.meta.dirname, privateGallery ? 'dist-private' : 'dist');
 const types = new Map(Object.entries({
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -25,6 +26,7 @@ const sharedHeaders = {
   'X-Robots-Tag': 'noindex, nofollow',
   'X-Content-Type-Options': 'nosniff',
 };
+if (privateGallery) sharedHeaders['Cache-Control'] = 'private, no-store';
 
 createServer(async (request, response) => {
   let pathname;

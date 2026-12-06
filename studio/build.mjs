@@ -1,11 +1,14 @@
-import { access, cp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { studio, categories, products, gallery } from './content/store.mjs';
+import { portfolioCategories } from './portfolio.mjs';
 import { layout, pages } from './site.mjs';
 
 const root = import.meta.dirname;
-const output = join(root, 'dist');
+const privatePreview = process.argv.includes('--private-gallery');
+const output = join(root, privatePreview ? 'dist-private' : 'dist');
 const assets = join(root, 'assets');
+const privateSource = join(root, 'private-gallery');
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function requireValue(condition, message) {
@@ -42,6 +45,9 @@ unique(categories.map(category => category.slug), 'Category slugs');
 unique(products.map(product => product.slug), 'Product slugs');
 unique(products.map(product => product.id), 'Product identification numbers');
 const categorySlugs = new Set(categories.map(category => category.slug));
+for (const category of portfolioCategories) {
+  requireValue(!category.shop || categorySlugs.has(category.shop), `Invalid shop route for gallery category ${category.slug}.`);
+}
 
 for (const product of products) {
   const name = product.name || product.slug;
@@ -79,7 +85,46 @@ for (const link of studio.socialLinks) {
   requireValue(link.name?.trim() && new URL(link.url).protocol === 'https:', 'Use labeled HTTPS links for social accounts.');
 }
 
-const documents = pages();
+const archiveAssets = new Map();
+const archiveCategories = new Set([...portfolioCategories.map(category => category.slug), 'artist', 'customers']);
+const archiveGroups = new Map();
+
+async function archivePhoto(sourcePath, includeInPreview) {
+  requireValue(/^photos\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(sourcePath), `Invalid gallery photo path: ${sourcePath}.`);
+  const file = join(privateSource, sourcePath);
+  await access(file);
+  const assetPath = sourcePath.replace(/^photos\//, 'assets/portfolio/');
+  if (includeInPreview) archiveAssets.set(assetPath, file);
+  return '/' + assetPath;
+}
+
+const imported = privatePreview ? JSON.parse(await readFile(join(privateSource, 'gallery.json'), 'utf8')) : [];
+unique(imported.map(item => item.id), 'Gallery image IDs');
+unique(imported.map(item => item.src), 'Gallery image paths');
+const archive = [];
+for (const item of imported) {
+  requireValue(/^gallery-[0-9]{3}$/.test(item.id) && archiveCategories.has(item.category), `Invalid gallery record ${item.id}.`);
+  requireValue(item.title?.trim() && item.alt?.trim() && typeof item.displayDefault === 'boolean',
+    `Provide a title, accessible description, and display setting for ${item.id}.`);
+  requireValue(Number.isInteger(item.width) && item.width > 0 && Number.isInteger(item.height) && item.height > 0,
+    `Invalid gallery image dimensions for ${item.id}.`);
+  if (item.group) {
+    requireValue(slugPattern.test(item.group) && !item.group.startsWith('gallery-'), `Invalid group for ${item.id}.`);
+    requireValue(!archiveGroups.has(item.group) || archiveGroups.get(item.group) === item.category,
+      `Gallery group ${item.group} spans multiple categories.`);
+    archiveGroups.set(item.group, item.category);
+  }
+  const src = await archivePhoto(item.src, item.displayDefault);
+  const variants = [];
+  for (const variant of item.variants) {
+    requireValue(Number.isInteger(variant.width) && variant.width > 0 && variant.width < item.width,
+      `Invalid responsive image width for ${item.id}.`);
+    variants.push({ width: variant.width, src: await archivePhoto(variant.src, item.displayDefault) });
+  }
+  if (item.displayDefault) archive.push({ ...item, src, variants });
+}
+
+const documents = pages(archive);
 unique(documents.map(page => page.path), 'Page paths');
 const controlFiles = {
   '_headers': '/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n',
@@ -87,11 +132,17 @@ const controlFiles = {
 };
 
 await rm(output, { recursive: true, force: true });
+await mkdir(output, { mode: privatePreview ? 0o700 : 0o755 });
 await cp(assets, join(output, 'assets'), { recursive: true });
+for (const [assetPath, source] of archiveAssets) {
+  const file = join(output, assetPath);
+  await mkdir(dirname(file), { recursive: true });
+  await cp(source, file);
+}
 for (const page of documents) {
   const file = join(output, page.path, page.path.endsWith('/') ? 'index.html' : '');
   await mkdir(join(file, '..'), { recursive: true });
   await writeFile(file, layout(page));
 }
 for (const [name, contents] of Object.entries(controlFiles)) await writeFile(join(output, name), contents);
-console.log(`Built ${documents.length} storefront pages in studio/dist.`);
+console.log(`Built ${documents.length} storefront pages in ${output}.`);

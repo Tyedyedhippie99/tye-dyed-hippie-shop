@@ -123,6 +123,26 @@ h2, .story-card h3 { font: 900 clamp(2.75rem, 5.15vw, 5rem)/.93 var(--display); 
 .story-content h3 { font-size: clamp(2.7rem, 4.2vw, 4.2rem); }
 .story-content > p:not(.eyebrow) { color: #e3d3e6; max-width: 34ch; margin: .6rem 0 .7rem; }
 .gallery-home { margin-top: .7rem; }
+.home-stock { padding-top: 0; }
+.archive-notice { color: var(--quiet); margin-bottom: .5rem; }
+.archive-actions { display: flex; flex-wrap: wrap; gap: .2rem 1.35rem; margin-bottom: 1.1rem; }
+.archive-actions a, .related-gallery a { min-height: 44px; }
+.archive-subheading { margin-block: 2rem 1rem; }
+.related-gallery { margin-top: 1rem; }
+.portfolio-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.75rem, 2.35vw, 1.7rem); }
+.portfolio-card { min-width: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); transition: border-color .2s; }
+.portfolio-card:hover, .portfolio-card:focus-within { border-color: var(--orchid); }
+.portfolio-card a { display: block; height: 100%; }
+.portfolio-card a:focus-visible { outline-offset: -3px; }
+.portfolio-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--dark); }
+.portfolio-card-copy { padding: .85rem clamp(.7rem, 2.1vw, 1.1rem); }
+.portfolio-card h3 { color: var(--white); font-size: clamp(.9rem, 1.75vw, 1.05rem); font-weight: 700; line-height: 1.35; }
+.portfolio-card a:hover h3, .portfolio-card a:focus-visible h3 { color: var(--lime); }
+.portfolio-card p { color: var(--quiet); margin-top: .35rem; font-size: .81rem; }
+.artist-portrait, .archive-photos figure { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.artist-portrait img, .archive-photos img { width: 100%; height: auto; max-height: min(77vh, 740px); object-fit: contain; background: var(--dark); }
+.archive-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2.75vw, 2rem); align-items: start; }
+.archive-photos figure:only-child { width: min(100%, 580px); grid-column: 1 / -1; }
 .quote { border: 1px solid var(--line); border-radius: 7px; padding: 1.5rem; }
 
 .page-intro { position: relative; isolation: isolate; overflow: hidden; padding: clamp(53px, 8vw, 110px) 0; border-bottom: 1px solid var(--line); background: #140c20; }
@@ -223,6 +243,8 @@ figcaption, .product-card-copy { padding: .9rem 1rem; color: var(--quiet); }
   .empty-mark { width: 45px; height: 45px; }
   .empty-mark svg { width: 23px; height: 23px; }
   .story-grid, .writing-grid, .product-detail { grid-template-columns: 1fr; }
+  .portfolio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .archive-photos { grid-template-columns: 1fr; }
   .story-card { min-height: 250px; }
   .page-intro::before { background-position: 65% center; }
   .decorative { min-height: 200px; }
@@ -231,7 +253,7 @@ figcaption, .product-card-copy { padding: .9rem 1rem; color: var(--quiet); }
 }
 @media (max-width: 350px) {
   .hero .eyebrow { letter-spacing: .12em; }
-  .form-row, .media-grid, .product-grid { grid-template-columns: 1fr; }
+  .form-row, .media-grid, .product-grid, .portfolio-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
