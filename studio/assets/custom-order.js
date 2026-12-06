@@ -5,6 +5,8 @@ const selected = document.querySelector('#selected-inspiration');
 const status = form.querySelector('.form-status');
 const submit = form.querySelector('button[type="submit"]');
 const design = form.elements.design;
+const product = form.elements.product;
+const collection = form.elements.collection;
 const inspiration = form.elements.inspiration;
 const requestKey = crypto.randomUUID();
 let widget;
@@ -12,7 +14,7 @@ let catalog;
 let demo = false;
 
 function selectPhoto() {
-  const photo = catalog.find(entry => entry.id === design.value)?.photos.find(entry => entry.id === inspiration.value);
+  const photo = catalog.photos.find(entry => entry.id === inspiration.value);
   selected.hidden = !photo;
   if (!photo) return;
   const img = selected.querySelector('img');
@@ -21,11 +23,46 @@ function selectPhoto() {
   selected.querySelector('figcaption').textContent = photo.alt;
 }
 
-function selectDesign(photoId = '') {
-  const photos = catalog.find(entry => entry.id === design.value)?.photos || [];
-  inspiration.replaceChildren(new Option('No photo selected', ''), ...photos.map(photo => new Option(photo.alt, photo.id)));
-  if (photos.some(photo => photo.id === photoId)) inspiration.value = photoId;
+function orderPhotos(photoId = inspiration.value) {
+  const relevant = catalog.photos.filter(photo => photo.product === product.value || photo.design === design.value);
+  const other = catalog.photos.filter(photo => !relevant.includes(photo));
+  inspiration.replaceChildren(new Option('No photo selected', ''));
+  for (const [label, photos] of [['Design and product inspiration', relevant], ['More gallery photographs', other]]) {
+    if (!photos.length) continue;
+    const group = document.createElement('optgroup');
+    group.label = label;
+    group.append(...photos.map(photo => new Option(photo.alt, photo.id)));
+    inspiration.append(group);
+  }
+  if (catalog.photos.some(photo => photo.id === photoId)) inspiration.value = photoId;
   selectPhoto();
+}
+
+function field(selector, enabled, required = false) {
+  const label = form.querySelector(selector);
+  const input = label.querySelector('input, select');
+  label.hidden = !enabled;
+  input.disabled = !enabled;
+  input.required = enabled && required;
+}
+
+function selectProduct(collectionId = '') {
+  const item = catalog.products.find(entry => entry.id === product.value);
+  const bedding = item?.id === 'bedding';
+  const overalls = item?.id === 'overalls';
+  const variants = item?.variants || [];
+  document.querySelector('#collection-label').textContent = bedding ? 'Bedding combination' : 'Overalls collection';
+  collection.replaceChildren(...variants.map(([id, name]) => new Option(name, id)));
+  if (variants.some(([id]) => id === collectionId)) collection.value = collectionId;
+  field('#collection-field', Boolean(variants.length), true);
+  field('#regular-size-field', !bedding, true);
+  field('#bedding-size-field', bedding, true);
+  field('#other-product-field', item?.id === 'other', true);
+  for (const label of form.querySelectorAll('.overall-measure')) {
+    label.hidden = !overalls;
+    label.querySelector('input').disabled = !overalls;
+  }
+  document.querySelector('#overall-sizing-note').hidden = !overalls;
 }
 
 function loadChallenge(sitekey) {
@@ -49,17 +86,26 @@ async function prepareForm() {
     availability.textContent = 'Online custom requests aren’t open yet.';
     return;
   }
-  catalog = config.designs;
+  catalog = config.catalog;
   demo = config.demo;
   const query = new URLSearchParams(location.search);
-  if (catalog.some(entry => entry.id === query.get('design'))) design.value = query.get('design');
-  selectDesign(query.get('photo'));
+  const linkedPhoto = catalog.photos.find(photo => photo.id === query.get('photo'));
+  const initialDesign = query.get('design') || linkedPhoto?.design;
+  const initialProduct = query.get('product') || linkedPhoto?.product;
+  if (catalog.designs.some(entry => entry.id === initialDesign)) design.value = initialDesign;
+  if (catalog.products.some(entry => entry.id === initialProduct)) product.value = initialProduct;
+  selectProduct(query.get('collection'));
+  orderPhotos(query.get('photo'));
   if (config.siteKey) await loadChallenge(config.siteKey);
   availability.textContent = demo ? 'Private test preview. Use sample information only. Email is captured locally.' : '';
   form.hidden = false;
 }
 
-design.addEventListener('change', () => selectDesign());
+design.addEventListener('change', () => orderPhotos());
+product.addEventListener('change', () => {
+  selectProduct();
+  orderPhotos();
+});
 inspiration.addEventListener('change', selectPhoto);
 
 form.addEventListener('submit', async event => {

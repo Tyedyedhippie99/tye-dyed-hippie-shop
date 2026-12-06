@@ -14,7 +14,12 @@ function signedUpEmail(order, kind, env) {
   const artwork = details.photo ? `${details.photo.alt}\n${new URL(details.photo.src, env.SITE_ORIGIN)}` : 'No photograph selected';
   const response = [
     `Request: ${order.id}`, `Signature design: ${design}`, `Inspiration: ${artwork}`,
-    `Product: ${details.product}`, `Size: ${details.size}`, `Quantity: ${details.quantity}`,
+    `Product: ${details.product}`,
+    ...(details.collectionName ? [`Collection: ${details.collectionName}`] : []),
+    `Size: ${details.size}`,
+    ...(details.waist ? [`Waist: ${details.waist} in`] : []),
+    ...(details.inseam ? [`Inseam: ${details.inseam} in`] : []),
+    `Quantity: ${details.quantity}`,
     `Colors: ${details.colors || 'No preference'}`, `Special requests: ${details.special || 'None'}`,
     `Desired date: ${details.desiredDate || 'Flexible'}`, `Fulfillment: ${details.fulfillment}`,
     `Preferred payment: ${details.payment}`,

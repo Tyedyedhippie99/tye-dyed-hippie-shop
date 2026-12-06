@@ -36,7 +36,11 @@ async function loadList(offset = 0) {
 function fields(details) {
   const rows = [
     ['Signature design', details.designName], ['Garment or product', details.product],
-    ['Size', details.size], ['Quantity', details.quantity], ['Preferred colors', details.colors],
+    ...(details.collectionName ? [['Collection', details.collectionName]] : []),
+    ['Size', details.size],
+    ...(details.waist ? [['Waist', `${details.waist} in`]] : []),
+    ...(details.inseam ? [['Inseam', `${details.inseam} in`]] : []),
+    ['Quantity', details.quantity], ['Preferred colors', details.colors],
     ['Special requests', details.special], ['Desired date', details.desiredDate],
     ['Fulfillment', details.fulfillment], ['Preferred payment', details.payment],
   ];

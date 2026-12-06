@@ -1,7 +1,8 @@
 import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { studio, categories, products, gallery } from './content/store.mjs';
-import { designsWithPhotos, signatureDesigns } from './content/designs.mjs';
+import { designsWithPhotos, signatureDesigns, storefrontPhotos } from './content/designs.mjs';
+import { approvedStorefrontPhotos, artistChoice, customProducts, flagships, photoSelection, storefrontOffers } from './content/storefront.mjs';
 import { portfolioCategories } from './portfolio.mjs';
 import { layout, pages } from './site.mjs';
 
@@ -95,6 +96,13 @@ for (const design of signatureDesigns) {
     }
   }
 }
+unique(customProducts.map(product => product.id), 'Custom product IDs');
+unique(approvedStorefrontPhotos.map(photo => photo.id), 'Approved storefront photo IDs');
+for (const photo of approvedStorefrontPhotos) {
+  requireValue(slugPattern.test(photo.id), `Invalid approved storefront photo ID: ${photo.id}.`);
+  await checkMedia(photo);
+  for (const variant of photo.variants || []) await checkAsset(variant.src);
+}
 if (studio.soundtrack) {
   requireValue(studio.soundtrack.title?.trim(), 'Provide a title for the approved soundtrack.');
   await checkAsset(studio.soundtrack.src);
@@ -151,7 +159,8 @@ const controlFiles = {
 
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { mode: privatePreview ? 0o700 : 0o755 });
-await cp(assets, join(output, 'assets'), { recursive: true });
+const retiredDecoration = new Set(['cosmic-ink.webp', 'cosmic-ink-small.webp', 'studio-icon.png']);
+await cp(assets, join(output, 'assets'), { recursive: true, filter: source => !retiredDecoration.has(relative(assets, source)) });
 for (const [assetPath, source] of archiveAssets) {
   const file = join(output, assetPath);
   await mkdir(dirname(file), { recursive: true });
@@ -168,10 +177,23 @@ await mkdir(worker);
 for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js']) {
   await cp(join(root, 'orders', name), join(worker, name));
 }
-const orderDesigns = designsWithPhotos(archive).map(({ id, name, photos }) => ({
-  id, name, photos: photos.map(photo => ({
-    id: photo.id, src: photo.src, alt: photo.alt, thumb: photo.variants?.[0]?.src,
-  })),
-}));
-await writeFile(join(worker, 'catalog.js'), `export const designs = ${JSON.stringify(orderDesigns)};\n`);
+const portfolio = storefrontPhotos(archive);
+const designs = designsWithPhotos(portfolio);
+const references = new Map([...portfolio, ...designs.flatMap(design => design.photos)].map(photo => [photo.id, photo]));
+if (privatePreview) {
+  for (const id of [...storefrontOffers.map(offer => offer.photo), ...flagships.flatMap(collection => collection.photoIds),
+    ...signatureDesigns.flatMap(design => design.photoIds)]) {
+    requireValue(references.has(id), `No authentic photo is configured for ${id}.`);
+  }
+}
+const catalog = {
+  products: customProducts,
+  designs: [artistChoice, ...designs.map(({ id, name }) => ({ id, name }))],
+  photos: [...references.values()].map(photo => {
+    const { id, src, alt, variants } = photo;
+    const selection = photoSelection(photo);
+    return { id, src, alt, thumb: variants?.[0]?.src, product: selection.product, design: selection.design };
+  }),
+};
+await writeFile(join(worker, 'catalog.js'), `export const catalog = ${JSON.stringify(catalog)};\n`);
 console.log(`Built ${documents.length} storefront pages in ${output}.`);

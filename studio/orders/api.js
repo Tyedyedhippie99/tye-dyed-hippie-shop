@@ -65,13 +65,43 @@ function imageType(bytes) {
   return null;
 }
 
+function measurement(form, name) {
+  const display = value(form, name, `${name} measurement`, 8, false);
+  if (!display) return null;
+  const inches = Number(display);
+  requireInput(/^\d+(?:\.\d{1,2})?$/.test(display) && inches >= 1 && inches <= 120 && Number.isInteger(inches * 4),
+    `Enter the ${name} in inches, using quarter-inch increments.`);
+  return inches;
+}
+
+function productInput(form, products) {
+  const productId = value(form, 'product', 'product type', 64);
+  const product = products.find(item => item.id === productId);
+  requireInput(product, 'Choose a product.');
+  const collection = value(form, 'collection', 'product combination', 64, Boolean(product.variants));
+  const choice = product.variants?.find(([id]) => id === collection);
+  requireInput(!collection || choice, 'Choose a combination for the selected product.');
+  const size = product.sizes
+    ? choose(form, 'beddingSize', 'bedding size', product.sizes)
+    : value(form, 'size', 'preferred size', 90);
+  return {
+    productId,
+    product: productId === 'other' ? value(form, 'otherProduct', 'garment or product type', 120) : product.name,
+    collection: choice?.[0] || null,
+    collectionName: choice?.[1] || null,
+    size,
+    waist: productId === 'overalls' ? measurement(form, 'waist') : null,
+    inseam: productId === 'overalls' ? measurement(form, 'inseam') : null,
+  };
+}
+
 function orderInput(form, catalog) {
   const designId = value(form, 'design', 'signature design', 64);
-  const design = catalog.find(item => item.id === designId);
+  const design = catalog.designs.find(item => item.id === designId);
   requireInput(design, 'Select a signature design.');
   const photoId = value(form, 'inspiration', 'inspiration photograph', 64, false);
-  const photo = design.photos.find(item => item.id === photoId);
-  requireInput(!photoId || photo, 'Choose an inspiration photo that belongs to the selected design.');
+  const photo = catalog.photos.find(item => item.id === photoId);
+  requireInput(!photoId || photo, 'Choose a photograph from the inspiration gallery.');
 
   const email = value(form, 'email', 'email address', 254);
   const phone = value(form, 'phone', 'phone number', 35);
@@ -88,8 +118,7 @@ function orderInput(form, catalog) {
   return {
     customer: { name: value(form, 'name', 'customer name', 100), email, phone,
       contact: choose(form, 'contact', 'contact method', ['Email', 'Text', 'Phone call']) },
-    details: { designId, designName: design.name, photo: photo || null,
-      product: value(form, 'product', 'garment or product type', 120), size: value(form, 'size', 'size', 90),
+    details: { designId, designName: design.name, photo: photo || null, ...productInput(form, catalog.products),
       quantity, colors: value(form, 'colors', 'preferred colors', 240, false),
       special: value(form, 'special', 'special requests', 2000, false), desiredDate,
       fulfillment: choose(form, 'fulfillment', 'fulfillment method', ['Shipping', 'Local pickup']),
@@ -142,7 +171,7 @@ async function orderRoute(request, env, services) {
   const token = form.get('cf-turnstile-response');
   requireInput(services.demo || (typeof token === 'string' && await checkTurnstile(token, env, env.SITE_ORIGIN)),
     'Please complete the spam check and try again.');
-  const { customer, details } = orderInput(form, env.DESIGNS);
+  const { customer, details } = orderInput(form, env.ORDER_CATALOG);
   const files = await referencePhotos(form);
   const id = 'TDH-' + crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();
   const now = Date.now();
@@ -152,7 +181,8 @@ async function orderRoute(request, env, services) {
         .bind(id, key, now, JSON.stringify(customer), JSON.stringify(details)),
       ...files.map(photo => db.prepare('INSERT INTO order_photos (id, order_id, mime, size, data) VALUES (?, ?, ?, ?, ?)')
         .bind(photo.id, id, photo.mime, photo.size, photo.data)),
-      ...['owner', 'customer'].map(kind => db.prepare('INSERT INTO order_email (order_id, kind, due_at) VALUES (?, ?, ?)').bind(id, kind, now)),
+      ...(env.EMAIL_CUSTOMER_CONFIRMATION === 'false' ? ['owner'] : ['owner', 'customer'])
+        .map(kind => db.prepare('INSERT INTO order_email (order_id, kind, due_at) VALUES (?, ?, ?)').bind(id, kind, now)),
     ]);
   } catch (error) {
     const retry = await find();
@@ -312,7 +342,7 @@ export async function handleOrderRequest(request, env, ctx, services = {}) {
     if (ownerApiPath) return await ownerApi(request, env, pathname, ctx, services);
     if (pathname === '/api/custom/config' && request.method === 'GET') {
       return json({ enabled: services.demo || isEnabled(env), demo: Boolean(services.demo),
-        siteKey: services.demo ? null : env.TURNSTILE_SITE_KEY || null, designs: env.DESIGNS });
+        siteKey: services.demo ? null : env.TURNSTILE_SITE_KEY || null, catalog: env.ORDER_CATALOG });
     }
     if (pathname === '/api/custom/requests' && request.method === 'POST') {
       const { requestNumber, created } = await orderRoute(request, env, services);

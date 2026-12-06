@@ -55,8 +55,8 @@ async function assets(request) {
     { status, headers: { ...headers, 'Content-Type': type, 'Content-Length': String(contents.length) } });
 }
 
-const { designs } = await import(pathToFileURL(resolve(output, '_worker.js/catalog.js')).href);
-const env = { ASSETS: { fetch: assets }, SITE_ORIGIN: siteOrigin, DESIGNS: designs };
+const { catalog } = await import(pathToFileURL(resolve(output, '_worker.js/catalog.js')).href);
+const env = { ASSETS: { fetch: assets }, SITE_ORIGIN: siteOrigin, ORDER_CATALOG: catalog };
 const services = { localOrigins };
 let followup;
 if (demoOrders) {

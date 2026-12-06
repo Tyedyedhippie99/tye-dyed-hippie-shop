@@ -33,7 +33,9 @@ Edit portfolio headings and descriptions by entry ID in `content/portfolio-copy.
 
 ## Add approved content
 
-`content/store.mjs` is the Stage 1 source for approved material. Its product, gallery, biography, social, testimonial, soundtrack, and giving-story sections start empty. Put approved, optimized media in `assets/`. The cosmic ink is generated decorative brand imagery.
+`content/store.mjs` contains the Available Now catalog, behind-the-scenes gallery, biography, social links, testimonials, soundtrack, and giving stories. Put approved, optimized media in `assets/`. The storefront shows Andrew’s original photographs and uses CSS for the galaxy-inspired backdrop.
+
+Edit custom products, collections, and ordering options in `content/storefront.mjs`. Add named signature designs in `content/designs.mjs` and associate examples only after their artwork and design name have been identified.
 
 Use **TYE DYE** and **TYE DYED** in storefront copy and page metadata. Keep conventional search terms in the private keyword master, `content/seo-keywords.private.md`, which stays out of Git and the storefront build.
 

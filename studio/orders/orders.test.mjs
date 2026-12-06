@@ -8,6 +8,7 @@ import { handleOrderRequest, statuses } from './api.js';
 import { checkOwner, checkTurnstile } from './access.js';
 import { deliverDue, providerSend } from './notifications.js';
 import { previewDatabase } from './preview-db.mjs';
+import { artistChoice, beddingSizes, customProducts } from '../content/storefront.mjs';
 
 const origin = 'https://shop.example.test';
 const owner = 'owner@example.test';
@@ -18,7 +19,7 @@ const publicForm = (requestKey, edits = {}, uploads = []) => {
   const form = new FormData();
   for (const [key, value] of Object.entries({
     name: 'Test Customer', email: 'customer@example.test', phone: '555-010-1234', contact: 'Email',
-    design: 'ripple', inspiration: 'gallery-058', product: 'T-shirt', size: 'M', quantity: '2', colors: 'Blue and green',
+    design: 'ripple', inspiration: 'gallery-058', product: 'shirt', size: 'M', quantity: '2', colors: 'Blue and green',
     special: 'One for each person.', desiredDate: '2027-05-01', fulfillment: 'Local pickup', payment: 'Venmo', requestKey,
     ...edits,
   })) form.set(key, value);
@@ -32,7 +33,7 @@ async function harness(t) {
   const local = previewDatabase(directory);
   const env = {
     ORDERS_DB: local.database, SITE_ORIGIN: origin, EMAIL_FROM: 'shop@example.test', EMAIL_OWNER_TO: owner,
-    DESIGNS: [{ id: 'ripple', name: 'Ripple', photos: [inspiration] }],
+    ORDER_CATALOG: { products: customProducts, designs: [artistChoice, { id: 'ripple', name: 'Ripple' }], photos: [inspiration] },
     VERIFIED_PAYMENT_DETAILS: JSON.stringify({ Venmo: { verified: true, instructions: 'Private test instruction.' },
       Zelle: { verified: false, instructions: 'Unverified test instruction.' } }),
     ASSETS: { fetch: () => new Response('Owner shell') },
@@ -156,6 +157,43 @@ test('failed notification stays queued and retries without duplicating a success
   assert.ok(after.every(item => item.sent_at));
   assert.equal(after.find(item => item.kind === 'customer').attempt, 1);
   assert.equal(after.find(item => item.kind === 'owner').attempt, 2);
+});
+
+test('supports only standard bedding sizes and carries collection, design and measurements into the owner email', async t => {
+  const { request, env, directory, jobs } = await harness(t);
+  const query = (edits, key = crypto.randomUUID()) => request(path, { method: 'POST', body: publicForm(key, edits) });
+  assert.deepEqual(beddingSizes, ['California King', 'King', 'Queen', 'Full', 'Twin', 'Twin XL']);
+  for (const beddingSize of ['', '64 x 80 inches', 'Custom']) {
+    assert.equal((await query({ product: 'bedding', collection: 'complete-set', beddingSize })).status, 400);
+  }
+  assert.equal((await query({ product: 'bedding', collection: 'individual', beddingSize: 'Queen' })).status, 400);
+  const bedding = await query({ product: 'bedding', collection: 'complete-set', beddingSize: 'Queen', design: 'artist-choice' });
+  assert.equal(bedding.status, 201);
+  const bedId = (await bedding.json()).requestNumber;
+  const bed = (await (await request('/api/owner/orders/' + bedId)).json()).order.details;
+  assert.equal(bed.size, 'Queen');
+  assert.equal(bed.collectionName, 'Complete bedding set');
+  assert.equal(bed.designName, 'Leave the design to Andrew');
+  assert.deepEqual(bed.photo, inspiration);
+  assert.equal(bed.waist, null);
+
+  assert.equal((await query({ product: 'overalls', collection: 'family', waist: '40.1' })).status, 400);
+  env.EMAIL_CUSTOMER_CONFIRMATION = 'false';
+  const overalls = await query({ product: 'overalls', collection: 'family', size: 'M / L', waist: '38.5', inseam: '31.25' });
+  assert.equal(overalls.status, 201);
+  const overallId = (await overalls.json()).requestNumber;
+  await Promise.all(jobs);
+  const over = (await (await request('/api/owner/orders/' + overallId)).json()).order;
+  assert.equal(over.details.collectionName, 'Matching family overalls');
+  assert.equal(over.details.waist, 38.5);
+  assert.equal(over.details.inseam, 31.25);
+  assert.deepEqual(over.emails.map(email => email.kind), ['owner']);
+  const mail = new DatabaseSync(join(directory, 'orders.sqlite'), { readOnly: true });
+  t.after(() => mail.close());
+  const original = JSON.parse(mail.prepare('SELECT details FROM preview_mail WHERE message_id = ?')
+    .get(`custom-request/${overallId}/owner`).details);
+  assert.match(original.text, /Collection: Matching family overalls\nSize: M \/ L\nWaist: 38.5 in\nInseam: 31.25 in/);
+  assert.equal(original.reply_to, 'customer@example.test');
 });
 
 test('validates Cloudflare Access claims and signature plus Turnstile action and hostname', async () => {

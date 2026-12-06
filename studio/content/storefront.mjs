@@ -1,0 +1,117 @@
+export const artistChoice = { id: 'artist-choice', name: 'Leave the design to Andrew' };
+export const salesMessage = 'Your Colors. Your Style. Your Original Creation.';
+export const handcrafted = 'Every creation is individually handcrafted. Choose your favorite signature design and colors, but no two creations will ever be exactly alike. That is the beauty of original TYE DYE artwork.';
+
+// Add only artwork photographs that Andrew has approved for public storefront use.
+export const approvedStorefrontPhotos = [];
+
+export const beddingSizes = ['California King', 'King', 'Queen', 'Full', 'Twin', 'Twin XL'];
+
+export const customProducts = [
+  { id: 'bedding', name: 'Custom TYE DYED Bedding', sizes: beddingSizes, variants: [
+    ['complete-set', 'Complete bedding set'], ['fitted-sheet', 'Fitted sheet'], ['flat-sheet', 'Flat sheet'],
+    ['pillowcases', 'Pillowcases'], ['coordinated', 'Coordinated bedding combination'],
+  ] },
+  { id: 'overalls', name: 'Custom TYE DYED Overalls', variants: [
+    ['individual', 'Individual overalls'], ['couples', 'Matching couples overalls'],
+    ['family', 'Matching family overalls'], ['group', 'Group overalls'],
+  ] },
+  { id: 'shirt', name: 'T-shirt' },
+  { id: 'long-sleeve', name: 'Long-sleeve shirt' },
+  { id: 'hoodie', name: 'Hoodie' },
+  { id: 'dress', name: 'Dress' },
+  { id: 'couples', name: 'Matching couples collection' },
+  { id: 'family', name: 'Matching family collection' },
+  { id: 'group', name: 'Custom group order' },
+  { id: 'faith', name: 'Christian-inspired creation' },
+  { id: 'pants', name: 'Pants' },
+  { id: 'textile', name: 'Textile or wall hanging' },
+  { id: 'other', name: 'Another custom creation' },
+];
+
+export const flagships = [
+  { id: 'bedding', title: 'Custom TYE DYED Bedding', photoIds: ['gallery-070', 'gallery-040', 'gallery-049'],
+    subtitle: 'Why Just Wear Color When You Can Sleep in It?',
+    description: 'Transform your bedroom into an original work of art with individually handcrafted TYE DYED bedding, designed specifically for you.',
+    details: 'Start with a complete coordinated bedding set or order custom TYE DYED sheets and pillowcases. Choose fitted sheets, flat sheets, or a combination in California King, King, Queen, Full, Twin, or Twin XL.',
+    seo: 'Request custom TYE DYED bedding, sheets, pillowcases, or a complete coordinated bedding set in six standard sizes.',
+    button: 'Order Custom Bedding', collection: 'complete-set' },
+  { id: 'overalls', title: 'Custom TYE DYED Overalls', photoIds: ['gallery-024', 'gallery-003', 'gallery-025', 'gallery-009'],
+    subtitle: 'Wear Your Personality. Live in Color.',
+    description: 'Individually handcrafted overalls featuring your favorite colors and signature designs. Create something uniquely yours or coordinate matching creations for couples and families.',
+    details: 'Request one pair of custom TYE DYED overalls, matching couples overalls, matching family overalls, or a group order. Share preferred sizes and waist or inseam measurements if you know them. Andrew will personally confirm sizing and garment availability with you.',
+    seo: 'Request custom TYE DYED overalls in your colors or coordinate matching family, couples, and group overalls with Andrew.',
+    button: 'Order Custom Overalls', collection: 'individual' },
+];
+
+export const storefrontOffers = [
+  { title: 'Heart Shirts', product: 'shirt', design: 'hearts', photo: 'gallery-015', shop: 't-shirts',
+    copy: 'Frame a bold heart with your favorite colors and make it yours.' },
+  { title: 'Mr. Charlie Shirts', product: 'shirt', design: 'mr-charlie', photo: 'gallery-039', shop: 't-shirts',
+    copy: 'Choose the colors for Mr. Charlie’s signature rings on a shirt made for you.' },
+  { title: 'Spiral Shirts', product: 'shirt', design: 'spiral', photo: 'gallery-051', shop: 't-shirts',
+    copy: 'Pick the colors that wind through your individually handcrafted spiral.' },
+  { title: 'Ripple Designs', product: 'shirt', design: 'ripple', photo: 'gallery-058', shop: 't-shirts',
+    copy: 'Let your colors flow across a custom Ripple shirt.' },
+  { title: 'Galaxy Designs', product: 'shirt', design: 'galaxy', photo: 'gallery-037', shop: 't-shirts',
+    copy: 'Build your own palette of deep color and star-like flecks.' },
+  { title: 'Peace Sign Designs', product: 'shirt', design: 'peace-signs', photo: 'gallery-007', shop: 't-shirts',
+    copy: 'Put peace at the center of an original shirt in colors you choose.' },
+  { title: 'Hoodies', product: 'hoodie', design: 'spiral', photo: 'gallery-020', shop: 'hoodies',
+    copy: 'Commission a hoodie with a signature design that carries color across the front and sleeves.' },
+  { title: 'Long-Sleeve Shirts', product: 'long-sleeve', design: 'hearts', photo: 'gallery-014', shop: 'long-sleeve-shirts',
+    copy: 'Start with your favorite colors and give Andrew more room to carry them down the sleeves.' },
+  { title: 'Dresses', product: 'dress', design: 'hearts', photo: 'gallery-057', shop: 'dresses',
+    copy: 'Make your colors the focus of a handcrafted dress, with a heart design if you like.' },
+  { title: 'Matching Couples Collections', product: 'couples', design: 'hearts', photo: 'gallery-036',
+    copy: 'Choose two pieces that belong together, like split-heart shirts in a shared palette.' },
+  { title: 'Matching Family Collections', product: 'overalls', collection: 'family', photo: 'gallery-003',
+    copy: 'Coordinate handcrafted overalls in a family palette with sizes for each person.' },
+  { title: 'Custom Group Orders', product: 'group', design: 'mr-charlie', photo: 'gallery-050',
+    copy: 'Bring a group together with a shared design and the colors that suit your occasion.' },
+  { title: 'Christian-Inspired Creations', product: 'faith', photo: 'gallery-067', shop: 'christian-inspired-creations',
+    copy: 'Commission wearable art inspired by your faith, with colors and details meaningful to you.' },
+];
+
+const categoryOrders = {
+  't-shirts': ['shirt', 'Request a Custom Shirt'],
+  'long-sleeve': ['long-sleeve', 'Order a Custom Long Sleeve'],
+  hoodies: ['hoodie', 'Create Your Own Hoodie'],
+  overalls: ['overalls', 'Order Custom Overalls', 'individual'],
+  pants: ['pants', 'Request Custom Pants'],
+  dresses: ['dress', 'Order a Custom Dress'],
+  'matching-sets': ['couples', 'Create a Matching Set'],
+  bedding: ['bedding', 'Design Your Custom Bedding', 'complete-set'],
+  textiles: ['textile', 'Request a Custom Textile'],
+  faith: ['faith', 'Order a Faith-Inspired Creation'],
+  customers: ['group', 'Request Something Like This'],
+  artist: ['overalls', 'Order Custom Overalls', 'individual'],
+};
+
+const photoOrders = {
+  'gallery-003': ['overalls', 'Dress Your Family in Color', 'family'],
+  'gallery-004': ['overalls', 'Dress Your Family in Color', 'family'],
+  'gallery-005': ['overalls', 'Dress Your Family in Color', 'family'],
+  'gallery-025': ['overalls', 'Order Matching Overalls', 'couples'],
+  'gallery-027': ['overalls', 'Order Custom Overalls', 'individual'],
+  'gallery-039': ['family', 'Order Your Own Mr. Charlie'],
+  'gallery-045': ['overalls', 'Order a Coordinated Outfit', 'individual'],
+  'gallery-046': ['shirt', 'Create Your Custom Galaxy Shirt'],
+  'gallery-050': ['group', 'Order Your Own Mr. Charlie'],
+  'gallery-022': ['shirt', 'Request a Custom Shirt'],
+  'gallery-026': ['pants', 'Request Custom Pants'],
+};
+
+export function photoSelection(photo, defaults = {}) {
+  const [product, button, collection] = photoOrders[photo?.id] || categoryOrders[photo?.category] || ['shirt', 'Request Something Like This'];
+  return { product: defaults.product || product, design: defaults.design || photo?.design || artistChoice.id,
+    photo: photo?.id, collection: defaults.collection || (!defaults.product || defaults.product === product ? collection : undefined), button };
+}
+
+export function orderLink(selection = {}) {
+  const query = new URLSearchParams();
+  for (const key of ['product', 'design', 'photo', 'collection']) {
+    if (selection[key]) query.set(key, selection[key]);
+  }
+  return query.size ? `/custom/?${query}` : '/custom/';
+}
