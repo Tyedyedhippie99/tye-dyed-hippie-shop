@@ -15,17 +15,38 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [[ ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ || -z "$CLOUDFLARE_API_TOKEN" ]]; then
-            echo 'Add the Cloudflare account ID and deployment token to the repository Actions secrets.' >&2
-            exit 1
+          account_id=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
+          api_token=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')
+          if [[ -z "$account_id" ]]; then
+            echo 'CLOUDFLARE_ACCOUNT_ID: missing from this workflow run.' >&2
+          elif [[ ! "$account_id" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo 'CLOUDFLARE_ACCOUNT_ID: present, but it is not a 32-character hexadecimal account ID.' >&2
+          else
+            echo 'CLOUDFLARE_ACCOUNT_ID: present and valid format.'
           fi
+          if [[ -z "$api_token" ]]; then
+            echo 'CLOUDFLARE_API_TOKEN: missing from this workflow run.' >&2
+          else
+            echo 'CLOUDFLARE_API_TOKEN: present.'
+          fi
+          if [[ ! "$account_id" =~ ^[a-fA-F0-9]{32}$ || -z "$api_token" ]]; then exit 1; fi
+          echo "::add-mask::$account_id"
+          echo "::add-mask::$api_token"
           response=$(mktemp)
           trap 'rm -f "$response"' EXIT
           status=$(curl --silent --show-error --max-time 20 --output "$response" --write-out '%{http_code}' \
-            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/tye-dyed-hippie-shop")
+            --header "Authorization: Bearer $api_token" \
+            "https://api.cloudflare.com/client/v4/accounts/$account_id/pages/projects/tye-dyed-hippie-shop")
           if [[ "$status" != 200 ]] || ! jq -e '.success and (.result.name == "tye-dyed-hippie-shop")' "$response" >/dev/null; then
             echo "Cloudflare project verification failed (HTTP $status). Check the account ID and the token’s Pages permission." >&2
             exit 1
           fi
           echo 'Access verified for tye-dyed-hippie-shop. This check did not deploy anything.'
+          jq -r '
+            .result.deployment_configs as $configs | ["preview", "production"][] as $environment |
+              ($configs[$environment] // {}) as $config |
+              "\($environment) order database binding: \(($config.d1_databases // {}) | has("ORDERS_DB"))",
+              ( ["SITE_ORIGIN", "ORDERS_ENABLED", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "ACCESS_ISSUER",
+                 "ACCESS_AUDIENCE", "ACCESS_OWNER_EMAIL", "EMAIL_FROM", "EMAIL_OWNER_TO", "RESEND_API_KEY"][] as $name |
+                "\($environment) \($name) configured: \(($config.env_vars // {}) | has($name))" )
+          ' "$response"
