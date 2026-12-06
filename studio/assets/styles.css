@@ -230,6 +230,7 @@ figcaption, .product-card-copy { padding: .9rem 1rem; color: var(--quiet); }
   .footer-main { display: grid; }
 }
 @media (max-width: 350px) {
+  .hero .eyebrow { letter-spacing: .12em; }
   .form-row, .media-grid, .product-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -67,7 +67,7 @@ function audioControl() {
 }
 
 export function layout({ title, description, path, active, body, image, structuredData }) {
-  const fullTitle = title === studio.name ? `${title} | Handmade Tie-Dye & Wearable Art` : `${title} | ${studio.name}`;
+  const fullTitle = title === studio.name ? `${title} | Handmade TYE DYE & Wearable Art` : `${title} | ${studio.name}`;
   const canonical = new URL(path, studio.origin).href;
   const socialImage = new URL(image || '/assets/cosmic-ink.webp', studio.origin).href;
   return `<!doctype html>
@@ -160,7 +160,7 @@ function home() {
     <div class="hero-image" aria-hidden="true"></div>
     <div class="shell hero-wrap">
       <div class="hero-copy">
-        ${label('Independent Tie-Dye Studio')}
+        ${label('ORIGINAL HANDCRAFTED TYE DYE ART')}
         <h1 id="hero-title"><span>TYE DYED</span> <span>HIPPIE</span></h1>
         <p class="hero-slogan">Bringing Color to a<br class="hero-break"> Sometimes Dark and Cruel World.</p>
         <div class="hero-actions">${button('Shop Now', '/shop/')}${button('Request a Custom Creation', '/custom/', 'secondary', 'sparkles')}</div>
@@ -175,7 +175,7 @@ function home() {
   <section class="shell home-section" id="featured" aria-labelledby="featured-title">
     ${label('From the Dye Table')}
     <div class="section-heading">
-      <div><h2 id="featured-title">Featured Creations</h2><p>Original tie-dye and wearable art, handmade by Andrew.</p></div>
+      <div><h2 id="featured-title">Featured Creations</h2><p>Original TYE DYE and wearable art, handmade by Andrew.</p></div>
       ${textLink('Explore the shop', '/shop/')}
     </div>
     ${featured.length ? productCards(featured) : emptyState('Featured pieces coming soon', 'Browse the shop by category or plan a custom creation.', 'bag')}
@@ -198,7 +198,7 @@ function pageIntro(kicker, heading, intro, symbol) {
 
 function catalog(category) {
   const items = category ? available.filter(product => product.categories.includes(category.slug)) : available;
-  return `${pageIntro('Handmade Tie-Dye & Wearable Art', category?.name || 'The Shop',
+  return `${pageIntro('Handmade TYE DYE & Wearable Art', category?.name || 'The Shop',
     category?.description || 'Explore Andrew’s original creations and browse by category.', 'bag')}
     <section class="shell inner-section" aria-labelledby="browse-heading">
       <h2 id="browse-heading" class="small-heading">Browse by category</h2>
@@ -221,7 +221,7 @@ function productDetail(product) {
     <div class="product-detail"><div class="product-photos">${photos.map((item, index) =>
       `<figure>${mediaAsset(item, { eager: index === 0 })}${item.caption ? `<figcaption>${escape(item.caption)}</figcaption>` : ''}</figure>`).join('')}
     ${video ? mediaGallery([video]) : ''}</div>
-    <div>${label(status === 'sold' ? 'Sold' : 'Original Tie-Dye') }<h1>${escape(name)}</h1>
+    <div>${label(status === 'sold' ? 'Sold' : 'Original TYE DYE') }<h1>${escape(name)}</h1>
     <p>${escape(description)}</p>${status === 'sold' ? '' : `<p class="price">${productPrice(product)}</p>`}
     <dl>${details.filter(([, value]) => value).map(([key, value]) => `<div><dt>${key}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     ${status === 'sold' ? button('Plan a similar creation', '/custom/') : '<p>Online ordering is not open yet.</p>'}</div></div>
@@ -231,17 +231,17 @@ function productDetail(product) {
 function artist() {
   return `${pageIntro('The Hands Behind the Dye', 'Meet Andrew', studio.slogan, 'spiral')}
     <section class="shell inner-section writing-grid">
-      <div class="prose"><h2>Meet the Artist</h2><p>Andrew is the artist behind TYE DYED HIPPIE. His original, handmade tie-dye brings together creativity, individuality, and his faith in Jesus Christ.</p>
+      <div class="prose"><h2>Meet the Artist</h2><p>Andrew is the artist behind TYE DYED HIPPIE. His original, handmade TYE DYE brings together creativity, individuality, and his faith in Jesus Christ.</p>
       ${paragraphs(studio.artistBio)}<blockquote>“${studio.artistMessage}”<cite>Andrew</cite></blockquote>${textLink('Explore the creative gallery', '/gallery/')}</div>
       ${studio.artistMedia.length ? mediaGallery(studio.artistMedia) : '<div class="decorative abstract-artist" aria-hidden="true"></div>'}
     </section>`;
 }
 
 function giving() {
-  return `${pageIntro('The Heart of the Studio', 'Color With a Purpose', 'Handmade tie-dye with a heart for giving.', 'heart')}
+  return `${pageIntro('The Heart of the Studio', 'Color With a Purpose', 'Handmade TYE DYE with a heart for giving.', 'heart')}
     <section class="shell inner-section writing-grid">
       <div class="prose"><h2>Making room for generosity</h2>
-      <p>Through the sale of handmade tie-dye artwork, Andrew intends for TYE DYED HIPPIE to support Christian ministry and community outreach.</p>
+      <p>Through the sale of handmade TYE DYE artwork, Andrew intends for TYE DYED HIPPIE to support Christian ministry and community outreach.</p>
       <p>Giving updates will be shared here as contributions are confirmed.</p>
       ${studio.givingStories.map(item => `<article><h3>${escape(item.title)}</h3>${paragraphs(item.paragraphs)}</article>`).join('')}
       ${textLink('Meet Andrew', '/artist/')}</div>
@@ -303,16 +303,16 @@ function productSchema(product) {
 
 export function pages() {
   return [
-    { path: '/', title: studio.name, description: 'Explore Andrew’s original handmade tie-dye, wearable art, and custom creations. Bringing color to a sometimes dark and cruel world.', body: home() },
-    { path: '/shop/', active: 'shop', title: 'Shop Handmade Tie-Dye', description: 'Browse handmade tie-dye clothing, home textiles, wearable art, and other original creations from Andrew’s independent studio.', body: catalog() },
+    { path: '/', title: studio.name, description: `Explore Andrew’s original handmade TYE DYE, wearable art, and custom creations. ${studio.slogan}`, body: home() },
+    { path: '/shop/', active: 'shop', title: 'Shop Handmade TYE DYE', description: 'Browse TYE DYED clothing, home textiles, wearable art, and other original creations from Andrew’s independent studio.', body: catalog() },
     ...categories.map(category => ({ path: route(`shop/${category.slug}`), active: 'shop', title: category.name,
-      description: category.description || `Browse ${category.name.toLowerCase()} from Andrew’s independent handmade tie-dye studio.`, body: catalog(category) })),
+      description: category.description || `Browse ${category.name.toLowerCase()} from Andrew’s independent handmade TYE DYE studio.`, body: catalog(category) })),
     ...[...available, ...sold].map(product => ({ path: productPath(product), active: product.status === 'sold' ? 'gallery' : 'shop', title: product.seoTitle || product.name,
       description: product.seoDescription || product.description, image: product.photos[0].src, body: productDetail(product), structuredData: productSchema(product) })),
-    { path: '/artist/', active: 'artist', title: 'Meet Andrew', description: 'Meet Andrew, the independent tie-dye artist behind TYE DYED HIPPIE, and learn about his art and faith.', body: artist() },
-    { path: '/gallery/', active: 'gallery', title: 'Creative Gallery', description: 'Explore Andrew’s creative process, tie-dye demonstrations, and previously sold one-of-a-kind work.', body: galleryPage() },
-    { path: '/giving/', active: 'giving', title: 'Color With a Purpose', description: 'Learn about Andrew’s intention to support Christian ministry and community outreach through handmade tie-dye artwork.', body: giving() },
-    { path: '/custom/', title: 'Custom Creations', description: 'Plan a one-of-a-kind custom tie-dye piece with your preferred colors, patterns, garment, or textile.', body: custom() },
+    { path: '/artist/', active: 'artist', title: 'Meet Andrew', description: 'Meet Andrew, the independent TYE DYE artist behind TYE DYED HIPPIE, and learn about his art and faith.', body: artist() },
+    { path: '/gallery/', active: 'gallery', title: 'Creative Gallery', description: 'Explore Andrew’s creative process, TYE DYE demonstrations, and previously sold one-of-a-kind work.', body: galleryPage() },
+    { path: '/giving/', active: 'giving', title: 'Color With a Purpose', description: 'Learn about Andrew’s intention to support Christian ministry and community outreach through handmade TYE DYE artwork.', body: giving() },
+    { path: '/custom/', title: 'Custom Creations', description: 'Plan a one-of-a-kind TYE DYED piece with your preferred colors, patterns, garment, or textile.', body: custom() },
     { path: '/404.html', title: 'Page Not Found', description: 'Return to the TYE DYED HIPPIE storefront.', body: `${pageIntro('Page Not Found', 'Out of the Swirl', 'This page isn’t available.', 'spiral')}<div class="shell inner-section">${button('Return to the studio', '/')}</div>` },
   ];
 }

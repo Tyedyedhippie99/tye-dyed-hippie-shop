@@ -19,6 +19,8 @@ Keep development on a separate branch with the [Cloudflare Pages skip-build pref
 
 `content/store.mjs` is the Stage 1 source for approved material. Its product, gallery, biography, social, testimonial, soundtrack, and giving-story sections start empty. Put approved, optimized media in `assets/`. The cosmic ink is generated decorative brand imagery.
 
+Use **TYE DYE** and **TYE DYED** in storefront copy and page metadata. Keep conventional search terms in the private keyword master, `content/seo-keywords.private.md`, which stays out of Git and the storefront build.
+
 - **Categories** — Edit the name, slug, order, and optional description. A published product's category slugs must match this list.
 - **Products** — Supply `id`, `slug`, `name`, `description`, `categories` (slug array), `status` (`draft`, `available`, or `sold`), `quantity`, `priceMinor` (cents), `currency` (`USD`), and `photos`. Set `quantity` to 1 for a unique available piece and 0 for a sold piece. Set `featured` to include a listing on the homepage, or `showInGallery` to archive an approved sold listing. Optional fields are `size`, `measurements`, `material`, `colors`, `pattern`, `care`, `video`, `seoTitle`, and `seoDescription`.
 - **Photos** — Use records with `src`, `alt`, `width`, `height`, and optional `caption`. Order product photos with the primary view first and use captions such as “Front” and “Back” where applicable. Use descriptive filenames and WebP or AVIF when practical.
