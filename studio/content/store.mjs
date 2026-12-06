@@ -4,10 +4,19 @@ export const studio = {
   origin: 'https://shop.tyedyedhippie.com',
   slogan: 'Bringing Color to a Sometimes Dark and Cruel World.',
   message: 'Handmade with love. Created with passion. Inspired by faith.',
-  welcome: [
-    'I’m Andrew, the artist behind TYE DYED HIPPIE. Take a look around, find something groovy that speaks to you, and let’s create something special together.',
-    'See something you love? I would love to make one special for you!',
-  ],
+  welcome: {
+    heading: 'Welcome to My Colorful Little World!',
+    greeting: 'Hey there, beautiful people! I’m Andrew, better known to many folks as Mr. TYE DYE.',
+    paragraphs: [
+      'Come on in, make yourself comfortable and take a look around. There’s a whole lot of color, a little bit of craziness and plenty of love around here.',
+      'I don’t just talk TYE DYE. I live TYE DYE!',
+      'Everything you see here was dyed by hand. No mass-produced patterns or cookie-cutter designs. Just me, some dye, a little imagination and a whole lot of love.',
+      'See something that catches your eye?',
+      'I would love to make one special for you!',
+    ],
+    signoff: 'Peace, love and groovy colors!',
+    signature: 'Andrew',
+  },
   artistMessage: 'Remember, Jesus loves you and so do I.',
   artistIntroduction: [
     'For me, TYE DYE is about so much more than putting color on fabric. It’s about bringing joy into people’s lives, celebrating individuality and sharing a little love along the way.',

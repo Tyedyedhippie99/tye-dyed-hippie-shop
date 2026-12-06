@@ -301,6 +301,7 @@ function paymentGuidance() {
 }
 
 function home(photos, process) {
+  const { welcome } = studio;
   const portrait = photos.get('gallery-add-046') || photos.get('gallery-001');
   const hearts = photos.get('gallery-add-113') || photos.get('gallery-015');
   const ripple = photos.get('gallery-add-115') || photos.get('gallery-058');
@@ -309,9 +310,11 @@ function home(photos, process) {
     <div class="shell hero-wrap${portrait ? ' with-art' : ''}">
       <div class="hero-copy">
         ${label('ORIGINAL HANDCRAFTED TYE DYE ART')}
-        <h1 id="hero-title">Hey there,<br> <em>beautiful people!</em></h1>
-        <p class="welcome-lead">Welcome to my little corner of the colorful universe.</p>
-        ${paragraphs(studio.welcome)}
+        <h1 id="hero-title">${escape(welcome.heading)}</h1>
+        <p class="welcome-lead">${escape(welcome.greeting)}</p>
+        ${paragraphs(welcome.paragraphs)}
+        <p class="hero-slogan">${studio.slogan}</p>
+        <p class="welcome-signoff">${escape(welcome.signoff)}<br>${escape(welcome.signature)}</p>
         <div class="hero-actions">${button('Explore Custom Creations', '#order')}${textLink('See My Signature Designs', '/designs/')}</div>
         ${audioControl()}
       </div>
@@ -324,7 +327,6 @@ function home(photos, process) {
         </div>` : ''}
       </div>` : ''}
     </div>
-    <p class="hero-slogan">${studio.slogan}</p>
   </section>
   <section class="shell home-section" id="order" aria-labelledby="order-title">
     <div class="section-heading">
