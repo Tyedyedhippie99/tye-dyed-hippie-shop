@@ -1,4 +1,4 @@
-import { galleryRequest, startPhotoUpload } from './action-upload.js';
+import { galleryRequest, startPhotoUpload, uploadGalleryPhoto } from './action-upload.js';
 
 const route = '/api/owner/art-in-action';
 const upload = document.querySelector('#action-owner-upload');
@@ -7,6 +7,7 @@ const list = document.querySelector('#action-owner-list');
 const state = document.querySelector('#action-owner-state');
 const more = document.querySelector('#action-owner-more');
 const collections = document.querySelector('#action-collections');
+const archive = document.querySelector('#action-owner-archive');
 const states = { pending: 'Pending Review', published: 'Published', hidden: 'Hidden' };
 let next = null;
 let generation = 0;
@@ -16,9 +17,14 @@ const escape = (value = '') => String(value).replace(/[&<>"']/g,
 function reviewCard(photo) {
   const details = document.createElement('details');
   details.className = 'action-owner-photo';
+  details.dataset.photoId = photo.id;
   const photoUrl = route + '/photos/' + photo.id;
   const title = photo.caption || photo.alt || 'Customer photograph';
-  details.innerHTML = `<summary>${escape(title)} · ${states[photo.state]}</summary>
+  details.innerHTML = `<summary>
+    <img src="${photoUrl}/thumb" loading="lazy" decoding="async" alt="${escape(photo.alt || 'Customer photo thumbnail')}">
+    <span>${escape(title)} · ${states[photo.state]}</span>
+    <span class="action-review-command">Review photo</span>
+  </summary>
     <div class="owner-block">
       <div class="action-owner-images">
         <figure><img src="${photoUrl}/full" loading="lazy" decoding="async" alt="${escape(photo.alt || 'Full customer photograph')}">
@@ -104,6 +110,7 @@ async function loadPage(reset = false, message = '') {
     const data = await galleryRequest(route + '?' + params);
     if (request !== generation) return;
     collections.replaceChildren(...data.groups.map(group => new Option(group, group)));
+    if (archive) updateArchive(data.archive);
     list.append(...data.photos.map(reviewCard));
     next = data.next;
     more.hidden = !next;
@@ -115,14 +122,97 @@ async function loadPage(reset = false, message = '') {
   }
 }
 
+function updateArchive(rows) {
+  const statesByArchive = new Map(rows.map(row => [row.archiveId, row]));
+  for (const card of archive.querySelectorAll('[data-archive-card]')) {
+    const check = card.querySelector('input');
+    const link = card.querySelector('[data-archive-manage]');
+    const row = statesByArchive.get(check.value);
+    check.disabled = Boolean(row);
+    if (row) check.checked = false;
+    link.hidden = !row;
+    link.dataset.photoId = row?.id || '';
+    link.setAttribute('aria-label', 'Manage ' + check.dataset.caption);
+    card.querySelector('[data-archive-state]').textContent = row ? states[row.state] : 'Select photo';
+  }
+}
+
+function initArchive() {
+  const submit = archive.querySelector('button[type="submit"]');
+  const select = archive.querySelector('[data-select-archive]');
+  const feedback = archive.querySelector('.form-status');
+  select.addEventListener('click', () => {
+    for (const input of archive.querySelectorAll('input[name="archive"]:not(:disabled)')) input.checked = true;
+  });
+  archive.addEventListener('click', async event => {
+    const link = event.target.closest('[data-archive-manage]');
+    if (!link) return;
+    event.preventDefault();
+    try {
+      const { photo } = await galleryRequest(route + '/photos/' + link.dataset.photoId);
+      state.value = photo.state;
+      await loadPage(true);
+      let card = [...list.children].find(item => item.dataset.photoId === photo.id);
+      if (!card) {
+        card = reviewCard(photo);
+        list.prepend(card);
+      }
+      card.open = true;
+      card.querySelector('summary').focus();
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  });
+  archive.addEventListener('submit', async event => {
+    event.preventDefault();
+    const selected = [...archive.querySelectorAll('input[name="archive"]:checked:not(:disabled)')];
+    if (!selected.length) {
+      feedback.textContent = 'Select the photos you’d like to review.';
+      return;
+    }
+    submit.disabled = select.disabled = true;
+    let saved = 0;
+    const failures = [];
+    for (const input of selected) input.disabled = true;
+    for (const [index, input] of selected.entries()) {
+      feedback.textContent = `Adding photo ${index + 1} of ${selected.length}…`;
+      try {
+        const { src, caption, alt, group } = input.dataset;
+        const response = await fetch(src);
+        if (!response.ok) throw new Error('Photo couldn’t be loaded.');
+        const blob = await response.blob();
+        const fields = new FormData();
+        fields.set('archiveId', input.value);
+        fields.set('caption', caption);
+        fields.set('alt', alt);
+        fields.set('group', group);
+        await uploadGalleryPhoto(route, new File([blob], 'archive.webp', { type: blob.type }), fields, crypto.randomUUID());
+        input.checked = false;
+        saved++;
+      } catch (error) {
+        failures.push(`${input.dataset.caption} — ${error.message}`);
+      }
+    }
+    for (const input of selected) input.disabled = false;
+    if (saved) {
+      state.value = 'pending';
+      await loadPage(true);
+    }
+    feedback.textContent = `${saved} of ${selected.length} added to Pending Review.${failures.length ? ' ' + failures.slice(0, 3).join(' ') : ''}`;
+    submit.disabled = select.disabled = false;
+  });
+}
+
 state.addEventListener('change', () => loadPage(true));
 more.addEventListener('click', () => loadPage());
 startPhotoUpload(upload, {
   url: route,
-  success: 'Photo uploaded to Pending Review.',
+  limit: 30,
+  success: count => count === 1 ? 'Photo uploaded to Pending Review.' : `${count} photos uploaded to Pending Review.`,
   afterUpload: () => {
     state.value = 'pending';
     return loadPage(true);
   },
 });
+if (archive) initArchive();
 loadPage();

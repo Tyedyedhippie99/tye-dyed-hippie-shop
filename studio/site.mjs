@@ -337,8 +337,8 @@ function home(photos, process, actionPhotos) {
     </div>
     <div class="flagship-grid">${flagships.map(collection => flagshipCard(collection, photos.get(collection.photoIds[0]), photos.get(collection.companionPhoto))).join('')}</div>
     ${paymentGuidance()}
-    ${heartFeature(photos)}
     ${artInActionHome(actionPhotos)}
+    ${heartFeature(photos)}
     <section class="more-creations" aria-labelledby="more-creations-title">
       <div class="section-heading"><div><h2 id="more-creations-title">What else can I make for you?</h2><p>Pick something that feels like you and tell me the colors you’ve been dreaming up.</p></div></div>
       <div class="order-grid">${storefrontOffers.map(offer => offerCard(offer, photos.get(offer.expansionPhoto) || photos.get(offer.photo))).join('')}</div>
@@ -568,16 +568,28 @@ function artInActionIntro(heading) {
 function artInActionHome(photos) {
   return `<section class="action-celebration action-home" aria-labelledby="art-in-action-title">
     ${artInActionIntro('h2')}
-    <div class="action-featured" id="action-featured"${photos.length ? '' : ' hidden'}>
-      ${photos.map(photo => `<a href="${artInActionPath}#customer-photos">${mediaAsset(photo)}</a>`).join('')}
-    </div>
-    <div class="action-letter prose">${paragraphs(artInActionMessage)}</div>
-    ${button('See My Art in Action', artInActionPath, 'action-primary')}
+    ${actionMosaic(photos)}
+    <div class="action-home-link">${button('See My Art in Action', artInActionPath, 'action-primary')}</div>
+    <details class="action-note"><summary>A note from Andrew</summary>
+      <div class="action-letter prose">${paragraphs(artInActionMessage)}</div>
+    </details>
   </section>`;
 }
 
+function actionMosaic(photos, gallery = false) {
+  return `<div class="action-featured" id="${gallery ? 'action-showcase' : 'action-featured'}"${photos.length ? '' : ' hidden'}>
+    ${photos.map((photo, index) => `<a href="${gallery ? escape(photo.src) : `${artInActionPath}#customer-photos`}"
+      data-archive-photo="${escape(photo.id)}"${gallery ? ` data-art-photo data-caption="${escape(photo.caption || photo.title)}"
+      aria-label="Enlarge photo — ${escape(photo.alt)}"` : ''}>${mediaAsset(photo, {
+        eager: gallery && index === 0,
+        priority: gallery && index === 0,
+        sizes: index === 0 ? '(max-width: 660px) 100vw, min(50vw, 640px)' : gridSizes,
+      })}</a>`).join('')}
+  </div>`;
+}
+
 function actionArchiveGroups(entries) {
-  const photoCard = (photo, caption, entry) => `<figure class="action-photo">
+  const photoCard = (photo, caption, entry) => `<figure class="action-photo" data-archive-photo="${escape(photo.id)}">
       <a href="${escape(photo.src)}" data-art-photo data-caption="${escape(caption || photo.title)}"
         aria-label="Enlarge photo — ${escape(photo.alt)}">${mediaAsset(photo)}</a>
       ${entry ? `<figcaption><p><a href="${galleryPath(entry)}">${escape(caption)}</a></p>${action(entry)}</figcaption>`
@@ -598,35 +610,36 @@ function actionArchiveGroups(entries) {
 function actionUploadForm(owner = false) {
   return `<form class="custom-form action-form" id="${owner ? 'action-owner-upload' : 'action-submission'}" hidden>
     ${owner ? '' : '<label>Email address <input name="email" type="email" autocomplete="email" required maxlength="254"></label>'}
-    <label>Photograph <input name="file" type="file" accept="image/*,.heic,.heif" required aria-describedby="action-photo-help"></label>
-    <p class="form-help" id="action-photo-help">Choose a photo showing original TYE DYED HIPPIE artwork. Photos are resized for the gallery.</p>
-    <label>Caption (optional) <input name="caption" maxlength="200"></label>
-    <label>Describe the photo for someone who can’t see it${owner ? ' (optional)' : ''} <input name="alt" maxlength="200"${owner ? '' : ' required'}></label>
+    <label>${owner ? 'Photographs' : 'Photograph'} <input name="file" type="file" accept="image/*,.heic,.heif" required aria-describedby="action-photo-help"${owner ? ' multiple' : ''}></label>
+    <p class="form-help" id="action-photo-help">${owner ? 'Choose up to 30 photos. You can add captions and descriptions to individual photos in Pending Review.'
+      : 'Choose a photo showing original TYE DYED HIPPIE artwork. Photos are resized for the gallery.'}</p>
+    ${owner ? '' : `<label>Caption (optional) <input name="caption" maxlength="200"></label>
+      <label>Describe the photo for someone who can’t see it <input name="alt" maxlength="200" required></label>`}
     ${owner ? '<label>Collection name (optional) <input name="group" list="action-collections" maxlength="80"></label>'
       : `<label class="action-check"><input name="permission" type="checkbox" value="yes" required><span>I took this photo or have the photographer’s permission to share it. Everyone pictured, or their parent or legal guardian, has agreed to let TYE DYED HIPPIE publish this photo on its website.</span></label>
         <p class="form-help">I’ll use your email to follow up about your photo. Your email stays private.</p>
         <div hidden><label>Leave empty <input name="companyWebsite" tabindex="-1" autocomplete="off"></label></div>
         <div id="action-challenge"></div>`}
-    <button class="button" type="submit">${owner ? 'Upload photo for review' : 'Send my photo'}</button>
+    <button class="button" type="submit">${owner ? 'Upload photos for review' : 'Send my photo'}</button>
     <p class="form-status" role="status"></p>
   </form>`;
 }
 
-function artInActionGallery(entries, privatePreview) {
+function artInActionGallery(entries, photos, privatePreview) {
   return `<div class="shell inner-section action-page">
-    <section class="action-celebration" aria-labelledby="art-in-action-title">
+    <header class="action-celebration action-page-intro">
       ${artInActionIntro('h1')}
-      <div class="action-letter prose">${paragraphs(artInActionMessage)}</div>
-      <div class="action-intro-links">${button('Send me your photo', '#send-my-photo')}${textLink('Browse customer photos', '#customer-photos')}</div>
-    </section>
-    <section id="customer-photos" class="action-gallery" aria-labelledby="customer-gallery-heading">
-      <div class="section-heading"><h2 id="customer-gallery-heading">Meet My Happy Hippies</h2>
-        ${textLink('Explore past creations', '/gallery/#past-creations')}</div>
-      <p id="action-gallery-status" role="status">${entries.length ? '' : 'Loading customer photos…'}</p>
+    </header>
+    <section id="customer-photos" class="action-gallery" aria-label="Customer photo gallery">
       <div id="action-gallery-groups">
-        ${entries.length && privatePreview ? '<p class="action-review-note">Private preview of submitted artwork. Customer permission is required before public display.</p>' : ''}
-        ${actionArchiveGroups(entries)}
+        ${actionMosaic(photos, true)}
+        <div id="action-live-groups"></div>
+        ${entries.length && privatePreview ? `<div class="action-archive">
+          <p class="action-review-note">Private preview of supplied photographs. Customer permission is required before public display.</p>
+          ${actionArchiveGroups(entries)}
+        </div>` : ''}
       </div>
+      <p id="action-gallery-status" role="status">${entries.length ? '' : 'Loading customer photos…'}</p>
       <button class="button secondary" type="button" id="action-more" hidden>See more photos</button>
       <dialog class="action-viewer" id="action-viewer" aria-label="Enlarged customer photograph">
         <button class="button secondary action-close" type="button" data-viewer="close">Close</button>
@@ -638,6 +651,7 @@ function artInActionGallery(entries, privatePreview) {
         </div>
       </dialog>
     </section>
+    <div class="action-letter prose">${paragraphs(artInActionMessage)}</div>
     <div class="action-invitations">
       <section id="send-my-photo" class="action-invite" aria-labelledby="action-send-title">
         <h2 id="action-send-title">Already one of my Happy Hippies?</h2>
@@ -816,12 +830,45 @@ function ownerPage() {
     </section>`;
 }
 
-function ownerGalleryPage() {
+function ownerArchive(entries) {
+  if (!entries.length) return '';
+  return `<section class="owner-block" aria-labelledby="action-archive-title">
+    <h2 id="action-archive-title">Existing customer photographs</h2>
+    <p>Select photos from your supplied library and add them to Pending Review. Matching photos will keep their collection name.</p>
+    <form id="action-owner-archive">
+      <div class="action-owner-grid">${entries.flatMap(entry => entry.photos.map(photo => {
+        const caption = photo.caption || (entry.photos.length > 1 ? photo.title : entry.title);
+        const group = entry.photos.length > 1 ? entry.title : '';
+        return `<article class="action-archive-tile" data-archive-card>
+          <label>${mediaAsset(photo)}<span>${escape(caption)}</span>
+            <span class="action-archive-select"><input type="checkbox" name="archive" value="${escape(photo.id)}"
+              data-src="${escape(photo.src)}" data-caption="${escape(caption)}" data-alt="${escape(photo.alt)}"
+              data-group="${escape(group)}" aria-label="Select ${escape(photo.alt)}"><span data-archive-state>Select photo</span></span>
+          </label>
+          <a class="text-link" href="#action-review-title" data-archive-manage hidden>Manage photo</a>
+        </article>`;
+      })).join('')}</div>
+      <div class="storefront-actions">
+        <button class="button secondary" type="button" data-select-archive>Select all available photos</button>
+        <button class="button" type="submit">Add selected to review</button>
+        ${textLink('Go to photo review', '#action-review-title')}
+      </div>
+      <p class="form-status" role="status"></p>
+    </form>
+  </section>`;
+}
+
+function ownerGalleryPage(entries) {
   return `${pageIntro('Owner Dashboard', 'My Art in Action', 'Upload, review and organize customer photos.', 'camera')}
     <div class="shell inner-section action-owner">
-      ${textLink('Back to custom orders', '/owner/')}
+      <nav class="storefront-actions" aria-label="Gallery management">
+        ${textLink('Back to custom orders', '/owner/')}
+        ${button('Upload photos', '#action-upload-title', 'secondary')}
+        ${textLink('Review photos', '#action-review-title')}
+      </nav>
+      ${ownerArchive(entries)}
       <section class="owner-block" aria-labelledby="action-upload-title">
-        <h2 id="action-upload-title">Add a customer photograph</h2>
+        <h2 id="action-upload-title">Upload customer photos</h2>
         <p>New uploads go to Pending Review. Confirm publication permission when you review and publish the photo.</p>
         ${actionUploadForm(true)}
       </section>
@@ -832,7 +879,7 @@ function ownerGalleryPage() {
           <option value="published">Published</option><option value="hidden">Hidden</option></select></label>
         <datalist id="action-collections"></datalist>
         <p id="action-owner-status" role="status">Loading customer photos…</p>
-        <div id="action-owner-list"></div>
+        <div id="action-owner-list" class="action-owner-grid"></div>
         <button class="button secondary" id="action-owner-more" type="button" hidden>Load more photographs</button>
       </section>
     </div>`;
@@ -868,12 +915,12 @@ export function pages(importedPhotos = [], { privatePreview = false } = {}) {
   const availableCategories = portfolioCategories.filter(category => portfolio.some(entry => entry.category === category.slug));
   const babyEntries = portfolio.filter(entry => entry.category === 'baby');
   const actionEntries = privatePreview ? [...customers, ...babyEntries] : [];
-  const actionPhotos = privatePreview ? ['gallery-003', 'gallery-add-122', 'gallery-027'].flatMap(id =>
+  const actionPhotos = privatePreview ? ['gallery-003', 'gallery-add-122', 'gallery-027', 'gallery-add-031', 'gallery-025', 'gallery-050'].flatMap(id =>
     byId.has(id) ? [byId.get(id)] : []) : [];
   const actionPage = {
     active: 'my-art-in-action', title: 'My Art in Action', module: 'art-in-action.js',
     description: 'Meet the Happy Hippies wearing my original handmade TYE DYE, from families and couples to a run down the slopes.',
-    body: artInActionGallery(actionEntries, privatePreview),
+    body: artInActionGallery(actionEntries, actionPhotos, privatePreview),
   };
   const archiveOptions = { hasPortfolio: portfolio.length > 0, hasCustomers: customers.length > 0, availableCategories, process };
   const galleryDescription = archiveOptions.hasPortfolio
@@ -919,7 +966,7 @@ export function pages(importedPhotos = [], { privatePreview = false } = {}) {
     ...designs.map(design => ({ path: designPath(design), active: 'designs', title: design.name, description: design.description, image: designCover(design)?.src, body: signatureDetail(design, byId) })),
     { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', script: 'custom-order.js', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), designs, byId) },
     { path: '/owner/', title: 'Custom Orders', description: 'Manage custom creation requests.', script: 'owner-orders.js', body: ownerPage() },
-    { path: '/owner/gallery/', title: 'Manage My Art in Action', description: 'Review customer photo submissions and approve publication.', module: 'owner-art-in-action.js', body: ownerGalleryPage() },
+    { path: '/owner/gallery/', title: 'Manage My Art in Action', description: 'Review customer photo submissions and approve publication.', module: 'owner-art-in-action.js', body: ownerGalleryPage(actionEntries) },
     { path: '/404.html', title: 'Page Not Found', description: 'Return to the TYE DYED HIPPIE storefront.', body: `${pageIntro('Page Not Found', 'Out of the Swirl', 'Looks like this page wandered off. Come on back to my shop.', 'spiral')}<div class="shell inner-section">${button('Return to the studio', '/')}</div>` },
   ];
 }

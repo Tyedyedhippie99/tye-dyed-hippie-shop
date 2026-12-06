@@ -2,6 +2,7 @@ import { galleryRequest, startPhotoUpload } from './action-upload.js';
 
 const route = '/api/art-in-action';
 const featured = document.querySelector('#action-featured');
+const showcase = document.querySelector('#action-showcase');
 const groups = document.querySelector('#action-gallery-groups');
 
 function previewImage(photo) {
@@ -13,16 +14,34 @@ function previewImage(photo) {
   return img;
 }
 
-async function showFeatured() {
-  const { photos } = await galleryRequest(route + '?featured=1');
-  if (!photos.length) return;
-  featured.replaceChildren(...photos.map(photo => {
+async function showFeatured(container, useViewer) {
+  const { photos, hiddenArchive = [] } = await galleryRequest(route + '?featured=1');
+  const hidden = new Set(hiddenArchive);
+  for (const item of document.querySelectorAll('[data-archive-photo]')) {
+    if (hidden.has(item.dataset.archivePhoto)) item.remove();
+  }
+  for (const group of document.querySelectorAll('.action-archive .action-group')) {
+    if (!group.querySelector('.action-photo')) group.remove();
+  }
+  if (!photos.length) {
+    container.hidden = !container.children.length;
+    return;
+  }
+  const alreadyFeatured = new Set(photos.map(photo => photo.archiveId));
+  const samples = [...container.children].filter(item => !alreadyFeatured.has(item.dataset.archivePhoto));
+  const approved = photos.map(photo => {
     const link = document.createElement('a');
-    link.href = '/my-art-in-action/#customer-photos';
+    link.href = useViewer ? photo.full : '/my-art-in-action/#customer-photos';
+    if (useViewer) {
+      link.dataset.artPhoto = '';
+      link.dataset.caption = photo.caption;
+      link.setAttribute('aria-label', 'Enlarge photo — ' + photo.alt);
+    }
     link.append(previewImage(photo));
     return link;
-  }));
-  featured.hidden = false;
+  });
+  container.replaceChildren(...[...approved, ...samples].slice(0, 6));
+  container.hidden = false;
 }
 
 function livePhoto(photo) {
@@ -44,6 +63,7 @@ function livePhoto(photo) {
 }
 
 function startGallery() {
+  const liveGroups = document.querySelector('#action-live-groups');
   const more = document.querySelector('#action-more');
   const status = document.querySelector('#action-gallery-status');
   const modal = document.querySelector('#action-viewer');
@@ -70,7 +90,7 @@ function startGallery() {
         const grid = document.createElement('div');
         grid.className = 'action-photo-grid';
         section.append(heading, grid);
-        groups.append(section);
+        liveGroups.append(section);
         groupGrids.set(photo.groupKey, grid);
       }
       groupGrids.get(photo.groupKey).append(livePhoto(photo));
@@ -189,7 +209,8 @@ async function prepareSubmission() {
   }
 }
 
-if (featured) showFeatured().catch(() => {});
+if (featured) showFeatured(featured, false).catch(() => {});
+if (showcase) showFeatured(showcase, true).catch(() => {});
 if (groups) {
   startGallery();
   prepareSubmission();

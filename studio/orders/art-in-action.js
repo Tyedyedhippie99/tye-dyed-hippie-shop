@@ -4,9 +4,12 @@ import { emailPattern, json, limitedRequest, privateHeaders, readForm, RequestEr
 const publicRoute = '/api/art-in-action';
 const ownerRoute = '/api/owner/art-in-action';
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+const archiveIdPattern = /^gallery-(?:add-)?\d{3}$/;
 const states = ['pending', 'published', 'hidden'];
 const pageSize = 24;
 const consentVersion = 1;
+const ownerFields = `id, created_at, source, contact, consent_at, consent_version,
+  state, caption, alt, group_name, featured, version`;
 
 function submissionsOpen(env, demo) {
   return Boolean(env.ORDERS_DB && (demo || (env.GALLERY_SUBMISSIONS_ENABLED === 'true' &&
@@ -99,8 +102,10 @@ function edits(input) {
 async function saveUpload(request, env, owner, demo) {
   requireInput(owner || submissionsOpen(env, demo), 'Photo submissions aren’t open yet.', 503);
   const form = await readForm(request, 680_000, 'Submit the photo upload form.');
-  const key = value(form, 'requestKey', 'request key', 36);
-  requireInput(uuid.test(key) && !form.get('companyWebsite'), 'Refresh the form and try again.');
+  const archiveId = owner ? value(form, 'archiveId', 'archive photo', 32, false) : '';
+  requireInput(!archiveId || (demo && archiveIdPattern.test(archiveId)), 'Choose a photo from the private archive.');
+  const key = archiveId ? 'archive:' + archiveId : value(form, 'requestKey', 'request key', 36);
+  requireInput((archiveId || uuid.test(key)) && !form.get('companyWebsite'), 'Refresh the form and try again.');
   const source = owner ? 'owner' : 'customer';
   const db = env.ORDERS_DB;
   const find = () => db.prepare('SELECT id FROM action_photos WHERE request_key = ? AND source = ?').bind(key, source).first();
@@ -131,11 +136,12 @@ async function saveUpload(request, env, owner, demo) {
   return json({ id: saved.id }, saved.id === id ? 201 : 200);
 }
 
-function publicPhoto(row) {
+function publicPhoto(row, demo) {
   return {
     id: row.id, caption: row.caption, alt: row.alt, group: row.group_name, groupKey: row.group_key,
     width: row.width, height: row.height,
     thumb: `${publicRoute}/photos/${row.id}/thumb`, full: `${publicRoute}/photos/${row.id}/full`,
+    ...(demo && row.request_key?.startsWith('archive:') ? { archiveId: row.request_key.slice(8) } : {}),
   };
 }
 
@@ -149,35 +155,39 @@ function cursor(params, owner) {
   return [owner ? Number(key) : key, id];
 }
 
-async function publicList(db, params) {
+async function publicList(db, params, demo) {
   if (!db) return json({ photos: [], next: null });
   const fields = 'id, caption, alt, group_name, group_key, width, height';
   if (params.get('featured') === '1') {
-    const { results } = await db.prepare(`SELECT ${fields} FROM action_photos WHERE state = 'published'
-      ORDER BY featured DESC, created_at DESC, id DESC LIMIT 3`).all();
-    return json({ photos: results.map(publicPhoto) });
+    const { results } = await db.prepare(`SELECT ${fields}${demo ? ', request_key' : ''} FROM action_photos WHERE state = 'published'
+      ORDER BY featured DESC, created_at DESC, id DESC LIMIT 6`).all();
+    const hidden = demo ? await db.prepare(`SELECT substr(request_key, 9) AS id FROM action_photos
+      WHERE state = 'hidden' AND request_key GLOB 'archive:*'`).all() : null;
+    return json({ photos: results.map(row => publicPhoto(row, demo)),
+      ...(hidden ? { hiddenArchive: hidden.results.map(row => row.id) } : {}) });
   }
   const after = cursor(params, false) || ['', ''];
   const { results } = await db.prepare(`SELECT ${fields} FROM action_photos WHERE state = 'published'
     AND (group_key, id) > (?, ?) ORDER BY group_key, id LIMIT ?`).bind(...after, pageSize + 1).all();
   const page = results.slice(0, pageSize);
   const last = page.at(-1);
-  return json({ photos: page.map(publicPhoto), next: results.length > pageSize ? `${last.group_key},${last.id}` : null });
+  return json({ photos: page.map(row => publicPhoto(row, false)), next: results.length > pageSize ? `${last.group_key},${last.id}` : null });
 }
 
-async function ownerList(db, params) {
+async function ownerList(db, params, demo) {
   const state = params.get('state') || 'pending';
   requireInput(states.includes(state), 'Choose a gallery status.');
   const after = cursor(params, true) || [Date.now() + 1, ''];
-  const { results } = await db.prepare(`SELECT id, created_at, source, contact, consent_at, consent_version,
-      state, caption, alt, group_name, featured, version FROM action_photos
+  const { results } = await db.prepare(`SELECT ${ownerFields} FROM action_photos
     WHERE state = ? AND (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT ?`)
     .bind(state, ...after, pageSize + 1).all();
   const page = results.slice(0, pageSize);
   const last = page.at(-1);
   const { results: groups } = await db.prepare(`SELECT DISTINCT group_name FROM action_photos
     WHERE group_name != '' ORDER BY group_name LIMIT 200`).all();
-  return json({ photos: page, groups: groups.map(row => row.group_name),
+  const archive = demo ? await db.prepare(`SELECT substr(request_key, 9) AS archiveId, id, state FROM action_photos
+    WHERE request_key GLOB 'archive:*'`).all() : null;
+  return json({ photos: page, groups: groups.map(row => row.group_name), archive: archive?.results || [],
     next: results.length > pageSize ? `${last.created_at},${last.id}` : null });
 }
 
@@ -235,7 +245,7 @@ export async function handleArtInAction(request, env, pathname, services) {
   if (!owner && endpoint === '/config' && method === 'GET') {
     return json({ enabled: submissionsOpen(env, services.demo), siteKey: services.demo ? null : env.TURNSTILE_SITE_KEY || null });
   }
-  if (!endpoint && method === 'GET') return owner ? ownerList(db, params) : publicList(db, params);
+  if (!endpoint && method === 'GET') return owner ? ownerList(db, params, services.demo) : publicList(db, params, services.demo);
   if (method === 'POST' && (owner ? !endpoint : endpoint === '/submissions')) {
     return saveUpload(request, env, owner, services.demo);
   }
@@ -243,6 +253,11 @@ export async function handleArtInAction(request, env, pathname, services) {
   if (empty === '' && resource === 'photos' && uuid.test(id || '') && extra === undefined) {
     if ((method === 'GET' || method === 'HEAD') && ['thumb', 'full'].includes(variant)) {
       return image(db, id, variant, owner, method);
+    }
+    if (owner && method === 'GET' && variant === undefined) {
+      const photo = await db.prepare(`SELECT ${ownerFields} FROM action_photos WHERE id = ?`).bind(id).first();
+      requireInput(photo, 'Photo not found.', 404);
+      return json({ photo });
     }
     if (owner && method === 'POST' && variant === undefined) return editPhoto(request, db, id);
   }

@@ -54,6 +54,14 @@ async function preparedPhoto(file) {
   }
 }
 
+export async function uploadGalleryPhoto(url, file, fields, key) {
+  const { full, thumbnail } = await preparedPhoto(file);
+  fields.set('image', full);
+  fields.set('thumbnail', thumbnail);
+  fields.set('requestKey', key);
+  return galleryRequest(url, { method: 'POST', body: fields });
+}
+
 function loadChallenge(siteKey) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
@@ -67,35 +75,58 @@ function loadChallenge(siteKey) {
   });
 }
 
-export async function startPhotoUpload(form, { url, siteKey, success, afterUpload }) {
+export async function startPhotoUpload(form, { url, siteKey, success, afterUpload, limit = 1 }) {
   const widget = siteKey ? await loadChallenge(siteKey) : null;
   const status = form.querySelector('.form-status');
   const submit = form.querySelector('button[type="submit"]');
-  let key = crypto.randomUUID();
-  form.addEventListener('change', () => { if (!submit.disabled) key = crypto.randomUUID(); });
+  let keys = [];
+  const saved = new Set();
+  const resetSelection = () => {
+    keys = [];
+    saved.clear();
+  };
+  form.addEventListener('change', event => {
+    if (!submit.disabled && (limit === 1 || event.target.name === 'file')) resetSelection();
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit.disabled) return;
-    submit.disabled = true;
-    status.textContent = 'Preparing your photo…';
+    const fields = new FormData(form);
+    const files = fields.getAll('file').filter(file => file.size);
+    fields.delete('file');
+    if (!files.length || files.length > limit) {
+      status.textContent = limit === 1 ? 'Choose a photo to upload.' : `Choose up to ${limit} photos at a time.`;
+      return;
+    }
+    if (!keys.length) keys = files.map(() => crypto.randomUUID());
+    const failures = [];
+    const fileInput = form.elements.file;
+    submit.disabled = fileInput.disabled = true;
     try {
-      const body = new FormData(form);
-      const { full, thumbnail } = await preparedPhoto(body.get('file'));
-      body.delete('file');
-      body.set('image', full);
-      body.set('thumbnail', thumbnail);
-      body.set('requestKey', key);
-      status.textContent = 'Saving your photo…';
-      await galleryRequest(url, { method: 'POST', body });
-      form.reset();
-      key = crypto.randomUUID();
-      status.textContent = success;
-      await afterUpload?.();
+      for (const [index, file] of files.entries()) {
+        if (saved.has(index)) continue;
+        status.textContent = files.length > 1 ? `Saving photo ${index + 1} of ${files.length}…` : 'Saving your photo…';
+        try {
+          await uploadGalleryPhoto(url, file, fields, keys[index]);
+          saved.add(index);
+        } catch (error) {
+          failures.push(limit === 1 ? error.message : `${file.name} — ${error.message}`);
+        }
+      }
+      if (saved.size) await afterUpload?.();
+      if (failures.length) {
+        const brief = failures.slice(0, 3).join(' ');
+        status.textContent = limit === 1 ? brief : `${saved.size} of ${files.length} saved. ${brief} You can retry the remaining photos.`;
+      } else {
+        status.textContent = typeof success === 'function' ? success(files.length) : success;
+        form.reset();
+        resetSelection();
+      }
     } catch (error) {
       status.textContent = error.message;
     } finally {
       if (widget !== null) window.turnstile.reset(widget);
-      submit.disabled = false;
+      submit.disabled = fileInput.disabled = false;
     }
   });
   form.hidden = false;

@@ -131,3 +131,28 @@ test('owners can upload a draft and grouped listing pages retain every photo', a
   assert.equal(new Set(all.map(photo => photo.id)).size, 241);
   assert.equal(all.filter(photo => photo.group === 'Matching Hearts').length, 123);
 });
+
+test('an existing archive photo can be queued once and hidden from the preview', async t => {
+  const { request } = await fixture(t);
+  const archiveId = 'gallery-add-122';
+  const queue = () => {
+    const form = upload(crypto.randomUUID(), false);
+    form.set('archiveId', archiveId);
+    form.set('group', 'Two Hearts Become One');
+    return request(owner, 'POST', form);
+  };
+  const initial = await queue();
+  assert.equal(initial.status, 201);
+  const { id } = await initial.json();
+  assert.deepEqual(await (await queue()).json(), { id });
+  const data = await (await request(owner)).json();
+  assert.deepEqual(data.archive, [{ archiveId, id, state: 'pending' }]);
+  assert.equal(data.photos[0].group_name, 'Two Hearts Become One');
+  const detail = owner + '/photos/' + id;
+  assert.equal((await request(detail, 'GET', undefined, {})).status, 403);
+  assert.equal((await (await request(detail)).json()).photo.id, id);
+  assert.equal((await request(detail, 'POST', { version: 1, state: 'hidden' })).status, 200);
+  const featured = await (await request(gallery + '?featured=1')).json();
+  assert.deepEqual(featured, { photos: [], hiddenArchive: [archiveId] });
+  assert.deepEqual(await (await request(gallery + '?featured=1', 'GET', undefined, {})).json(), { photos: [] });
+});
