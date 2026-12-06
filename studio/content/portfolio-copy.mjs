@@ -2,239 +2,239 @@
 export const portfolioCopy = {
   'two-hearts-multicolor': {
     title: 'Two Hearts Become One · Warm Rainbow Shirts',
-    description: 'See the two individually handcrafted shirts side by side and then separated, with half of the heart on each shirt.',
+    description: 'Here are the two shirts together and apart. I made half a heart on each shirt so the two halves can meet.',
   },
   'two-hearts-couple-demo': {
     title: 'Two Hearts Become One',
-    description: 'Two poses show how the half hearts meet when a couple wears their shirts together.',
+    description: 'I love how these two photos show what happens when you put your arms around each other and bring the halves together.',
   },
   'blue-family': {
     title: 'Matching TYE DYED Family Overalls',
-    description: 'Rich blues and violet carry through the matching TYE DYED overalls and the baby’s outfit.',
+    description: 'I carried the blues and violet through the family’s overalls and all the way onto the little one’s outfit.',
   },
   'gallery-025': {
     title: 'Handcrafted TYE DYED Overalls',
-    description: 'Two people wear handcrafted overalls side by side, one in violet and blue and the other in green and blue.',
+    description: 'I made one pair with violet and blue and another with green and blue. Seeing them side by side is half the fun.',
   },
   'gallery-027': {
     title: 'Bringing Color to the Slopes',
-    description: 'Purple and blue TYE DYED overalls stand out against the snow on a day of snowboarding.',
+    description: 'I love seeing those purple and blue overalls light up against the snow.',
   },
   'gallery-039': {
     title: 'Mr. Charlie’s & Hearts | Family Collection',
-    description: 'A family wears coordinated TYE DYED shirts featuring the black-and-rainbow rings of Mr. Charlie’s alongside bright hearts.',
+    description: 'I put Mr. Charlie’s rainbow rings and bright hearts together for these matching family shirts.',
   },
   'gallery-050': {
     title: 'Mr. Charlie’s & Hearts | Custom Group Collection',
-    description: 'A custom collection brings the group together with Mr. Charlie’s black-and-rainbow rings, colorful hearts, and individual color variations.',
+    description: 'For this group I used Mr. Charlie rings and hearts, with variations so each person’s shirt had a little character of its own.',
   },
   'gallery-006': {
     title: 'Blue and Violet Starburst T-Shirt',
-    description: 'Pale rays fan out from a dark center across layers of cobalt and violet.',
+    description: 'I let pale rays spread through cobalt and violet from a dark center.',
   },
   'gallery-007': {
     title: 'Turquoise Peace Sign with Rainbow Bands',
-    description: 'A turquoise peace sign anchors the chest, with smaller circles at the shoulders and bands of rainbow color at the hem.',
+    description: 'I gave the turquoise peace sign the middle of the shirt and worked circles and rainbow bands in around it.',
   },
   'gallery-008': {
     title: 'Two-Pattern Wide-Leg Pants',
-    description: 'Cool stripes run down one leg, while red, yellow, and green sweep across the other.',
+    description: 'I went cool and striped on one leg, then let the red, yellow and green run across the other.',
   },
   'gallery-009': {
     title: 'Cobalt Overalls with Green Rays',
-    description: 'Deep cobalt covers the bib and gives way to blue and green rays that fan down both legs.',
+    description: 'I started with deep cobalt on the bib and let the blues and greens fan out down both legs.',
   },
   'gallery-010': {
     title: 'Rainbow Spiral Dress',
-    description: 'A broad spiral wraps the front of the dress, carrying red through orange, green, and blue.',
+    description: 'I wanted the rainbow to follow the shape of the dress, so I let the spiral take up the whole front.',
   },
   'gallery-011': {
     title: 'Lime-Centered Spiral Long Sleeve',
-    description: 'A small lime center draws the eye into rings of blue and violet across the shirt.',
+    description: 'I put a little lime at the center so it would show through all that blue and violet.',
   },
   'gallery-012': {
     title: 'Blue and Green Clouds Long Sleeve',
-    description: 'Clouds of lime and turquoise soften into deep blue, with small patches of violet across the front.',
+    description: 'I blended lime and turquoise into deep blue here. You can see little pools of violet across the front.',
   },
   'gallery-013': {
     title: 'Dark-Rayed Rainbow Long Sleeve',
-    description: 'Dark rays cut between yellow, orange, green, and blue, carrying the pattern outward from the chest and onto the sleeves.',
+    description: 'I used dark rays to break up the rainbow and carry the pattern from the chest down the sleeves.',
   },
   'gallery-014': {
     title: 'Burgundy Heart Long Sleeve',
-    description: 'A burgundy heart sits inside a bright green border, with blue and turquoise radiating across the rest of the shirt.',
+    description: 'I framed a burgundy heart in bright green and let blue and turquoise run out around it.',
   },
   'gallery-015': {
     title: 'Pink Heart with Rainbow Rings',
-    description: 'A bright pink heart is framed by red, gold, green, and blue against a violet shirt.',
+    description: 'I set a bright pink heart against violet, with bands of red, gold, green and blue in between.',
   },
   'gallery-016': {
     title: 'Green and Magenta on Black',
-    description: 'Green and magenta burst from the center of a dark long-sleeve shirt, with violet rays carrying color outward.',
+    description: 'I let green and magenta burst out of the center and sent violet rays into the dark fabric.',
   },
   'gallery-017': {
     title: 'Rainbow Burst on Black',
-    description: 'A vivid orange and pink center opens into green and violet rays across the dark long sleeve.',
+    description: 'I started with orange and pink in the middle and let that bright center open into green and violet.',
   },
   'gallery-018': {
     title: 'Rainbow Spiral Button-Neck Top',
-    description: 'An off-center rainbow spiral opens across the button-neck top, with darker color at the shoulders and cuffs.',
+    description: 'I sent the spiral off to one side and left a little more darkness at the shoulders and cuffs.',
   },
   'gallery-019': {
     title: 'Interlocking Spirals Long Sleeve',
-    description: 'Orange, green, blue, and violet spirals overlap across the front and sleeves on a dark ground.',
+    description: 'I overlapped two spirals so you can follow the orange, green, blue and violet right out to the sleeves.',
   },
   'gallery-020': {
     title: 'Full-Color Rainbow Spiral Hoodie',
-    description: 'A large rainbow spiral fills the front of the hoodie and carries color into the sleeves.',
+    description: 'I gave the spiral the whole front of this hoodie and carried its colors onto the sleeves.',
   },
   'gallery-023': {
     title: 'Peace, Heart & Smiley Wide-Leg Pants',
-    description: 'A sweeping rainbow fills one leg. The other stacks a peace sign, a heart, and a smiley face.',
+    description: 'I got to play with a rainbow on one leg and a peace sign, a heart and a smiling face on the other.',
   },
   'gallery-024': {
     title: 'Star-Flecked Galaxy Overalls',
-    description: 'Blue, violet, and red patches spread across the overalls, dotted with white stars from the bib to the cuffs.',
+    description: 'I wanted the Galaxy color on these overalls to reach all the way from the bib to the cuffs, with little white stars all along the way.',
   },
   'gallery-029': {
     title: 'Rainbow Rings on Black',
-    description: 'Bands of red, gold, green, and blue circle outward against a dark ground.',
+    description: 'I circled red, gold, green and blue out across the dark fabric.',
   },
   'gallery-030': {
     title: 'Multicolor Geode Dress',
-    description: 'Small, irregular rings of red, pink, green, and gold pack the dress from the neckline down.',
+    description: 'I worked small rings of red, pink, green and gold from the neckline down.',
   },
   'gallery-032': {
     title: 'Dancing Bear on a Blue-Green Galaxy',
-    description: 'A pink dancing bear sits amid blue and green galaxy color and tiny star-like flecks.',
+    description: 'I set a pink dancing bear out among the blue and green Galaxy colors and little flecks of light.',
   },
   'gallery-033': {
     title: 'Green and Burgundy Spiral Long Sleeve',
-    description: 'Lime and burgundy trade places along thin rays, with purple and black deepening toward the edges.',
+    description: 'I alternated lime and burgundy in narrow rays and let the purple and black darken toward the edges.',
   },
   'gallery-034': {
     title: 'Lime and Purple Van T-Shirt',
-    description: 'A yellow van with a peace sign stands out against patches of lime and purple.',
+    description: 'I gave the yellow van a lime and purple background so the little peace sign would show up.',
   },
   'rainbow-heart-pair': {
     title: 'Rainbow Split-Heart Shirts',
-    description: 'One half of the heart sits on each shirt. Side by side, they form a single heart framed in gold, turquoise, and violet.',
+    description: 'I put half a heart on each shirt. When they meet, the gold, turquoise and violet run right across the pair.',
   },
   'gallery-037': {
     title: 'Blue-Green Galaxy T-Shirt',
-    description: 'Fine, pale flecks sit over layers of teal, blue, and violet, giving the shirt the look of a star field.',
+    description: 'I spread little pale flecks over teal, blue and violet to give this shirt its own field of stars.',
   },
   'gallery-038': {
     title: 'Dark Rings, Bright Rainbow',
-    description: 'Narrow rainbow bands alternate with wide black rings across the chest.',
+    description: 'I kept the rainbow bands narrow on this shirt so the black rings could really show.',
   },
   'burgundy-bedding': {
     title: 'Burgundy and Turquoise Bedding',
-    description: 'Burgundy, turquoise, and navy rings spread across the bed with coordinated pillowcases. The closer view shows the fine lines between colors.',
+    description: 'I used burgundy, turquoise and navy across the bed and carried the palette over to the pillowcases. Take a closer look at the fine lines between the colors.',
   },
   'gallery-041': {
     title: 'Yellow Smiley Face T-Shirt',
-    description: 'A bright yellow smiley takes center stage inside alternating yellow and dark rings.',
+    description: 'I gave the smiling face center stage with alternating rings of yellow and dark color.',
   },
   'gallery-043': {
     title: 'Rainbow Burst Zip Hoodie',
-    description: 'The front zipper divides a burst of violet, red, and lime that carries onto both sleeves.',
+    description: 'I carried the burst of violet, red and lime across the zipper and out onto both sleeves.',
   },
   'gallery-044': {
     title: 'Gold and Orange Galaxy T-Shirt',
-    description: 'Gold and orange sweep around a dark center, with small flecks of light scattered across the shirt.',
+    description: 'I swept gold and orange around a dark center, then added little flecks of light across the shirt.',
   },
   'red-blue-galaxy': {
     title: 'Coordinated Red and Blue Galaxy Outfit',
-    description: 'The shirt and overalls share pockets of red and cobalt with scattered white flecks. A second photo shows how the color falls on the shirt.',
+    description: 'I used the same red, cobalt and white flecks on the shirt and overalls. You can see the shirt’s details in the second photograph.',
   },
   'gallery-047': {
     title: 'Full-Scale Rainbow Rings Textile',
-    description: 'Wide bands of warm orange, green, and blue circle outward across the textile, shown outdoors at full spread.',
+    description: 'I laid this piece out to show the full sweep of orange, green and blue from the center to the edges.',
   },
   'gallery-048': {
     title: 'Green and Rust Rays on Black',
-    description: 'Green and rust rays cross the chest, with a row of icy blue marks across the lower front.',
+    description: 'I put green and rust rays across the chest and a row of icy blue marks beneath them.',
   },
   'gallery-049': {
     title: 'Rainbow Ring Bedding with Heart Pillows',
-    description: 'Warm rings fill the bed covering, and two coordinated pillowcases carry the rainbow into bright heart shapes.',
+    description: 'I kept the bed covering in warm rainbow colors and worked a bright heart into each pillowcase.',
   },
   'gallery-051': {
     title: 'Bright Rainbow Spiral on Black',
-    description: 'Yellow, red, and blue wind tightly into the center, then open into the dark lower half of the shirt.',
+    description: 'I wound yellow, red and blue tight at the center and let the spiral open into the darker half of the shirt.',
   },
   'gallery-052': {
     title: 'Fine-Line Rainbow Spiral T-Shirt',
-    description: 'Thin dark rays break up the bright color as it turns across the front of the shirt.',
+    description: 'I love how the thin dark rays break up the bright colors as they turn around the center.',
   },
   'gallery-053': {
     title: 'Fine Rainbow Rings Textile',
-    description: 'Tight bands of orange, teal, yellow, and violet repeat across a dark field.',
+    description: 'I ran narrow bands of orange, teal, yellow and violet across the darker fabric.',
   },
   'gallery-054': {
     title: 'Green and Violet Galaxy T-Shirt',
-    description: 'A bright green field rises into violet and orange, with scattered white marks between the colors.',
+    description: 'I let green run into violet and orange, with a few light flecks scattered between the colors.',
   },
   'gallery-055': {
     title: 'Blue Galaxy with Orange Accents',
-    description: 'Orange accents sit among blue and violet clusters against the dark shirt.',
+    description: 'I tucked orange accents into the clusters of blue and violet on this dark shirt.',
   },
   'gallery-056': {
     title: 'Burgundy and Green Starburst T-Shirt',
-    description: 'Pale blue and white rays cut through a burgundy center and deep green lower half.',
+    description: 'I ran pale blue and white rays through burgundy at the center and green below.',
   },
   'gallery-057': {
     title: 'Pink Heart on a Black Dress',
-    description: 'A pink heart sits high on the front, with thin white arcs spreading across the skirt.',
+    description: 'I set a pink heart high on the front and let the thin white curves spread across the skirt.',
   },
   'gallery-058': {
     title: 'Ripple T-Shirt',
-    description: 'Bands of red, orange, and yellow roll diagonally across a deep blue field.',
+    description: 'I let the red, orange and yellow bands roll diagonally across that deep blue.',
   },
   'gallery-059': {
     title: 'Turquoise and Pink Mandala Textile',
-    description: 'Pink, purple, and turquoise rings frame a scalloped mandala at the center.',
+    description: 'I framed the scalloped center with rings of pink, purple and turquoise.',
   },
   'gallery-060': {
     title: 'Rainbow Rings with a Peace Sign',
-    description: 'A small peace sign sits at the center of alternating dark and rainbow rings.',
+    description: 'I set a little peace sign in the middle of alternating dark and rainbow bands.',
   },
   'gallery-061': {
     title: 'Orange Tracks on Purple Pants',
-    description: 'A winding orange band runs down each purple leg, following its own curve.',
+    description: 'I let each orange band wander its own way down a purple leg.',
   },
   'gallery-062': {
     title: 'Black Rays on Rainbow Pants',
-    description: 'Bold black rays cross magenta, orange, and yellow and fan down both legs.',
+    description: 'I carried bold black rays across magenta, orange and yellow and fanned them down both legs.',
   },
   'gallery-063': {
     title: 'Violet Peace Sign with Rainbow Sleeves',
-    description: 'A violet peace sign stands against the dark chest, with narrow bands of rainbow color down both sleeves.',
+    description: 'I put a violet peace sign on the dark chest and carried little bands of color down the sleeves.',
   },
   'gallery-064': {
     title: 'Turquoise Peace Sign in Violet Rings',
-    description: 'Turquoise and pale blue form a bright circle around the peace sign, framed by deep violet rings.',
+    description: 'I circled the peace sign in pale blue and turquoise, then framed it with deep violet.',
   },
   'multicolor-heart-pair': {
     title: 'Split-Heart Shirts with Rainbow Bursts',
-    description: 'A red heart bridges the pair. Green, yellow, and blue bursts continue the color across the outer sides of both shirts.',
+    description: 'I made the red heart stretch across both shirts and gave it a burst of green, yellow and blue on the outside.',
   },
   'gallery-067': {
     title: 'Golden Cross with Rainbow Rings',
-    description: 'A golden cross rests inside a sunny yellow center, surrounded by bands of red, blue, and green.',
+    description: 'I set the golden cross in a sunny yellow center and brought red, blue and green in around it.',
   },
   'gallery-068': {
     title: 'Blue and Violet Circular T-Shirt',
-    description: 'Blue and violet bands circle out from a dark center, growing broader toward the edges.',
+    description: 'I kept the blue and violet bands narrow near the dark middle and opened them up toward the edges.',
   },
   'gallery-069': {
     title: 'Blue and Violet Galaxy Zip Hoodie',
-    description: 'Violet and blue spread across the front, with greens toward the sleeves and small pale flecks throughout.',
+    description: 'I used violet and blue across the front, greens toward the sleeves and tiny pale flecks throughout.',
   },
   'gallery-070': {
     title: 'Rainbow Spiral Bedding with Matching Pillowcases',
-    description: 'A broad spiral fills the bed covering and repeats at a smaller scale across the coordinated pillowcases.',
+    description: 'I made a broad spiral for the bed and brought it back in a smaller size across the pillowcases.',
   },
 };
 

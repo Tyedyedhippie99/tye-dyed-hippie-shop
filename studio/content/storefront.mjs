@@ -1,9 +1,9 @@
 export const artistChoice = { id: 'artist-choice', name: 'Leave the design to Andrew' };
 export const salesMessage = 'Your Colors. Your Style. Your Original Creation.';
-export const handcrafted = 'Every creation is individually handcrafted. Choose your favorite signature design and colors, but no two creations will ever be exactly alike. That is the beauty of original TYE DYE artwork.';
+export const handcrafted = 'I make each piece by hand. Pick a design and colors you love, and I’ll make something with its own character. That’s one of my favorite things about TYE DYE.';
 export const paymentPolicy = 'No upfront payments or deposits accepted.';
-export const paymentTiming = 'Andrew will send photographs of your finished piece for your approval. Full payment is due after you approve the photos and before your order ships.';
-export const sizingConfirmation = 'Andrew will personally confirm all sizing and garment availability before production.';
+export const paymentTiming = 'I’ll send you photos of your finished piece for your approval. Full payment is due after you approve the photos and before your order ships.';
+export const sizingConfirmation = 'I’ll confirm your sizing and check garment availability with you before I start.';
 
 // Add only artwork photographs that Andrew has approved for public storefront use.
 export const approvedStorefrontPhotos = [];
@@ -77,46 +77,48 @@ export const customProducts = [
 
 export const flagships = [
   { id: 'bedding', title: 'Custom TYE DYED Bedding', photoIds: ['gallery-070', 'gallery-040', 'gallery-049'],
-    subtitle: 'Why Just Wear Color When You Can Sleep in It?',
-    description: 'Transform your bedroom into an original work of art with individually handcrafted TYE DYED bedding, designed specifically for you.',
-    details: 'Start with a complete coordinated bedding set or order custom TYE DYED sheets and pillowcases. Choose fitted sheets, flat sheets, or a combination in California King, King, Queen, Full, Twin, or Twin XL.',
+    detailPhoto: 'gallery-add-095', companionPhoto: 'gallery-add-027',
+    subtitle: 'Why should your clothes have all the fun?',
+    description: 'Let’s bring some groovy color into your bedroom! Choose your favorite colors and bed size, and I’ll create a bedding set especially for you.',
+    details: 'I can make you a whole coordinated set or just the pieces you need. Pick fitted sheets, flat sheets, pillowcases or a combination in California King, King, Queen, Full, Twin or Twin XL.',
     seo: 'Request custom TYE DYED bedding, sheets, pillowcases, or a complete coordinated bedding set in six standard sizes.',
     button: 'Order Custom Bedding', collection: 'complete-set' },
   { id: 'overalls', title: 'Custom TYE DYED Overalls', photoIds: ['gallery-024', 'gallery-003', 'gallery-025', 'gallery-009'],
-    subtitle: 'Wear Your Personality. Live in Color.',
-    description: 'Individually handcrafted overalls featuring your favorite colors and signature designs. Create something uniquely yours or coordinate matching creations for couples and families.',
-    details: 'Request one pair of custom TYE DYED overalls, matching couples overalls, matching family overalls, or a group order. Share preferred sizes and waist or inseam measurements if you know them.',
+    companionPhoto: 'gallery-025',
+    subtitle: 'Life’s too short for boring overalls!',
+    description: 'Whether you’re heading to a concert, hanging out with friends or just bringing a little more color into the world, I’d love to make you a pair that reflects your personality.',
+    details: 'I can make one pair for you, two for a couple or a whole set for your family or group. Send me your preferred sizes and any waist or inseam measurements you know.',
     seo: 'Request custom TYE DYED overalls in your colors or coordinate matching family, couples, and group overalls with Andrew.',
     button: 'Order Custom Overalls', collection: 'individual' },
 ];
 
 export const storefrontOffers = [
   { title: 'Heart Shirts', product: 'shirt', design: 'hearts', photo: 'gallery-015', expansionPhoto: 'gallery-add-113', shop: 't-shirts',
-    copy: 'Frame a bold heart with your favorite colors and make it yours.' },
+    copy: 'Tell me what colors feel like love to you. I’ll put them around a bold heart of your own.' },
   { title: 'Mr. Charlie Shirts', product: 'shirt', design: 'mr-charlie', photo: 'gallery-039', expansionPhoto: 'gallery-add-079', shop: 't-shirts',
-    copy: 'Choose the colors for Mr. Charlie’s signature rings on a shirt made for you.' },
+    copy: 'I’ll wrap those signature Mr. Charlie rings around a shirt in the colors you choose.' },
   { title: 'Spiral Shirts', product: 'shirt', design: 'spiral', photo: 'gallery-051', expansionPhoto: 'gallery-add-070', shop: 't-shirts',
-    copy: 'Pick the colors that wind through your individually handcrafted spiral.' },
+    copy: 'Give me a few colors to play with and I’ll let them wind right across your shirt.' },
   { title: 'Ripple Designs', product: 'shirt', design: 'ripple', photo: 'gallery-058', shop: 't-shirts',
-    copy: 'Let your colors flow across a custom Ripple shirt.' },
+    copy: 'I’ll send waves of your favorite colors rolling across a custom Ripple shirt.' },
   { title: 'Galaxy Designs', product: 'shirt', design: 'galaxy', photo: 'gallery-037', expansionPhoto: 'gallery-add-023', shop: 't-shirts',
-    copy: 'Build your own palette of deep color and star-like flecks.' },
+    copy: 'Tell me what your little corner of the universe looks like. I’ll bring the stars.' },
   { title: 'Peace Sign Designs', product: 'shirt', design: 'peace-signs', photo: 'gallery-007', shop: 't-shirts',
-    copy: 'Put peace at the center of an original shirt in colors you choose.' },
+    copy: 'I’ll put peace front and center, with your favorite colors all around it.' },
   { title: 'Hoodies', product: 'hoodie', design: 'spiral', photo: 'gallery-020', shop: 'hoodies',
-    copy: 'Commission a hoodie with a signature design that carries color across the front and sleeves.' },
+    copy: 'Let’s make your favorite layer a little brighter. I can carry the color all the way out to the sleeves.' },
   { title: 'Long-Sleeve Shirts', product: 'long-sleeve', design: 'hearts', photo: 'gallery-014', expansionPhoto: 'gallery-add-082', shop: 'long-sleeve-shirts',
-    copy: 'Start with your favorite colors and give Andrew more room to carry them down the sleeves.' },
+    copy: 'Give me a few colors you love and I’ll keep them flowing right down the sleeves.' },
   { title: 'Dresses', product: 'dress', design: 'hearts', photo: 'gallery-057', expansionPhoto: 'gallery-add-051', shop: 'dresses',
-    copy: 'Make your colors the focus of a handcrafted dress, with a heart design if you like.' },
+    copy: 'I’ll make a dress in your colors, and I’d love to work in a heart if that feels like you.' },
   { title: 'Matching Couples Collections', product: matchingHearts.id, design: 'hearts', photo: 'gallery-036', collectionPage: '/matching-couples/',
-    copy: 'Choose two pieces that belong together, like split-heart shirts in a shared palette.' },
+    copy: 'I can make two pieces that go together, right down to a heart you share.' },
   { title: 'Matching Family Collections', product: 'overalls', collection: 'family', photo: 'gallery-003',
-    copy: 'Coordinate handcrafted overalls in a family palette with sizes for each person.' },
+    copy: 'Tell me your family’s sizes and pick some colors together. I’ll take it from there.' },
   { title: 'Custom Group Orders', product: 'group', design: 'mr-charlie', photo: 'gallery-050',
-    copy: 'Bring a group together with a shared design and the colors that suit your occasion.' },
+    copy: 'Tell me who you’re bringing together and I’ll help you find colors and a design that suit the occasion.' },
   { title: 'Christian-Inspired Creations', product: 'faith', photo: 'gallery-067', shop: 'christian-inspired-creations',
-    copy: 'Commission wearable art inspired by your faith, with colors and details meaningful to you.' },
+    copy: 'My faith shapes what I make. Tell me the colors or details that mean something to you.' },
 ];
 
 const categoryOrders = {

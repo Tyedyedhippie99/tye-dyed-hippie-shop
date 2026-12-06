@@ -4,26 +4,30 @@ import { approvedStorefrontPhotos } from './storefront.mjs';
 // Add confirmed designs here. Only list photo IDs with an identified design.
 export const signatureDesigns = [
   { id: 'mr-charlie', name: 'Mr. Charlie',
-    description: 'Bands of rainbow color circle through a dark ground. See Mr. Charlie’s black-and-rainbow rings alongside Hearts in these previous creations.',
+    description: 'My Mr. Charlie design is all about bright rings popping against the black. Tell me which colors you’d like to see next to each other and I’ll make a colorway for you.',
+    cover: 'gallery-add-079',
     photoIds: ['gallery-039', 'gallery-050'] },
   { id: 'hearts', name: 'Hearts',
-    description: 'A bold heart can stand on its own or come together across two shirts. Choose a past piece for color and placement inspiration.',
+    description: 'I can put one big heart front and center, or give each of you half a heart on your own shirt. Tell me who it’s for and what colors say love to you.',
+    cover: 'gallery-add-113',
     photoIds: ['gallery-014', 'gallery-015', 'gallery-035', 'gallery-036', 'gallery-057', 'gallery-065', 'gallery-066'] },
   { id: 'spiral', name: 'Spiral',
-    description: 'Color winds outward in a flowing spiral. Choose your own palette for a broad swirl across a shirt or hoodie.',
+    description: 'Give me two colors or the whole rainbow and I’ll wind them into a spiral. I like seeing where the color lands, all the way out to the sleeves.',
+    cover: 'gallery-add-070',
     photoIds: ['gallery-051', 'gallery-020'] },
   { id: 'ripple', name: 'Ripple',
-    description: 'Waves of color cross the garment in broad, uneven bands. This Ripple T-shirt blends deep blue and violet with red, gold, and flashes of green.',
+    description: 'I let waves of color roll right across the fabric on this one. You can go deep blue with a little gold peeking through, or tell me what colors you’d like to see ripple together.',
     photoIds: ['gallery-058'] },
   { id: 'galaxy', name: 'Galaxy',
-    description: 'Layers of color and scattered light flecks create a star-field effect across shirts, hoodies and overalls.',
+    description: 'Here’s where I get to play with a little outer space. I layer deep colors with flecks of light. Give me a few colors and we can get as far out as you like.',
+    cover: 'gallery-add-023',
     photoIds: ['gallery-024', 'gallery-037', 'gallery-044', 'gallery-045', 'gallery-046', 'gallery-069'] },
   { id: 'peace-signs', name: 'Peace Signs',
-    description: 'A peace sign becomes the focal point of the garment, framed by color across the body or the sleeves.',
+    description: 'Peace and love, right on your sleeve if you like. I can put the peace sign up front and let your favorite colors spread out around it.',
     photoIds: ['gallery-007', 'gallery-063', 'gallery-064'] },
 ];
 
-export const paymentMessage = 'Once we receive your custom creation request, Andrew will personally contact you to discuss your design, confirm pricing and establish an estimated completion date. We accept Zelle, Venmo and Cash App. Payment arrangements will be provided once your order details have been finalized.';
+export const paymentMessage = 'When I get your request, I’ll reach out so we can talk through your design, the price and when it might be ready. I accept Zelle, Venmo and Cash App. I’ll share payment details after we’ve worked out your order.';
 
 export function designsWithPhotos(photos) {
   const byId = new Map(photos.map(photo => [photo.id, photo]));

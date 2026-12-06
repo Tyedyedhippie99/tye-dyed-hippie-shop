@@ -28,9 +28,10 @@ function signedUpEmail(order, kind, env) {
   ];
   const text = owner
     ? [...requester, '', ...response, '', `Review the request and private reference photos: ${new URL('/owner/', env.SITE_ORIGIN)}?request=${order.id}`].join('\n')
-    : [`Hi ${customer.name},`, '', 'Andrew received your custom creation request. He’ll contact you to discuss the design, confirm pricing and estimate a completion date.', '', ...response,
+    : [`Hi ${customer.name},`, '', 'Thanks for telling me what you’d like me to make! I’ll get in touch so we can talk about the design, the price and when it might be ready.', '', ...response,
        '', 'Keep this request number for your records. No upfront payments or deposits are accepted.',
-       'Andrew will send photographs of your finished piece for your approval. Full payment is due after you approve the photos and before shipping.'].join('\n');
+       'I’ll send you photos of your finished piece for your approval. Full payment is due after you approve the photos and before shipping.', '',
+       'Peace and love,', 'Andrew'].join('\n');
   return { from: env.EMAIL_FROM, to: [owner ? env.EMAIL_OWNER_TO : customer.email],
     reply_to: owner ? customer.email : env.EMAIL_OWNER_TO, subject, text };
 }

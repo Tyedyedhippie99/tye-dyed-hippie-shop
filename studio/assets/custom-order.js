@@ -106,7 +106,7 @@ async function prepareForm() {
   const response = await fetch('/api/custom/config');
   const config = await response.json();
   if (!response.ok || !config.enabled) {
-    availability.textContent = 'Online custom requests aren’t open yet.';
+    availability.textContent = 'I’ll open online custom requests when the shop is ready.';
     return;
   }
   catalog = config.catalog;
@@ -150,7 +150,7 @@ form.addEventListener('submit', async event => {
     if (!result.requestNumber) throw new Error('The request could not be confirmed. Try again.');
     confirmation.textContent = demo
       ? `Test request saved. Your request number is ${result.requestNumber}. Notification emails are captured in this preview.`
-      : `Andrew received your request. Your request number is ${result.requestNumber}. No payment or deposit is due. Andrew will contact you about your design and pricing.`;
+      : `Thanks for sending me your idea! Your request number is ${result.requestNumber}. I’ll be in touch about your design and pricing. No payment or deposit is due.`;
     confirmation.hidden = false;
     form.reset();
     form.hidden = true;
