@@ -26,7 +26,7 @@ const button = (text, url, variant = '', symbol = 'arrow', accessibleName) =>
 const textLink = (text, url, accessibleName) => `<a class="text-link" href="${escape(url)}"${accessibleName ? ` aria-label="${escape(accessibleName)}"` : ''}>${escape(text)}${icon('arrow', 17)}</a>`;
 
 const nav = [
-  ['Bedding', 'bedding'], ['Overalls', 'overalls'], ['Signature Designs', 'designs'], ['Available Now', 'shop'], ['Gallery', 'gallery'], ['Meet the Artist', 'artist'], ['Giving', 'giving'],
+  ['Bedding', 'bedding'], ['Overalls', 'overalls'], ['Signature Designs', 'designs'], ['Available Now', 'shop'], ['Gallery', 'gallery'], ['Meet the Hippie', 'artist'], ['Giving', 'giving'],
 ];
 const navLinks = active => nav.map(([text, path]) =>
   `<a href="${route(path)}"${active === path ? ' aria-current="page"' : ''}>${text}</a>`).join('');
@@ -347,7 +347,7 @@ function home(photos, process) {
     ${featuredStock.length ? productCards(featuredStock) : ''}
   </section>
   <section class="shell story-grid" aria-label="The studio and its purpose">
-    ${storyCard('artist', 'Meet the Artist', 'Pull up a chair. I’ll tell you what TYE DYE, faith and bringing a little more color into the world mean to me.', 'A little about me', '/artist/', photos.get('gallery-001'))}
+    ${storyCard('artist', 'Meet the Hippie', 'Pull up a chair. I’ll tell you what TYE DYE, faith and bringing a little more color into the world mean to me.', 'A little about me', '/artist/', photos.get('gallery-001'))}
     ${storyCard('giving', 'Color With a Purpose', 'I want the color I put into the world to reach a little further, through Christian ministry and community outreach.', 'Here’s why I give', '/giving/', photos.get('gallery-067'))}
   </section>
   <section class="shell home-section gallery-home" aria-labelledby="gallery-title">
@@ -413,29 +413,57 @@ function productDetail(product) {
   </section>`;
 }
 
-function artist(photos, process) {
+function artist(photos, process, byId) {
+  const { artistStory: story } = studio;
   const portrait = photos.find(photo => photo.id === 'gallery-001');
+  const processPhoto = process.find(photo => photo.id === 'gallery-add-008') || process[0];
+  const customerPhotos = ['gallery-025', 'gallery-add-122'].flatMap(id => {
+    const photo = byId.get(id);
+    return photo ? [{ ...photo, caption: photo.caption || photo.title, order: photoSelection(photo) }] : [];
+  });
   const otherPhotos = photos.filter(photo => photo !== portrait).map(photo => ({
     ...photo, caption: photo.caption || photo.title, order: photoSelection(photo),
   }));
+  const additionalProcess = [...process.filter(photo => photo !== processPhoto), ...studio.artistMedia];
   return `<section class="artist-intro">
-    <div class="shell writing-grid">
-      <div class="prose artist-copy">${label('Meet the Artist', 'spiral')}
-        <h1>Hey, I’m Andrew,<br><em>the TYE DYED HIPPIE!</em></h1>
-        ${paragraphs(studio.artistIntroduction)}${paragraphs(studio.artistBio)}
-        <blockquote>${studio.artistMessage}</blockquote>
-        <p class="artist-signoff">Peace and love,<br>Andrew</p>
+    <div class="shell writing-grid artist-story">
+      <div class="prose artist-copy">${label('Meet the Hippie', 'spiral')}
+        <h1>Hey, I’m Andrew,<br> <em>the TYE DYED HIPPIE!</em></h1>
+        ${paragraphs(story.opening)}
       </div>
       ${portrait ? `<figure class="artist-portrait">${mediaAsset({ ...portrait, alt: 'Andrew in colorful overalls beside Princess Patty at a creek.' }, { eager: true, priority: true, sizes: portraitSizes })}
         <figcaption><p>Me and Princess Patty</p>${textLink('Order Custom Overalls', orderLink(photoSelection(portrait)))}</figcaption></figure>` : ''}
     </div>
   </section>
+  <section class="shell inner-section writing-grid artist-story" aria-labelledby="artist-purpose">
+    <div class="prose">
+      <h2 id="artist-purpose">What bringing color means to me</h2>
+      ${paragraphs(story.purpose)}
+      ${paragraphs(studio.artistBio)}
+    </div>
+    ${processPhoto ? `<figure class="artist-portrait">${mediaAsset(processPhoto, { sizes: portraitSizes })}
+      <figcaption><p>${escape(processPhoto.caption)}</p>${textLink('Visit my creative gallery', '/gallery/#studio-work')}</figcaption></figure>` : ''}
+  </section>
+  <section class="shell inner-section writing-grid artist-story" aria-labelledby="artist-creations">
+    ${customerPhotos.length ? `<div class="artist-customer-photos">${mediaGallery(customerPhotos)}</div>` : ''}
+    <div class="prose">
+      <h2 id="artist-creations">Color out in the world</h2>
+      ${paragraphs(story.creations)}
+      <div class="storefront-actions">${button('Request a Custom Creation', '/custom/')}
+        ${customerPhotos.length ? textLink('Meet the Happy Hippies', '/gallery/happy-hippies/') : ''}</div>
+    </div>
+  </section>
+  <div class="shell artist-farewell prose">
+    <p>${escape(story.farewell)}</p>
+    <blockquote>${studio.artistMessage}</blockquote>
+    <p class="artist-signoff">${escape(story.signoff)}<br><span class="artist-signature">${escape(story.signature)}</span><br>${escape(story.signatureTitle)}</p>
+  </div>
   ${otherPhotos.length ? `<section class="shell inner-section" aria-labelledby="artist-photos">
     <div class="section-heading"><div><h2 id="artist-photos">A few moments in color</h2><p>Here I am with some of the pieces I’ve made, in the studio and out in the world.</p></div></div>
     ${mediaGallery(otherPhotos)}</section>` : ''}
-  ${process.length || studio.artistMedia.length ? `<section class="shell inner-section" aria-labelledby="artist-process">
+  ${additionalProcess.length ? `<section class="shell inner-section" aria-labelledby="artist-process">
     <div class="section-heading"><div><h2 id="artist-process">How the color comes together</h2><p>Come take a peek at my work in progress.</p></div>${textLink('Visit my creative gallery', '/gallery/#studio-work')}</div>
-    ${mediaGallery([...process, ...studio.artistMedia])}</section>` : ''}`;
+    ${mediaGallery(additionalProcess)}</section>` : ''}`;
 }
 
 function giving(photo) {
@@ -699,7 +727,7 @@ export function pages(importedPhotos = []) {
       description: category.description || `Browse ${category.name.toLowerCase()} from Andrew’s independent handmade TYE DYE studio.`, body: catalog(category, archiveOptions.hasPortfolio, byId) })),
     ...[...available, ...sold].map(product => ({ path: productPath(product), active: product.status === 'sold' ? 'gallery' : 'shop', title: product.seoTitle || product.name,
       description: product.seoDescription || product.description, image: product.photos[0].src, body: productDetail(product), structuredData: productSchema(product) })),
-    { path: '/artist/', active: 'artist', title: 'Meet Andrew', description: 'I’m Andrew, the TYE DYE artist behind TYE DYED HIPPIE. Here’s a little about my faith, my work and why I love making things in your colors.', body: artist(artistPhotos, process) },
+    { path: '/artist/', active: 'artist', title: 'Meet the Hippie', description: 'I’m Andrew, the TYE DYE artist behind TYE DYED HIPPIE. Here’s a little about my faith, my work and why I love making things in your colors.', body: artist(artistPhotos, process, byId) },
     { path: '/gallery/', active: 'gallery', title: 'My Creative Gallery', description: galleryDescription, body: galleryPage(portfolio, undefined, archiveOptions) },
     ...availableCategories.map(category => ({
       path: route(`gallery/${category.slug}`), active: 'gallery', title: `${category.name} · Past Creations`,

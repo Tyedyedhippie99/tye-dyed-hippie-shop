@@ -18,11 +18,29 @@ export const studio = {
     signature: 'Andrew',
   },
   artistMessage: 'Remember, Jesus loves you and so do I.',
-  artistIntroduction: [
-    'For me, TYE DYE is about so much more than putting color on fabric. It’s about bringing joy into people’s lives, celebrating individuality and sharing a little love along the way.',
-    'I love creating something special for someone and seeing the happiness it brings them. Whether it’s a shirt, a pair of overalls or an entire bedroom filled with color, every creation is an opportunity to brighten someone’s world.',
-    'My faith in Jesus Christ is at the heart of who I am and why I do what I do.',
-  ],
+  artistStory: {
+    opening: [
+      'For me, TYE DYE is about so much more than putting color on fabric. It’s about bringing joy into people’s lives, celebrating individuality and sharing a little love along the way.',
+      'I’ve dyed everything from baby clothes to overalls and entire sets of bed sheets. And if you’ve ever seen me out and about, you’ve probably figured out that I wear my own artwork, too.',
+      'I don’t just talk TYE DYE. I live TYE DYE!',
+    ],
+    purpose: [
+      'Being the TYE DYED HIPPIE isn’t just a business for me. It’s part of who I am.',
+      'I’m a husband, a father, a grandfather, a businessman, an artist and, most importantly, a follower of Jesus Christ.',
+      'My life hasn’t always been filled with bright colors. I’ve walked through some pretty dark places, experienced my share of struggles and learned some valuable lessons along the way.',
+      'Today, I want to use the gifts God has given me to bring a little joy, encouragement, peace and love into the lives of others.',
+      'That’s what bringing color to a sometimes dark and cruel world means to me.',
+    ],
+    creations: [
+      'One of my favorite things about creating TYE DYE is seeing the happiness it brings to other people. There’s something pretty groovy about creating a piece of artwork that someone can actually wear!',
+      'You don’t have to be a hippie to enjoy a little color in your life. But who knows? You might just discover there’s a little hippie hiding inside you!',
+      'See something you love? I would love to make one special for you!',
+    ],
+    farewell: 'Thanks for stopping by my colorful little world.',
+    signoff: 'Peace, love and groovy colors!',
+    signature: 'Andrew',
+    signatureTitle: 'The TYE DYED HIPPIE',
+  },
   // Add personal history or stories here when Andrew provides them.
   artistBio: [],
   artistMedia: [],

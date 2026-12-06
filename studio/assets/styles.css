@@ -205,7 +205,13 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
 .prose blockquote { padding-left: .7rem; margin-top: 1.15rem; border-left: 3px solid #a04e87; color: var(--purple-deep); font: italic clamp(1.75rem, 3vw, 2.65rem)/1.09 var(--serif); }
 .artist-copy .eyebrow { color: var(--purple); }
 .artist-copy h1 { margin-block: .65rem .95rem; font-size: clamp(2.5rem, 4.1vw, 3.65rem); }
-.artist-copy > p.artist-signoff { margin-top: .8rem; font-weight: 700; color: var(--purple); }
+.artist-story { align-items: center; }
+.artist-story > .prose:only-child { grid-column: 1 / -1; max-width: 64ch; }
+.artist-customer-photos .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.artist-customer-photos img { aspect-ratio: 3 / 4; }
+.artist-farewell { padding: clamp(1.1rem, 3.2vw, 2.3rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--lavender); }
+.artist-farewell .artist-signoff { margin-top: .8rem; font-weight: 700; color: var(--purple); }
+.artist-signature { display: inline-block; margin-block: .3rem .18rem; font: italic 2.05rem/1 var(--serif); }
 .artist-portrait { padding: 5px; }
 .artist-portrait img { width: 100%; height: auto; max-height: min(68vh, 600px); object-fit: contain; border-radius: 10px; background: var(--mat); }
 .artist-portrait figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 .85rem; padding: .2rem .65rem; }
