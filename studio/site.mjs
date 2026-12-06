@@ -1,5 +1,6 @@
 import { studio, categories, products, gallery } from './content/store.mjs';
 import { portfolioPhotoCopy } from './content/portfolio-copy.mjs';
+import { designsWithPhotos, paymentMessage } from './content/designs.mjs';
 import { groupPhotos, portfolioCategories } from './portfolio.mjs';
 
 const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({
@@ -26,7 +27,7 @@ const button = (text, url, variant = '', symbol = 'arrow') =>
 const textLink = (text, url) => `<a class="text-link" href="${escape(url)}">${escape(text)}${icon('arrow', 17)}</a>`;
 
 const nav = [
-  ['Shop', 'shop'], ['Meet the Artist', 'artist'], ['Gallery', 'gallery'], ['Giving', 'giving'],
+  ['Shop', 'shop'], ['Signature Designs', 'designs'], ['Meet the Artist', 'artist'], ['Gallery', 'gallery'], ['Giving', 'giving'],
 ];
 const navLinks = active => nav.map(([text, path]) =>
   `<a href="${route(path)}"${active === path ? ' aria-current="page"' : ''}>${text}</a>`).join('');
@@ -68,7 +69,7 @@ function audioControl() {
     <audio id="studio-audio" controls preload="none" src="${escape(src)}"></audio></aside>`;
 }
 
-export function layout({ title, description, path, active, body, image, structuredData }) {
+export function layout({ title, description, path, active, body, image, structuredData, script }) {
   const fullTitle = title === studio.name ? `${title} | Handmade TYE DYE & Wearable Art` : `${title} | ${studio.name}`;
   const canonical = new URL(path, studio.origin).href;
   const socialImage = new URL(image || '/assets/cosmic-ink.webp', studio.origin).href;
@@ -95,6 +96,7 @@ export function layout({ title, description, path, active, body, image, structur
   <link rel="icon" href="/assets/studio-icon.png" type="image/png">
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/site.js" defer></script>
+  ${script ? `<script src="/assets/${script}" defer></script>` : ''}
   ${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
 </head>
 <body>
@@ -360,28 +362,108 @@ function customInspiration(entries) {
   </section>`;
 }
 
-function custom(inspiration) {
-  return `${pageIntro('Made for You', 'Custom Creations', 'Bring your colors, patterns, and ideas to a one-of-a-kind piece.', 'sparkles')}
-    <section class="shell inner-section writing-grid">
-      <div class="prose"><h2>Plan your piece</h2>
-      <p>Handmade dye patterns can’t be reproduced exactly. Andrew can use another piece for inspiration and create something unique for you. Each request is reviewed and priced individually before payment is requested.</p>
-      <p>Online requests aren’t open yet. You can download a draft to keep for when requests open.</p>
-      <form class="custom-form" id="custom-notes" hidden>
-        <div class="form-row">
-          <label>Garment or product type <input name="Product" required maxlength="100"></label>
-          <label>Size <input name="Size" maxlength="100"></label>
-          <label>Preferred colors <input name="Colors" maxlength="150"></label>
-          <label>Preferred patterns <input name="Patterns" maxlength="150"></label>
-        </div>
-        <label>Desired completion date <input name="Completion date" type="date"></label>
-        <label>Design ideas or reference notes <textarea name="Design and references" rows="4" maxlength="1500"></textarea></label>
-        <button class="button" type="submit">Download my notes ${icon('down', 18)}</button>
-        <p class="form-status" role="status"></p>
-      </form>
-      <noscript><p>Include the garment or product type, size, colors, patterns, desired date, and design or reference notes in your draft.</p></noscript></div>
-      <div class="decorative abstract-custom" aria-hidden="true"></div>
+const handcrafted = 'Every piece is individually handcrafted. You can request similar designs and colors, but no two creations will ever be exactly alike.';
+
+function designPath(design) {
+  return route(`designs/${design.id}`);
+}
+
+function orderLink(design, photo) {
+  const query = new URLSearchParams({ design: design.id });
+  if (photo) query.set('photo', photo.id);
+  return `/custom/?${query}`;
+}
+
+function signatureIndex(designs) {
+  return `${pageIntro('Original TYE DYE Art', 'Signature Designs', handcrafted, 'sparkles')}
+    <section class="shell inner-section" aria-labelledby="signature-heading">
+      <div class="section-heading"><div><h2 id="signature-heading">Explore the Designs</h2>
+        <p>These previous creations are available to browse for inspiration.</p></div></div>
+      <div class="portfolio-grid">${designs.map(design => `<article class="design-card">
+        <a href="${designPath(design)}" aria-labelledby="design-${design.id}">
+          ${design.photos.length ? mediaAsset(design.photos[0]) : '<div class="design-art" aria-hidden="true"></div>'}
+          <div class="portfolio-card-copy"><h3 id="design-${design.id}">${escape(design.name)}</h3>
+          <p>${escape(design.description)}</p></div></a>
+        <div class="design-card-action">${button('Order a Custom Creation', orderLink(design), 'secondary')}</div>
+      </article>`).join('')}</div>
+    </section>`;
+}
+
+function signatureDetail(design) {
+  return `${pageIntro('Signature Designs', design.name, design.description, 'sparkles')}
+    <section class="shell inner-section signature-detail" aria-labelledby="inspiration-heading">
+      <div class="section-heading"><div><h2 id="inspiration-heading">Choose Your Inspiration</h2><p>${handcrafted}</p></div>
+        ${button('Order a Custom Creation', orderLink(design))}</div>
+      ${design.photos.length ? `<p class="archive-notice">These photographs show previous creations. The original pieces are unavailable for purchase.</p>
+        <div class="portfolio-grid">${design.photos.map((photo, index) => `<figure class="design-card">
+          ${mediaAsset(photo)}
+          <figcaption><a class="text-link" href="${escape(orderLink(design, photo))}" aria-label="Use photo ${index + 1} as inspiration for ${escape(design.name)}">Use this photo as inspiration ${icon('arrow', 17)}</a></figcaption>
+        </figure>`).join('')}</div>`
+        : '<p class="archive-notice">Andrew is preparing example photographs for this design. You can still request a custom creation.</p>'}
+      <p class="related-gallery">${textLink('Browse all signature designs', '/designs/')}</p>
+    </section>`;
+}
+
+function custom(inspiration, designs) {
+  return `${pageIntro('Made for You', 'Custom Creations', 'Tell Andrew what you’d like him to make.', 'sparkles')}
+    <section class="shell inner-section writing-grid order-layout">
+      <div class="prose"><h2>Request a Custom Creation</h2><p>${handcrafted}</p>
+        <p>Andrew prices each request individually based on the artwork, garment, size and quantity.</p>
+        <p>${paymentMessage}</p>
+        <p id="custom-availability" role="status">Checking request availability…</p>
+        <form class="custom-form" id="custom-order" method="post" enctype="multipart/form-data" hidden>
+          <div class="form-row">
+            <label>Customer name <input name="name" required maxlength="100" autocomplete="name"></label>
+            <label>Email address <input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+            <label>Phone number <input name="phone" type="tel" required maxlength="35" autocomplete="tel"></label>
+            <label>Preferred contact method <select name="contact" required>
+              <option>Email</option><option>Text</option><option>Phone call</option>
+            </select></label>
+            <label>Signature design <select name="design" required><option value="">Choose a design</option>
+              ${designs.map(design => `<option value="${design.id}">${escape(design.name)}</option>`).join('')}</select></label>
+            <label>Inspiration photograph <select name="inspiration"><option value="">No photo selected</option></select></label>
+          </div>
+          <figure class="selected-inspiration" id="selected-inspiration" hidden><img alt="" width="360" height="270"><figcaption></figcaption></figure>
+          <div class="form-row">
+            <label>Garment or product type <input name="product" required maxlength="120"></label>
+            <label>Size <input name="size" required maxlength="90" placeholder="Enter a size or “Not applicable”"></label>
+            <label>Quantity <input name="quantity" type="number" min="1" max="999" value="1" required></label>
+            <label>Preferred colors <input name="colors" maxlength="240"></label>
+            <label>Desired completion date <input name="desiredDate" type="date"></label>
+            <label>Fulfillment preference <select name="fulfillment" required>
+              <option>Shipping</option><option>Local pickup</option>
+            </select></label>
+            <label>Preferred payment method <select name="payment" required>
+              <option value="">Choose a method</option><option>Zelle</option><option>Venmo</option><option>Cash App</option>
+            </select></label>
+          </div>
+          <label>Special requests <textarea name="special" rows="4" maxlength="2000"></textarea></label>
+          <label>Reference photographs (optional) <input name="references" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help"></label>
+          <p class="form-help" id="photo-help">You can include up to three JPEG, PNG or WebP photos, each 1.5 MB or smaller.</p>
+          <div hidden><label>Leave empty <input name="companyWebsite" tabindex="-1" autocomplete="off"></label></div>
+          <div id="order-challenge"></div>
+          <p class="form-help">Your contact details and reference photos are used to review and follow up on your request.</p>
+          <button class="button" type="submit">Send custom request ${icon('arrow', 18)}</button>
+          <p class="form-status" role="alert"></p>
+        </form>
+        <div class="request-confirmation" id="request-confirmation" role="status" tabindex="-1" hidden></div>
+        <noscript><p>Enable JavaScript to send a custom request securely.</p></noscript>
+      </div>
+      <aside class="order-sidebar">
+        <div class="decorative abstract-custom" aria-hidden="true"></div>
+        <p>${textLink('Browse Signature Designs', '/designs/')}</p>
+      </aside>
     </section>
     ${customInspiration(inspiration)}`;
+}
+
+function ownerPage() {
+  return `${pageIntro('Owner Dashboard', 'Custom Orders', 'Review requests, quotes, payments and fulfillment.', 'bag')}
+    <section class="shell inner-section owner-layout">
+      <p id="owner-status" role="status">Loading orders…</p>
+      <section aria-labelledby="request-list-heading"><h2 id="request-list-heading">Requests</h2><div id="owner-orders"></div></section>
+      <section id="owner-detail" aria-label="Selected request" hidden></section>
+    </section>`;
 }
 
 function productSchema(product) {
@@ -404,6 +486,7 @@ function productSchema(product) {
 
 export function pages(importedPhotos = []) {
   const photos = importedPhotos.map(photo => ({ ...photo, ...portfolioPhotoCopy[photo.id] }));
+  const designs = designsWithPhotos(photos);
   const artistPhotos = photos.filter(photo => photo.category === 'artist');
   const customers = groupPhotos(photos.filter(photo => photo.category === 'customers'));
   const portfolio = groupPhotos(photos.filter(photo => photo.category !== 'artist' && photo.category !== 'customers'));
@@ -432,7 +515,10 @@ export function pages(importedPhotos = []) {
       body: archiveDetail(entry),
     })),
     { path: '/giving/', active: 'giving', title: 'Color With a Purpose', description: 'Learn about Andrew’s intention to support Christian ministry and community outreach through handmade TYE DYE artwork.', body: giving() },
-    { path: '/custom/', title: 'Custom Creations', description: 'Plan a one-of-a-kind TYE DYED piece with your preferred colors, patterns, garment, or textile.', body: custom(portfolio.filter(entry => entry.category === 'matching-sets')) },
+    { path: '/designs/', active: 'designs', title: 'Signature Designs', description: 'Explore Andrew’s signature TYE DYE designs and choose a previous creation as inspiration.', body: signatureIndex(designs) },
+    ...designs.map(design => ({ path: designPath(design), active: 'designs', title: design.name, description: design.description, body: signatureDetail(design) })),
+    { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', script: 'custom-order.js', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), designs) },
+    { path: '/owner/', title: 'Custom Orders', description: 'Manage custom creation requests.', script: 'owner-orders.js', body: ownerPage() },
     { path: '/404.html', title: 'Page Not Found', description: 'Return to the TYE DYED HIPPIE storefront.', body: `${pageIntro('Page Not Found', 'Out of the Swirl', 'This page isn’t available.', 'spiral')}<div class="shell inner-section">${button('Return to the studio', '/')}</div>` },
   ];
 }

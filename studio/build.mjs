@@ -1,6 +1,7 @@
 import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { studio, categories, products, gallery } from './content/store.mjs';
+import { designsWithPhotos, signatureDesigns } from './content/designs.mjs';
 import { portfolioCategories } from './portfolio.mjs';
 import { layout, pages } from './site.mjs';
 
@@ -77,6 +78,23 @@ for (const product of products) {
 }
 
 for (const item of [...gallery.filter(item => item.published), ...studio.artistMedia]) await checkMedia(item);
+unique(signatureDesigns.map(design => design.id), 'Signature design IDs');
+for (const design of signatureDesigns) {
+  requireValue(slugPattern.test(design.id) && design.name?.trim() && design.description?.trim(),
+    `Provide an ID, name, and description for ${design.id}.`);
+  unique(design.photoIds, `Inspiration photos for ${design.id}`);
+  const approvedPhotos = design.approvedPhotos || [];
+  unique(approvedPhotos.map(photo => photo.id), `Approved photo IDs for ${design.id}`);
+  for (const photo of approvedPhotos) {
+    requireValue(slugPattern.test(photo.id) && photo.type !== 'video', `Invalid approved photo for ${design.id}.`);
+    await checkMedia(photo);
+    for (const variant of photo.variants || []) {
+      requireValue(Number.isInteger(variant.width) && variant.width > 0 && variant.width < photo.width,
+        `Invalid approved photo size for ${photo.id}.`);
+      await checkAsset(variant.src);
+    }
+  }
+}
 if (studio.soundtrack) {
   requireValue(studio.soundtrack.title?.trim(), 'Provide a title for the approved soundtrack.');
   await checkAsset(studio.soundtrack.src);
@@ -145,4 +163,15 @@ for (const page of documents) {
   await writeFile(file, layout(page));
 }
 for (const [name, contents] of Object.entries(controlFiles)) await writeFile(join(output, name), contents);
+const worker = join(output, '_worker.js');
+await mkdir(worker);
+for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js']) {
+  await cp(join(root, 'orders', name), join(worker, name));
+}
+const orderDesigns = designsWithPhotos(archive).map(({ id, name, photos }) => ({
+  id, name, photos: photos.map(photo => ({
+    id: photo.id, src: photo.src, alt: photo.alt, thumb: photo.variants?.[0]?.src,
+  })),
+}));
+await writeFile(join(worker, 'catalog.js'), `export const designs = ${JSON.stringify(orderDesigns)};\n`);
 console.log(`Built ${documents.length} storefront pages in ${output}.`);

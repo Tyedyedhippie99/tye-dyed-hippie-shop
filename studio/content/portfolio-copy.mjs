@@ -181,7 +181,7 @@ export const portfolioCopy = {
     description: 'A pink heart sits high on the front, with thin white arcs spreading across the skirt.',
   },
   'gallery-058': {
-    title: 'Rainbow Wave T-Shirt',
+    title: 'Ripple T-Shirt',
     description: 'Bands of red, orange, and yellow roll diagonally across a deep blue field.',
   },
   'gallery-059': {

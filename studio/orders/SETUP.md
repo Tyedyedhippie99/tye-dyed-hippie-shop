@@ -1,0 +1,55 @@
+# Custom order launch configuration
+
+The private storefront preview uses sample information, a persistent SQLite database, and an email capture table. The Cloud portal restricts access to the owner. Live requests use the same order handlers and SQL schema with a Cloudflare D1 binding, Turnstile, Cloudflare Access, and Resend.
+
+## Review signature designs
+
+`studio/content/designs.mjs` lists Andrew’s confirmed design names and the photo IDs used in the private preview. Add newly confirmed designs there with a unique URL-safe ID. Use descriptions based on the artwork and keep alternative text specific to the photograph.
+
+The regular build excludes the supplied private gallery assets. For each design, add only cleared photos to `studio/assets` when Andrew approves their publication. Set `approvedPhotos` on the design to records with stable `id`, `src`, `alt`, `width`, `height` and optional responsive `variants`. Verify customer and parent or guardian permission and any necessary motif rights before approving a photograph. Keep the entire private output and the customer request database out of Git and public asset folders.
+
+## Set up request storage and spam protection
+
+1. In the existing Cloudflare account, create a D1 database for the shop and apply [schema.sql](./schema.sql). Bind it as `ORDERS_DB` to the existing Pages project. Use separate databases and provider settings for staging and production.
+2. Create a Turnstile widget for the canonical storefront hostname. Set `TURNSTILE_SITE_KEY` as a Pages variable and `TURNSTILE_SECRET_KEY` as a secret. The server requires the `custom_order` action and the canonical hostname.
+3. In Pages, set `SITE_ORIGIN=https://shop.tyedyedhippie.com` without a trailing slash. Keep the current production branch and Coming Soon deployment until Andrew approves the change. At launch the static build command remains `node studio/build.mjs` with output directory `studio/dist`. The generated `_worker.js` directory supplies the Pages Functions in Advanced mode.
+4. Review the contact-data privacy notice, storage retention, access and deletion process before accepting real requests. Uploads accept up to three JPEG, PNG or WebP files at up to 1.5 MB each. Images are stored with the request in D1 and served only through the owner API. Do not upload a copy of D1 exports to the website.
+
+## Configure the owner sign-in
+
+Create a Cloudflare Access self-hosted application with routes covering `/owner`, `/owner/*`, and `/api/owner/*` on the approved storefront hostname. Add an allow policy restricted to Andrew’s verified address and require the selected identity provider’s sign-in. Use the same application audience for the page and API. Set these Pages variables to the values from that application.
+
+- `ACCESS_ISSUER` is the Cloudflare team origin with no trailing slash, for example `https://YOUR-TEAM.cloudflareaccess.com`.
+- `ACCESS_AUDIENCE` is the Access application’s audience tag.
+- `ACCESS_OWNER_EMAIL` is Andrew’s approved sign-in address.
+
+Verify an unauthenticated visitor cannot view the dashboard, API or any photo, including through the Pages aliases. The server checks the JWT signature, issuer, audience, expiry, and owner email on every protected request. Andrew can bookmark `/owner/` and use it in Safari on his iPhone.
+
+## Configure and verify email
+
+1. Verify the sending domain in Resend and set up the DNS records it provides. Choose the sending address for `EMAIL_FROM` and Andrew’s notification inbox for `EMAIL_OWNER_TO`. Put the sending key in the `RESEND_API_KEY` secret.
+2. Configure and deploy the separate background Worker with [retry-worker.example.toml](./retry-worker.example.toml) as a starting point. Use the same D1 binding, `SITE_ORIGIN`, `EMAIL_FROM`, and `EMAIL_OWNER_TO`, and set its `RESEND_API_KEY` secret. The Worker has a five-minute cron schedule and no public route. Pages tries sending immediately after saving a request. The scheduled Worker retries due messages if the provider is unavailable. The owner can retry unsent mail after automatic attempts are used up.
+3. Set `ORDERS_ENABLED=true` only in the approved environment after storage, spam protection, owner sign-in and email are configured. Submit an approved end-to-end test request. Verify that the owner email reaches Andrew and has the customer’s reply address, the inspiration photo link opens, and the customer confirmation reaches the specified test inbox. The dashboard reports provider acceptance for delivery, while inbox receipt and bounces can be checked in Resend.
+
+Resend’s free transactional tier allows 100 messages per day and 3,000 per month at the time of implementation. Each request normally sends two messages. D1, Turnstile and the low-volume Pages and Worker functions can use Cloudflare’s free allowances. Review current account limits before enabling service and get approval before any paid upgrade.
+
+- [Resend pricing](https://resend.com/pricing)
+- [Cloudflare D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+- [Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+- [Cloudflare Turnstile plans](https://developers.cloudflare.com/turnstile/plans/)
+
+## Configure payment instructions
+
+Supply verified Zelle, Venmo and Cash App business details before sharing any instructions. The optional `VERIFIED_PAYMENT_DETAILS` Pages secret is a JSON object keyed by the payment methods. Each record includes `verified: true` and an `instructions` string containing the approved information. The authenticated dashboard displays only verified records. Andrew can share the applicable details after agreement, enter the agreed quote, and confirm receipt of each payment in the dashboard. The custom request does not collect a payment.
+
+## Run the test workflow locally
+
+With Node.js 24 or later and the private gallery already imported:
+
+```sh
+node studio/build.mjs --private-gallery
+node studio/preview.mjs --private-gallery --orders-preview
+node --test studio/orders/orders.test.mjs
+```
+
+The preview database defaults to `studio/.order-preview`, which is ignored by Git. Use `STOREFRONT_PREVIEW_DB` to select a separate local database directory. Bind this demo only to localhost or an owner-only Cloud portal. For the hosted portal, set `STOREFRONT_PREVIEW_ORIGIN` to its HTTPS origin with no trailing slash. Use test contact details and sample uploads.
