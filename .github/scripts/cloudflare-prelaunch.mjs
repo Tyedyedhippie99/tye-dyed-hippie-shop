@@ -8,15 +8,23 @@ import { api, query, requireValue, wrangler, mask, name, projectPath, retryScrip
 const release = resolve('storefront-release/studio');
 const issuer = 'https://odd-forest-282c.cloudflareaccess.com';
 const from = 'TYE DYED HIPPIE Shop <orders@notify.tyedyedhippie.com>';
-const inbox = process.env.EMAIL_OWNER_TO?.trim();
-const owner = process.env.ACCESS_OWNER_EMAIL?.trim() || inbox;
-const resendKey = process.env.RESEND_API_KEY?.trim();
 const email = /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/u;
+function mailbox(secretValue) {
+  const value = secretValue?.replace(/[\u200b\u200e\u200f\ufeff]/g, '').trim() || '';
+  if (email.test(value) && !/[\"'=:()]/.test(value)) return value;
+  const candidates = [...new Set(value.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || [])];
+  return candidates.length === 1 && email.test(candidates[0]) ? candidates[0] : null;
+}
+const inbox = mailbox(process.env.EMAIL_OWNER_TO);
+const owner = mailbox(process.env.ACCESS_OWNER_EMAIL) || inbox;
+const resendKey = process.env.RESEND_API_KEY?.trim();
 const environment = {
   production: { host: environments.production.host, label: 'TYE DYED HIPPIE Shop Owner' },
   preview: { host: environments.preview.host, label: 'TYE DYED HIPPIE Shop Owner Preview' },
 };
 for (const value of [inbox, owner, resendKey]) mask(value);
+console.log(`TDH_ORDER_EMAIL ${inbox ? 'contains one usable email address' : process.env.EMAIL_OWNER_TO ? 'is present but contains no unambiguous mailbox address' : 'is missing'}.`);
+console.log(`RESEND_API_KEY ${resendKey ? 'is present' : 'is missing'}.`);
 
 async function attempt(operation) {
   try { return await operation(); }
@@ -104,7 +112,7 @@ async function settings(project, audiences, gate) {
     const env = updated.deployment_configs?.[label]?.env_vars;
     requireValue(env?.ORDERS_ENABLED?.value === 'false' && env.TURNSTILE_SECRET_KEY?.type === 'secret_text',
       `${label} order gate or Turnstile setting changed unexpectedly.`);
-    if (resendKey) requireValue(env.RESEND_API_KEY?.type === 'secret_text', `${label} mail secret was not saved securely.`);
+    if (resendKey && inbox) requireValue(env.RESEND_API_KEY?.type === 'secret_text', `${label} mail secret was not saved securely.`);
     if (audiences[label]) requireValue(env.ACCESS_OWNER_EMAIL?.type === 'secret_text', `${label} owner email was not saved securely.`);
   }
   requireValue(!updated.deployment_configs?.production?.env_vars?.TDH_LAUNCH_TEST_KEY, 'A preview-only gate appeared in production.');
@@ -122,6 +130,9 @@ import { catalog } from './catalog.js';
 export default { async fetch(request, env, context) {
   const path = decodeURIComponent(new URL(request.url).pathname);
   if (path === '/owner' || path.startsWith('/owner/') || path === '/api/owner' || path.startsWith('/api/owner/')) {
+    return storefront.fetch(request, env, context);
+  }
+  if (/^\\/assets\\/[a-z0-9-]+\\.(?:css|js|woff2|png|webp)$/.test(path) && ['GET', 'HEAD'].includes(request.method)) {
     return storefront.fetch(request, env, context);
   }
   const supplied = request.headers.get('X-TDH-Launch-Test') || '';
