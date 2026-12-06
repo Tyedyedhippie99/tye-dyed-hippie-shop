@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.replace(/\s/g, '');
 const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
@@ -267,4 +268,8 @@ async function prepare() {
   if (launch.some(([, environment]) => !environment.complete) || result.some(item => item.status === 'rejected')) process.exitCode = 1;
 }
 
-prepare().catch(error => { console.error(error.message || 'Cloudflare configuration failed.'); process.exitCode = 1; });
+export { api, query, requireValue, wrangler, mask, name, projectPath, retryScript, environments, plain, secret };
+
+if (pathToFileURL(process.argv[1] || '').href === import.meta.url) {
+  prepare().catch(error => { console.error(error.message || 'Cloudflare configuration failed.'); process.exitCode = 1; });
+}

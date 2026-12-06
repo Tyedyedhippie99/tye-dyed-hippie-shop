@@ -1,0 +1,41 @@
+name: Verify storefront before launch
+
+on:
+  workflow_dispatch:
+    inputs:
+      send_test_order:
+        description: Save a restricted preview test order and send both messages to the owner inbox
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-order-configuration
+  cancel-in-progress: false
+
+jobs:
+  verify-prelaunch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: e79e2f706038fe9b14f9f9c23ce666fcf0723b59
+          path: storefront-release
+          persist-credentials: false
+      - name: Build storefront for the gated test deployment
+        run: npx --yes --package=node@24 -- node storefront-release/studio/build.mjs
+      - name: Verify owner access, mail and test-order storage
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFARE_API_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_OWNER_TO: ${{ secrets.TDH_ORDER_EMAIL }}
+          ACCESS_OWNER_EMAIL: ${{ secrets.TDH_OWNER_EMAIL }}
+          SEND_TEST_ORDER: ${{ inputs.send_test_order }}
+        run: node .github/scripts/cloudflare-prelaunch.mjs
