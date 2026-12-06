@@ -1,0 +1,28 @@
+name: Prepare Cloudflare order services
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-order-configuration
+  cancel-in-progress: false
+
+jobs:
+  prepare-orders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Configure storage, Turnstile and the private email retry Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFARE_API_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_OWNER_TO: ${{ vars.TDH_ORDER_EMAIL }}
+          ACCESS_OWNER_EMAIL: ${{ vars.TDH_OWNER_EMAIL }}
+        run: node .github/scripts/cloudflare-orders.mjs
