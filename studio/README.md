@@ -29,6 +29,8 @@ The importer preserves the original WebP photos, creates smaller responsive vers
 
 The archive uses photo and group identifiers, while the shop continues to use its existing product records. Each piece in the package is historical and unavailable for purchase. The alternate creekside portrait is retained in the private source and omitted from the rendered preview. Before public release, confirm customer permission for website display, parent or guardian consent for any pictured minors, and any required rights for third-party motifs.
 
+Edit portfolio headings and descriptions by entry ID in `content/portfolio-copy.mjs`. Photo captions and alternative text use separate overrides keyed by photo ID, so reimporting the photo package preserves the edited copy.
+
 ## Add approved content
 
 `content/store.mjs` is the Stage 1 source for approved material. Its product, gallery, biography, social, testimonial, soundtrack, and giving-story sections start empty. Put approved, optimized media in `assets/`. The cosmic ink is generated decorative brand imagery.

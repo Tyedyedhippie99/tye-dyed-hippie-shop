@@ -1,4 +1,5 @@
 import { studio, categories, products, gallery } from './content/store.mjs';
+import { portfolioPhotoCopy } from './content/portfolio-copy.mjs';
 import { groupPhotos, portfolioCategories } from './portfolio.mjs';
 
 const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({
@@ -268,7 +269,9 @@ function productDetail(product) {
 
 function artist(photos) {
   const portrait = photos.find(photo => photo.id === 'gallery-001');
-  const otherPhotos = photos.filter(photo => photo !== portrait).map(photo => ({ ...photo, caption: photo.title }));
+  const otherPhotos = photos.filter(photo => photo !== portrait).map(photo => ({
+    ...photo, caption: photo.caption || photo.title,
+  }));
   if (portrait) otherPhotos.push(...studio.artistMedia);
   return `${pageIntro('The Hands Behind the Dye', 'Meet Andrew', studio.slogan, 'spiral')}
     <section class="shell inner-section writing-grid">
@@ -304,7 +307,7 @@ function galleryPage(entries, category, { hasPortfolio, hasCustomers }) {
   const shopCategory = category && categories.find(item => item.slug === category.shop);
   const intro = hasPortfolio ? 'Explore Andrew’s original TYE DYE artwork and find ideas for a custom creation.'
     : 'See how folded, tied, and dyed fabric becomes one-of-a-kind wearable art.';
-  return `${pageIntro('Creative Gallery', category?.name || 'The Artist’s Gallery', intro, 'camera')}
+  return `${pageIntro('Creative Gallery', category?.name || 'The Artist’s Gallery', category?.description || intro, 'camera')}
     <section class="shell inner-section" id="past-creations" aria-labelledby="past-heading"><h2 id="past-heading">Past Creations</h2>
       ${hasPortfolio ? `<p class="archive-notice">${archiveNotice}</p>
         <div class="archive-actions">${textLink('Plan a custom creation', '/custom/')}
@@ -321,9 +324,9 @@ function galleryPage(entries, category, { hasPortfolio, hasCustomers }) {
 }
 
 function happyHippies(entries) {
-  return `${pageIntro('The Artist’s Gallery', 'Happy Hippies', 'Real people wearing Andrew’s TYE DYE creations.', 'heart')}
+  return `${pageIntro('The Artist’s Gallery', 'Happy Hippies', 'From matching family overalls to a run down the slopes, see how people wear Andrew’s handcrafted TYE DYE.', 'heart')}
     <section class="shell inner-section" aria-labelledby="customer-gallery-heading">
-      <div class="section-heading"><div><h2 id="customer-gallery-heading">TYE DYE in the Wild</h2><p>Coordinated outfits, bright colors, and work shared by the people who wear it.</p></div>
+      <div class="section-heading"><div><h2 id="customer-gallery-heading">TYE DYE in the Wild</h2><p>${archiveNotice}</p></div>
       ${textLink('Explore past creations', '/gallery/#past-creations')}</div>
       ${portfolioCards(entries)}
     </section>`;
@@ -332,15 +335,17 @@ function happyHippies(entries) {
 function archiveDetail(entry) {
   const isCustomer = entry.category === 'customers';
   const back = isCustomer ? '/gallery/happy-hippies/' : `${route(`gallery/${entry.category}`)}#past-creations`;
+  const intro = entry.description ? `${entry.description} ${archiveNotice}` : archiveNotice;
   return `${pageIntro(isCustomer ? 'Happy Hippies' : 'Past Creations · Custom Inspiration', entry.title,
-    isCustomer ? 'Photos shared by people who wear Andrew’s work.' : archiveNotice, 'camera')}
+    intro, 'camera')}
     <section class="shell inner-section archive-detail" aria-labelledby="gallery-photos-heading">
       <div class="section-heading"><h2 id="gallery-photos-heading">${entry.photos.length > 1 ? 'Gallery Photos' : 'Gallery Photo'}</h2>
         ${textLink(isCustomer ? 'Back to Happy Hippies' : 'Back to the category', back)}</div>
-      <div class="archive-photos">${entry.photos.map((photo, index) => `<figure>
-        ${mediaAsset(photo, { eager: index === 0, sizes: portraitSizes })}
-        <figcaption>${escape(photo.title)}</figcaption>
-      </figure>`).join('')}</div>
+      <div class="archive-photos">${entry.photos.map((photo, index) => {
+        const caption = photo.caption || (entry.photos.length > 1 ? photo.title : '');
+        return `<figure>${mediaAsset(photo, { eager: index === 0, sizes: portraitSizes })}
+          ${caption ? `<figcaption>${escape(caption)}</figcaption>` : ''}</figure>`;
+      }).join('')}</div>
       ${isCustomer ? '' : `<p class="related-gallery">${textLink('Use this as inspiration for a custom creation', '/custom/')}</p>`}
     </section>`;
 }
@@ -397,7 +402,8 @@ function productSchema(product) {
   return data;
 }
 
-export function pages(photos = []) {
+export function pages(importedPhotos = []) {
+  const photos = importedPhotos.map(photo => ({ ...photo, ...portfolioPhotoCopy[photo.id] }));
   const artistPhotos = photos.filter(photo => photo.category === 'artist');
   const customers = groupPhotos(photos.filter(photo => photo.category === 'customers'));
   const portfolio = groupPhotos(photos.filter(photo => photo.category !== 'artist' && photo.category !== 'customers'));
@@ -416,13 +422,13 @@ export function pages(photos = []) {
     { path: '/gallery/', active: 'gallery', title: 'The Artist’s Gallery', description: galleryDescription, body: galleryPage(portfolio, undefined, archiveOptions) },
     ...(archiveOptions.hasPortfolio ? portfolioCategories.map(category => ({
       path: route(`gallery/${category.slug}`), active: 'gallery', title: `${category.name} · Past Creations`,
-      description: `Explore ${category.name.toLowerCase()} in Andrew’s TYE DYE gallery.`,
+      description: category.description,
       body: galleryPage(portfolio.filter(entry => entry.category === category.slug), category, archiveOptions),
     })) : []),
     ...(customers.length ? [{ path: '/gallery/happy-hippies/', active: 'gallery', title: 'Happy Hippies',
-      description: 'See real people wearing Andrew’s TYE DYE creations.', body: happyHippies(customers) }] : []),
+      description: 'See Andrew’s handcrafted TYE DYE worn by families, groups, and a snowboarder in the Happy Hippies photo gallery.', body: happyHippies(customers) }] : []),
     ...[...portfolio, ...customers].map(entry => ({ path: galleryPath(entry), active: 'gallery', title: entry.title,
-      description: entry.category === 'customers' ? 'Photos shared by people who wear Andrew’s work.' : archiveNotice,
+      description: entry.description || archiveNotice,
       body: archiveDetail(entry),
     })),
     { path: '/giving/', active: 'giving', title: 'Color With a Purpose', description: 'Learn about Andrew’s intention to support Christian ministry and community outreach through handmade TYE DYE artwork.', body: giving() },
