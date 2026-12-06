@@ -36,7 +36,6 @@ export const studio = {
       'You don’t have to be a hippie to enjoy a little color in your life. But who knows? You might just discover there’s a little hippie hiding inside you!',
       'See something you love? I would love to make one special for you!',
     ],
-    farewell: 'Thanks for stopping by my colorful little world.',
     signoff: 'Peace, love and groovy colors!',
     signature: 'Andrew',
     signatureTitle: 'The TYE DYED HIPPIE',

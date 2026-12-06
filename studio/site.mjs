@@ -1,5 +1,7 @@
 import { studio, categories, products, gallery } from './content/store.mjs';
+import { artistJourney } from './content/artist-journey.mjs';
 import { designsWithPhotos, paymentMessage, storefrontPhotos } from './content/designs.mjs';
+import { portfolioCopy } from './content/portfolio-copy.mjs';
 import { artistChoice, beddingSizes, customProducts, flagships, handcrafted, heartPairName, matchingHearts, orderLink, overallsSizes, paymentPolicy, paymentTiming, photoSelection, salesMessage, sizingConfirmation, storefrontOffers } from './content/storefront.mjs';
 import { groupPhotos, portfolioCategories } from './portfolio.mjs';
 
@@ -125,8 +127,8 @@ function mediaAsset(item, { eager = false, priority = false, sizes = gridSizes }
   return `<img src="${escape(item.src)}"${sources ? ` srcset="${sources}" sizes="${sizes}"` : ''} alt="${escape(item.alt)}" width="${item.width}" height="${item.height}" loading="${eager ? 'eager' : 'lazy'}"${priority ? ' fetchpriority="high"' : ''} decoding="async">`;
 }
 
-function mediaGallery(items) {
-  return `<div class="media-grid">${items.map(item => `<figure>${mediaAsset(item)}${item.caption || item.order
+function mediaGallery(items, options) {
+  return `<div class="media-grid">${items.map(item => `<figure>${mediaAsset(item, options)}${item.caption || item.order
     ? `<figcaption>${item.caption ? `<p>${escape(item.caption)}</p>` : ''}${item.order ? textLink(item.order.button, orderLink(item.order)) : ''}</figcaption>` : ''}</figure>`).join('')}</div>`;
 }
 
@@ -413,6 +415,45 @@ function productDetail(product) {
   </section>`;
 }
 
+function artistJourneyArticle(byId) {
+  const { title, opening, openingPhotoIds, chapters, thanks } = artistJourney;
+  const { signoff, signature, signatureTitle } = studio.artistStory;
+  const chapterPhotos = photoIds => {
+    const photos = photoIds.flatMap(id => {
+      const photo = byId.get(id);
+      return photo ? [{ ...photo, caption: photo.caption || portfolioCopy[id]?.title || photo.title }] : [];
+    });
+    return photos.length ? `<div class="journey-media">${mediaGallery(photos, {
+      sizes: photos.length === 1 ? portraitSizes : '(max-width: 760px) calc((100vw - 52px) / 2), min(20vw, 300px)',
+    })}</div>` : '';
+  };
+  return `<article class="shell artist-journey" id="colorful-trip" aria-labelledby="colorful-trip-title">
+    <header class="journey-opening journey-layout">
+      <div class="prose journey-copy">
+        <h2 id="colorful-trip-title">${escape(title)}</h2>
+        ${paragraphs(opening)}
+      </div>
+      ${chapterPhotos(openingPhotoIds)}
+    </header>
+    <nav class="filters journey-index" aria-label="Story chapters">
+      ${chapters.map(chapter => `<a href="#${escape(chapter.id)}">${escape(chapter.title)}</a>`).join('')}
+    </nav>
+    ${chapters.map(chapter => `<section class="journey-chapter journey-layout" id="${escape(chapter.id)}" aria-labelledby="${escape(chapter.id)}-title">
+      <div class="prose journey-copy">
+        <h3 id="${escape(chapter.id)}-title">${escape(chapter.title)}</h3>
+        ${paragraphs(chapter.paragraphs)}
+      </div>
+      ${chapterPhotos(chapter.photoIds)}
+    </section>`).join('')}
+    <div class="artist-farewell prose">
+      <p>${escape(thanks)}</p>
+      <blockquote>${studio.artistMessage}</blockquote>
+      <p class="artist-signoff">${escape(signoff)}<br><span class="artist-signature">${escape(signature)}</span><br>${escape(signatureTitle)}</p>
+      <div class="storefront-actions">${button('Request a Custom TYE DYE Creation', '/custom/')}</div>
+    </div>
+  </article>`;
+}
+
 function artist(photos, process, byId) {
   const { artistStory: story } = studio;
   const portrait = photos.find(photo => photo.id === 'gallery-001');
@@ -430,6 +471,7 @@ function artist(photos, process, byId) {
       <div class="prose artist-copy">${label('Meet the Hippie', 'spiral')}
         <h1>Hey, I’m Andrew,<br> <em>the TYE DYED HIPPIE!</em></h1>
         ${paragraphs(story.opening)}
+        <div class="storefront-actions">${textLink('Read my story', '#colorful-trip')}</div>
       </div>
       ${portrait ? `<figure class="artist-portrait">${mediaAsset({ ...portrait, alt: 'Andrew in colorful overalls beside Princess Patty at a creek.' }, { eager: true, priority: true, sizes: portraitSizes })}
         <figcaption><p>Me and Princess Patty</p>${textLink('Order Custom Overalls', orderLink(photoSelection(portrait)))}</figcaption></figure>` : ''}
@@ -453,11 +495,7 @@ function artist(photos, process, byId) {
         ${customerPhotos.length ? textLink('Meet the Happy Hippies', '/gallery/happy-hippies/') : ''}</div>
     </div>
   </section>
-  <div class="shell artist-farewell prose">
-    <p>${escape(story.farewell)}</p>
-    <blockquote>${studio.artistMessage}</blockquote>
-    <p class="artist-signoff">${escape(story.signoff)}<br><span class="artist-signature">${escape(story.signature)}</span><br>${escape(story.signatureTitle)}</p>
-  </div>
+  ${artistJourneyArticle(byId)}
   ${otherPhotos.length ? `<section class="shell inner-section" aria-labelledby="artist-photos">
     <div class="section-heading"><div><h2 id="artist-photos">A few moments in color</h2><p>Here I am with some of the pieces I’ve made, in the studio and out in the world.</p></div></div>
     ${mediaGallery(otherPhotos)}</section>` : ''}
