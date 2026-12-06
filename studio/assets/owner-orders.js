@@ -10,9 +10,13 @@ const methodOptions = (methods, chosen) => methods.map(method =>
   `<option${method === chosen ? ' selected' : ''}>${escape(method)}</option>`).join('');
 
 async function api(path, data) {
-  const response = await fetch(path, data === undefined ? {} : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-  });
+  const options = data === undefined ? {} : { method: 'POST' };
+  if (data instanceof FormData) options.body = data;
+  else if (data !== undefined) {
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify(data);
+  }
+  const response = await fetch(path, options);
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'The request failed. Try again.');
   return result;
@@ -38,6 +42,7 @@ function fields(details) {
     ['Signature design', details.designName], ['Garment or product', details.product],
     ...(details.collectionName ? [['Collection', details.collectionName]] : []),
     ['Size', details.size],
+    ...(details.additionalSizes?.length ? [['Additional sizes', details.additionalSizes.join(', ')]] : []),
     ...(details.waist ? [['Waist', `${details.waist} in`]] : []),
     ...(details.inseam ? [['Inseam', `${details.inseam} in`]] : []),
     ['Quantity', details.quantity], ['Preferred colors', details.colors],
@@ -51,37 +56,105 @@ function priceField(name, label, value) {
   return `<label>${label} (USD) <input type="number" name="${name}" min="0" max="1000000" step="0.01" inputmode="decimal" value="${value == null ? '' : (value / 100).toFixed(2)}"></label>`;
 }
 
-function quoteForm(order, statuses, methods) {
+function quoteForm(order, productionStages, methods) {
   const management = order.management;
   return `<form class="custom-form" id="owner-quote">
-    <div class="form-row"><label>Order status <select name="status">${methodOptions(statuses, management.status)}</select></label>
+    <div class="form-row"><label>Production stage <select name="productionStatus">${methodOptions(productionStages, management.productionStatus)}</select></label>
     <label>Agreed payment method <select name="agreedPayment"><option value="">Not selected</option>${methodOptions(methods, management.agreedPayment)}</select></label>
     ${priceField('artwork', 'Agreed artwork price', management.artwork)}
     ${priceField('tax', 'Applicable tax', management.tax)}
-    ${priceField('shipping', 'Shipping charge', management.shipping)}
-    <label>Carrier <input name="carrier" value="${escape(management.carrier)}" maxlength="100"></label>
-    <label>Tracking number <input name="tracking" value="${escape(management.tracking)}" maxlength="120"></label></div>
+    ${priceField('shipping', 'Shipping charge', management.shipping)}</div>
     <label>Production notes <textarea name="notes" rows="4" maxlength="4000">${escape(management.notes)}</textarea></label>
-    <button class="button" type="submit">Save order changes</button>
+    <button class="button" type="submit">Save quote and production</button>
   </form>`;
+}
+
+function artworkSection(order, approvalStages, base) {
+  const canReview = order.artwork.length && order.management.productionStatus === 'Artwork Finished';
+  const approvalOptions = approvalStages.map((stage, index) => `<option${stage === order.management.approvalStatus ? ' selected'
+    : index > 0 && !canReview ? ' disabled' : ''}>${escape(stage)}</option>`).join('');
+  return `<section class="owner-block" aria-labelledby="artwork-heading"><h3 id="artwork-heading">Finished Artwork & Customer Approval</h3>
+    ${order.artwork.length ? `<div class="owner-references">${order.artwork.map((photo, index) => {
+      const href = base + '/artwork-photos/' + encodeURIComponent(photo.id);
+      return `<figure><a href="${href}"><img loading="lazy" src="${href}" alt="Completed artwork photograph ${index + 1}"></a>
+        <figcaption><a class="text-link" href="${href}" download>Save photo ${index + 1}</a></figcaption></figure>`;
+    }).join('')}</div>` : '<p>No completed artwork photos have been uploaded.</p>'}
+    <form class="custom-form" id="owner-artwork" enctype="multipart/form-data">
+      <label>Completed artwork photographs <input name="artwork" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple required aria-describedby="owner-photo-help"></label>
+      <p class="form-help" id="owner-photo-help">Choose up to three photos at a time. Larger compatible photos are resized for upload.</p>
+      <button class="button secondary" type="submit">Upload finished photos</button>
+    </form>
+    <p class="form-help">${canReview ? 'Share the finished photos with the customer by email or text, then record the approval here.'
+      : 'Mark the artwork finished and upload a photo to unlock customer approval.'}</p>
+    <form class="custom-form" id="owner-approval">
+      <label>Customer photo approval <select name="approvalStatus">${approvalOptions}</select></label>
+      ${order.management.approvedAt ? `<p>Approval recorded ${date(order.management.approvedAt)}</p>` : ''}
+      <button class="button secondary" type="submit">Save photo approval</button>
+    </form>
+  </section>`;
+}
+
+async function prepareArtworkPhoto(file) {
+  const limit = 1_500_000;
+  if (file.size <= limit && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
+
+  let image;
+  try {
+    image = await createImageBitmap(file);
+  } catch {
+    throw new Error('This photo could not be opened on this device. Save it as JPEG and try again.');
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    for (const [maxEdge, quality] of [[1700, .86], [1250, .8]]) {
+      const factor = Math.min(1, maxEdge / Math.max(image.width, image.height));
+      canvas.width = Math.max(1, Math.round(image.width * factor));
+      canvas.height = Math.max(1, Math.round(image.height * factor));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (blob?.size <= limit) return new File([blob], 'finished-artwork.jpg', { type: blob.type });
+    }
+    throw new Error('This photo is too large. Choose a smaller copy and try again.');
+  } finally {
+    image.close();
+  }
 }
 
 function paySection(order, methods, instructions) {
   const defaultMethod = order.management.agreedPayment || order.details.payment;
+  const approved = order.management.approvalStatus === 'Customer Approved';
   return `<section class="owner-block" aria-labelledby="payments-heading"><h3 id="payments-heading">Payments</h3>
     <p><strong>${escape(order.balance.state)}</strong> · Quote total: ${money(order.balance.total)} · Confirmed: ${money(order.balance.paid)}</p>
+    ${approved ? '' : '<p>Record the customer’s approval of the finished photos before requesting or recording payment. No upfront payments or deposits.</p>'}
+    ${approved && !order.management.paymentRequested && !order.balance.full ? '<button class="button secondary" id="payment-requested">Mark awaiting payment</button>' : ''}
     ${order.balance.pending ? '<p>One or more recorded payments are awaiting confirmation.</p>' : ''}
     ${order.payments.length ? `<ul class="owner-payment-list">${order.payments.map(payment =>
       `<li><span>${escape(payment.method)} · ${money(payment.amount)} · ${payment.confirmed_at ? 'Confirmed' : 'Pending confirmation'}</span>
-       ${payment.confirmed_at ? '' : `<button class="button secondary" data-confirm="${escape(payment.id)}" aria-label="Confirm receipt of ${money(payment.amount)} by ${escape(payment.method)}">Confirm receipt</button>`}</li>`).join('')}</ul>` : ''}
-    <form class="custom-form" id="owner-payment"><div class="form-row">
+       ${payment.confirmed_at || !approved ? '' : `<button class="button secondary" data-confirm="${escape(payment.id)}" aria-label="Confirm receipt of ${money(payment.amount)} by ${escape(payment.method)}">Confirm receipt</button>`}</li>`).join('')}</ul>` : ''}
+    ${approved ? `<form class="custom-form" id="owner-payment"><div class="form-row">
       <label>Payment method <select name="method">${methodOptions(methods, defaultMethod)}</select></label>
       <label>Payment amount (USD) <input type="number" name="amount" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></label>
     </div><button class="button secondary" type="submit">Record payment</button></form>
     <details class="payment-details"><summary>Verified payment instructions</summary>
       ${Object.entries(instructions).length ? `<dl class="order-summary">${Object.entries(instructions).map(([method, text]) =>
         `<div><dt>${escape(method)}</dt><dd>${escape(text)}</dd></div>`).join('')}</dl>`
-        : '<p>No verified business payment details have been configured.</p>'}</details>
+        : '<p>No verified business payment details have been configured.</p>'}</details>` : ''}
+  </section>`;
+}
+
+function shippingSection(order, shippingStages, outcomes) {
+  const management = order.management;
+  const canShip = order.balance.full && management.approvalStatus === 'Customer Approved';
+  const options = shippingStages.map((stage, index) => `<option${stage === management.shippingStatus ? ' selected'
+    : index > 0 && !canShip ? ' disabled' : ''}>${escape(stage)}</option>`).join('');
+  return `<section class="owner-block" aria-labelledby="shipping-heading"><h3 id="shipping-heading">Shipping & Completion</h3>
+    ${canShip ? '' : '<p>Record customer photo approval and confirm full payment to unlock Ready to Ship and Shipped.</p>'}
+    <form class="custom-form" id="owner-shipping"><div class="form-row">
+      <label>Shipping stage <select name="shippingStatus">${options}</select></label>
+      <label>Order outcome <select name="outcome">${methodOptions(outcomes, management.outcome)}</select></label>
+      <label>Carrier <input name="carrier" value="${escape(management.carrier)}" maxlength="100"></label>
+      <label>Tracking number <input name="tracking" value="${escape(management.tracking)}" maxlength="120"></label>
+    </div><button class="button" type="submit">Save shipping and completion</button></form>
   </section>`;
 }
 
@@ -91,10 +164,11 @@ function showError(error) {
 
 async function showOrder(id, notice = '') {
   const base = `/api/owner/orders/${encodeURIComponent(id)}`;
-  const { order, statuses, methods, paymentDetails, demo } = await api(base);
+  const { order, productionStages, approvalStages, shippingStages, outcomes, methods, paymentDetails, demo } = await api(base);
   const { customer, details } = order;
   const tel = customer.phone.replace(/[^\d+]/g, '');
   panel.innerHTML = `<h2>${escape(order.id)}</h2><p class="order-timestamp">Received ${date(order.createdAt)}</p>
+    <p class="order-stage"><strong>Current stage</strong> · ${escape(order.status)}</p>
     <section class="owner-block" aria-labelledby="customer-heading"><h3 id="customer-heading">${escape(customer.name)}</h3>
       <p>Preferred contact: ${escape(customer.contact)}</p>
       <div class="owner-contact"><a class="text-link" href="mailto:${encodeURIComponent(customer.email)}?subject=${encodeURIComponent('Your TYE DYE request ' + id)}">Email ${escape(customer.email)}</a>
@@ -110,8 +184,10 @@ async function showOrder(id, notice = '') {
       }).join('')}</ul>
       ${order.emails.some(email => !email.sent_at && email.attempt >= 5) ? '<button class="button secondary" id="retry-order-email">Retry unsent email</button>' : ''}
     </section>
-    <section class="owner-block" aria-labelledby="quote-heading"><h3 id="quote-heading">Quote, Production & Fulfillment</h3>${quoteForm(order, statuses, methods)}</section>
-    ${paySection(order, methods, paymentDetails)}`;
+    <section class="owner-block" aria-labelledby="quote-heading"><h3 id="quote-heading">Quote & Production</h3>${quoteForm(order, productionStages, methods)}</section>
+    ${artworkSection(order, approvalStages, base)}
+    ${paySection(order, methods, paymentDetails)}
+    ${shippingSection(order, shippingStages, outcomes)}`;
   panel.hidden = false;
   if (notice) statusLine.textContent = notice;
 
@@ -137,11 +213,34 @@ async function showOrder(id, notice = '') {
     const data = Object.fromEntries(new FormData(quote));
     return api(base, { ...data, version: order.version, artwork: data.artwork ? Math.round(Number(data.artwork) * 100) : null,
       tax: Math.round(Number(data.tax) * 100), shipping: Math.round(Number(data.shipping) * 100) });
-  }, 'Order changes saved.');
+  }, 'Quote and production saved.');
+
+  for (const [selector, message] of [
+    ['#owner-approval', 'Customer photo approval saved.'], ['#owner-shipping', 'Shipping and completion saved.'],
+  ]) {
+    const form = panel.querySelector(selector);
+    bindAction(form, 'submit', () => api(base, { ...Object.fromEntries(new FormData(form)), version: order.version }), message);
+  }
+
+  const artwork = panel.querySelector('#owner-artwork');
+  const uploadKey = crypto.randomUUID();
+  bindAction(artwork, 'submit', async () => {
+    const photos = artwork.elements.artwork.files;
+    if (photos.length > 3) throw new Error('Upload up to three photos at a time.');
+    const data = new FormData();
+    for (const photo of photos) data.append('artwork', await prepareArtworkPhoto(photo));
+    data.set('uploadKey', uploadKey);
+    return api(base + '/artwork-photos', data);
+  }, 'Finished artwork photos uploaded.');
+
+  const paymentRequested = panel.querySelector('#payment-requested');
+  if (paymentRequested) bindAction(paymentRequested, 'click', () => api(base, {
+    version: order.version, paymentRequested: true,
+  }), 'Payment request recorded.');
 
   const payment = panel.querySelector('#owner-payment');
   const paymentKey = crypto.randomUUID();
-  bindAction(payment, 'submit', () => api(base + '/payments', {
+  if (payment) bindAction(payment, 'submit', () => api(base + '/payments', {
     method: payment.elements.method.value, amount: Math.round(Number(payment.elements.amount.value) * 100), paymentKey,
   }), 'Payment recorded. Confirm receipt when the funds arrive.');
 

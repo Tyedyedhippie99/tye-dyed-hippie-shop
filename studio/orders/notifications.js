@@ -17,6 +17,7 @@ function signedUpEmail(order, kind, env) {
     `Product: ${details.product}`,
     ...(details.collectionName ? [`Collection: ${details.collectionName}`] : []),
     `Size: ${details.size}`,
+    ...(details.additionalSizes?.length ? [`Additional requested sizes: ${details.additionalSizes.join(', ')}`] : []),
     ...(details.waist ? [`Waist: ${details.waist} in`] : []),
     ...(details.inseam ? [`Inseam: ${details.inseam} in`] : []),
     `Quantity: ${details.quantity}`,
@@ -27,7 +28,8 @@ function signedUpEmail(order, kind, env) {
   const text = owner
     ? [...requester, '', ...response, '', `Review the request and private reference photos: ${new URL('/owner/', env.SITE_ORIGIN)}?request=${order.id}`].join('\n')
     : [`Hi ${customer.name},`, '', 'Andrew received your custom creation request. He’ll contact you to discuss the design, confirm pricing and estimate a completion date.', '', ...response,
-       '', 'Keep this request number for your records. No payment is due now.'].join('\n');
+       '', 'Keep this request number for your records. No upfront payments or deposits are accepted.',
+       'Andrew will send photographs of your finished piece for your approval. Full payment is due after you approve the photos and before shipping.'].join('\n');
   return { from: env.EMAIL_FROM, to: [owner ? env.EMAIL_OWNER_TO : customer.email],
     reply_to: owner ? customer.email : env.EMAIL_OWNER_TO, subject, text };
 }

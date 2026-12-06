@@ -8,7 +8,7 @@ import { handleOrderRequest, statuses } from './api.js';
 import { checkOwner, checkTurnstile } from './access.js';
 import { deliverDue, providerSend } from './notifications.js';
 import { previewDatabase } from './preview-db.mjs';
-import { artistChoice, beddingSizes, customProducts } from '../content/storefront.mjs';
+import { artistChoice, beddingSizes, customProducts, overallsSizes } from '../content/storefront.mjs';
 
 const origin = 'https://shop.example.test';
 const owner = 'owner@example.test';
@@ -22,7 +22,10 @@ const publicForm = (requestKey, edits = {}, uploads = []) => {
     design: 'ripple', inspiration: 'gallery-058', product: 'shirt', size: 'M', quantity: '2', colors: 'Blue and green',
     special: 'One for each person.', desiredDate: '2027-05-01', fulfillment: 'Local pickup', payment: 'Venmo', requestKey,
     ...edits,
-  })) form.set(key, value);
+  })) {
+    if (Array.isArray(value)) value.forEach(entry => form.append(key, entry));
+    else form.set(key, value);
+  }
   for (const upload of uploads) form.append('references', upload);
   return form;
 };
@@ -72,6 +75,7 @@ test('request, private attachment, email pair, quote, payment ledger and product
   assert.deepEqual(messages[0].to, ['customer@example.test']);
   assert.equal(messages[0].reply_to, owner);
   assert.match(messages[0].subject, new RegExp(requestNumber));
+  assert.match(messages[0].text, /No upfront payments or deposits[\s\S]+after you approve the photos/);
   assert.deepEqual(messages[1].to, [owner]);
   assert.equal(messages[1].reply_to, 'customer@example.test');
   assert.ok(messages[1].text.includes(origin + inspiration.src));
@@ -80,39 +84,84 @@ test('request, private attachment, email pair, quote, payment ledger and product
   assert.equal(orders.orders.length, 1);
   const route = '/api/owner/orders/' + requestNumber;
   const { order, paymentDetails } = await (await request(route)).json();
-  assert.equal(order.management.status, 'New Request');
+  assert.equal(order.status, 'New Request');
   assert.deepEqual(order.details.photo, inspiration);
   assert.equal(order.emails.filter(job => job.sent_at).length, 2);
-  assert.deepEqual(paymentDetails, { Venmo: 'Private test instruction.' });
+  assert.deepEqual(paymentDetails, {});
   const photoUrl = route + '/photos/' + order.attachments[0].id;
   const photo = await request(photoUrl);
   assert.equal(photo.headers.get('Content-Type'), 'image/jpeg');
   assert.deepEqual(new Uint8Array(await photo.arrayBuffer()), jpeg);
   assert.equal((await request(photoUrl, { services: {} })).status, 403);
 
-  const quote = { version: 1, status: 'Quote Provided', artwork: 7500, tax: 500, shipping: 1000,
-    agreedPayment: 'Venmo', notes: 'Green edge', carrier: '', tracking: '' };
+  const quote = { version: 1, productionStatus: 'Details and Price Confirmed', artwork: 7500, tax: 500, shipping: 1000,
+    agreedPayment: 'Venmo', notes: 'Green edge' };
   assert.equal((await request(route, { method: 'POST', body: quote })).status, 200);
   assert.equal((await request(route, { method: 'POST', body: quote })).status, 409);
-  const first = { amount: 3000, method: 'Venmo', paymentKey: crypto.randomUUID() };
-  await request(route + '/payments', { method: 'POST', body: first });
-  await request(route + '/payments', { method: 'POST', body: first });
   const get = async () => (await (await request(route)).json()).order;
-  assert.equal((await get()).balance.state, 'Awaiting confirmation');
+  const update = async fields => request(route, { method: 'POST', body: { version: (await get()).version, ...fields } });
+  const post = (suffix, body) => request(route + suffix, { method: 'POST', body });
+  const first = { amount: 3000, method: 'Venmo', paymentKey: crypto.randomUUID() };
+  assert.equal((await post('/payments', first)).status, 409);
+  assert.equal((await update({ paymentRequested: true })).status, 409);
+  assert.equal((await update({ shippingStatus: 'Ready to Ship' })).status, 409);
+  assert.equal((await update({ shippingStatus: 'Shipped' })).status, 409);
+  assert.equal((await update({ status: 'Shipped' })).status, 400);
+  assert.equal((await update({ productionStatus: 'In Production' })).status, 200);
+  assert.equal((await update({ productionStatus: 'Artwork Finished' })).status, 200);
+  assert.equal((await update({ approvalStatus: 'Customer Approved' })).status, 409);
+
+  const finished = new FormData();
+  finished.set('uploadKey', crypto.randomUUID());
+  finished.append('artwork', new File([jpeg], 'finished.jpg', { type: 'image/jpeg' }));
+  assert.equal((await post('/artwork-photos', finished)).status, 200);
+  assert.equal((await post('/artwork-photos', finished)).status, 200);
+  assert.equal((await get()).artwork.length, 1);
+  const artworkUrl = route + '/artwork-photos/' + (await get()).artwork[0].id;
+  assert.equal((await request(artworkUrl, { services: {} })).status, 403);
+  assert.deepEqual(new Uint8Array(await (await request(artworkUrl)).arrayBuffer()), jpeg);
+
+  assert.equal((await update({ approvalStatus: 'Completed Artwork Photographs Sent' })).status, 200);
+  assert.equal((await get()).status, 'Completed Artwork Photographs Sent');
+  assert.equal((await update({ approvalStatus: 'Awaiting Customer Approval' })).status, 200);
+  assert.equal((await get()).status, 'Awaiting Customer Approval');
+  assert.equal((await post('/payments', first)).status, 409);
+  assert.equal((await update({ approvalStatus: 'Customer Approved' })).status, 200);
+  assert.equal((await get()).status, 'Customer Approved');
+  assert.ok((await get()).management.approvedAt > 0);
+  assert.deepEqual((await (await request(route)).json()).paymentDetails, { Venmo: 'Private test instruction.' });
+  assert.equal((await update({ paymentRequested: true })).status, 200);
+  assert.equal((await get()).status, 'Awaiting Payment');
+
+  assert.equal((await post('/payments', first)).status, 200);
+  assert.equal((await post('/payments', first)).status, 200);
   assert.equal((await get()).payments.length, 1);
-  await request(route + '/payments/' + first.paymentKey + '/confirm', { method: 'POST', body: {} });
+  assert.equal((await get()).balance.state, 'Awaiting confirmation');
+  assert.equal((await update({ shippingStatus: 'Ready to Ship' })).status, 409);
+  assert.equal((await post('/payments/' + first.paymentKey + '/confirm', {})).status, 200);
   assert.equal((await get()).balance.state, 'Partially paid');
+  assert.equal((await update({ shippingStatus: 'Shipped' })).status, 409);
   const second = { amount: 6000, method: 'Venmo', paymentKey: crypto.randomUUID() };
-  await request(route + '/payments', { method: 'POST', body: second });
-  await request(route + '/payments/' + second.paymentKey + '/confirm', { method: 'POST', body: {} });
+  assert.equal((await post('/payments', second)).status, 200);
+  assert.equal((await update({ shippingStatus: 'Ready to Ship' })).status, 409);
+  assert.equal((await post('/payments/' + second.paymentKey + '/confirm', {})).status, 200);
   const paid = await get();
-  assert.equal(paid.balance.state, 'Paid');
-  assert.equal(paid.management.status, 'Quote Provided');
+  assert.equal(paid.status, 'Full Payment Received');
+  assert.equal(paid.balance.state, 'Full Payment Received');
+  assert.equal(paid.management.productionStatus, 'Artwork Finished');
   assert.equal(paid.balance.paid, 9000);
-  assert.deepEqual(statuses, ['New Request', 'Contacted', 'Quote Provided', 'Order Confirmed', 'In Production', 'Ready', 'Shipped', 'Completed', 'Cancelled']);
-  assert.equal((await request(route, { method: 'POST', body: { ...quote, version: paid.version, status: 'Shipped', carrier: 'USPS', tracking: 'TEST-123' } })).status, 200);
+  assert.equal((await update({ shippingStatus: 'Ready to Ship' })).status, 200);
+  assert.equal((await update({ shipping: 1500 })).status, 409);
+  assert.equal((await update({ shippingStatus: 'Shipped', carrier: 'USPS', tracking: 'TEST-123' })).status, 200);
+  assert.equal((await get()).status, 'Shipped');
   assert.equal((await get()).management.tracking, 'TEST-123');
-  assert.equal((await get()).balance.state, 'Paid');
+  assert.equal((await update({ outcome: 'Completed' })).status, 200);
+  assert.equal((await get()).status, 'Completed');
+  assert.equal((await get()).management.shippingStatus, 'Shipped');
+  assert.deepEqual(statuses, ['New Request', 'Customer Contacted', 'Details and Price Confirmed', 'In Production',
+    'Artwork Finished', 'Completed Artwork Photographs Sent', 'Awaiting Customer Approval', 'Customer Approved',
+    'Awaiting Payment', 'Full Payment Received', 'Ready to Ship', 'Shipped', 'Completed', 'Cancelled']);
+  assert.equal((await (await request('/api/owner/orders')).json()).orders[0].status, 'Completed');
   assert.equal((await env.ORDERS_DB.prepare('SELECT COUNT(*) AS n FROM order_photos').first()).n, 1);
 });
 
@@ -159,6 +208,20 @@ test('failed notification stays queued and retries without duplicating a success
   assert.equal(after.find(item => item.kind === 'owner').attempt, 2);
 });
 
+test('existing ready orders keep their quote and do not acquire shipping clearance', async t => {
+  const { request, env, jobs } = await harness(t);
+  const response = await request(path, { method: 'POST', body: publicForm(crypto.randomUUID()) });
+  const { requestNumber } = await response.json();
+  await Promise.all(jobs);
+  await env.ORDERS_DB.prepare('UPDATE orders SET status = ?, management = ? WHERE id = ?')
+    .bind('Ready', JSON.stringify({ artwork: 8000, tax: 500, shipping: 1000, notes: 'Prior order note.' }), requestNumber).run();
+  const { order } = await (await request('/api/owner/orders/' + requestNumber)).json();
+  assert.equal(order.management.productionStatus, 'Artwork Finished');
+  assert.equal(order.management.shippingStatus, 'Not Ready to Ship');
+  assert.equal(order.balance.total, 9500);
+  assert.equal(order.management.notes, 'Prior order note.');
+});
+
 test('supports only standard bedding sizes and carries collection, design and measurements into the owner email', async t => {
   const { request, env, directory, jobs } = await harness(t);
   const query = (edits, key = crypto.randomUUID()) => request(path, { method: 'POST', body: publicForm(key, edits) });
@@ -177,14 +240,20 @@ test('supports only standard bedding sizes and carries collection, design and me
   assert.deepEqual(bed.photo, inspiration);
   assert.equal(bed.waist, null);
 
-  assert.equal((await query({ product: 'overalls', collection: 'family', waist: '40.1' })).status, 400);
+  assert.deepEqual(overallsSizes.at(-1), { name: '4XL', limited: true });
+  assert.equal((await query({ product: 'overalls', collection: 'family', overallsSize: 'M', waist: '40.1' })).status, 400);
+  assert.equal((await query({ product: 'overalls', collection: 'family', overallsSize: '5XL' })).status, 400);
+  assert.equal((await query({ product: 'overalls', collection: 'family', overallsSize: 'M', additionalOverallSizes: ['5XL'] })).status, 400);
+  assert.equal((await query({ product: 'overalls', collection: 'individual', overallsSize: 'M', additionalOverallSizes: ['L'] })).status, 400);
   env.EMAIL_CUSTOMER_CONFIRMATION = 'false';
-  const overalls = await query({ product: 'overalls', collection: 'family', size: 'M / L', waist: '38.5', inseam: '31.25' });
+  const overalls = await query({ product: 'overalls', collection: 'family', overallsSize: '4XL', additionalOverallSizes: ['M', 'L'], waist: '38.5', inseam: '31.25' });
   assert.equal(overalls.status, 201);
   const overallId = (await overalls.json()).requestNumber;
   await Promise.all(jobs);
   const over = (await (await request('/api/owner/orders/' + overallId)).json()).order;
   assert.equal(over.details.collectionName, 'Matching family overalls');
+  assert.equal(over.details.size, '4XL');
+  assert.deepEqual(over.details.additionalSizes, ['M', 'L']);
   assert.equal(over.details.waist, 38.5);
   assert.equal(over.details.inseam, 31.25);
   assert.deepEqual(over.emails.map(email => email.kind), ['owner']);
@@ -192,7 +261,7 @@ test('supports only standard bedding sizes and carries collection, design and me
   t.after(() => mail.close());
   const original = JSON.parse(mail.prepare('SELECT details FROM preview_mail WHERE message_id = ?')
     .get(`custom-request/${overallId}/owner`).details);
-  assert.match(original.text, /Collection: Matching family overalls\nSize: M \/ L\nWaist: 38.5 in\nInseam: 31.25 in/);
+  assert.match(original.text, /Collection: Matching family overalls\nSize: 4XL\nAdditional requested sizes: M, L\nWaist: 38.5 in\nInseam: 31.25 in/);
   assert.equal(original.reply_to, 'customer@example.test');
 });
 

@@ -1,7 +1,8 @@
 import { checkOwner, checkTurnstile } from './access.js';
 import { deliverDue, maxAttempts } from './notifications.js';
+import { approvalStages, customerApproved, outcomes, parseManagement, paymentBalance, productionStages, quoteTotal, shippingStages, workflowStatus } from './workflow.js';
 
-export const statuses = ['New Request', 'Contacted', 'Quote Provided', 'Order Confirmed', 'In Production', 'Ready', 'Shipped', 'Completed', 'Cancelled'];
+export { statuses } from './workflow.js';
 const methods = ['Zelle', 'Venmo', 'Cash App'];
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/;
 const maxBody = 4_800_000;
@@ -81,15 +82,26 @@ function productInput(form, products) {
   const collection = value(form, 'collection', 'product combination', 64, Boolean(product.variants));
   const choice = product.variants?.find(([id]) => id === collection);
   requireInput(!collection || choice, 'Choose a combination for the selected product.');
-  const size = product.sizes
-    ? choose(form, 'beddingSize', 'bedding size', product.sizes)
-    : value(form, 'size', 'preferred size', 90);
+  const overalls = product.overallsSizes?.map(entry => entry.name);
+  let size;
+  let additionalSizes = [];
+  if (overalls) {
+    size = choose(form, 'overallsSize', 'overalls size', overalls);
+    additionalSizes = [...new Set(form.getAll('additionalOverallSizes'))];
+    requireInput(additionalSizes.every(entry => overalls.includes(entry)), 'Choose a listed option for each overalls size.');
+    requireInput(collection !== 'individual' || !additionalSizes.length, 'Additional sizes apply to matching or group overalls.');
+  } else if (product.sizes) {
+    size = choose(form, 'beddingSize', 'bedding size', product.sizes);
+  } else {
+    size = value(form, 'size', 'preferred size', 90);
+  }
   return {
     productId,
     product: productId === 'other' ? value(form, 'otherProduct', 'garment or product type', 120) : product.name,
     collection: choice?.[0] || null,
     collectionName: choice?.[1] || null,
     size,
+    ...(additionalSizes.length ? { additionalSizes } : {}),
     waist: productId === 'overalls' ? measurement(form, 'waist') : null,
     inseam: productId === 'overalls' ? measurement(form, 'inseam') : null,
   };
@@ -126,14 +138,14 @@ function orderInput(form, catalog) {
   };
 }
 
-async function referencePhotos(form) {
-  const files = form.getAll('references').filter(file => typeof file !== 'string' && file.size);
-  requireInput(files.length <= 3, 'Upload up to three reference photos.');
+async function orderPhotos(form, key) {
+  const files = form.getAll(key).filter(file => typeof file !== 'string' && file.size);
+  requireInput(files.length <= 3, 'Upload up to three photos at a time.');
   return Promise.all(files.map(async file => {
-    requireInput(file.size <= photoLimit, 'Each reference photo must be 1.5 MB or smaller.', 413);
+    requireInput(file.size <= photoLimit, 'Each photo must be 1.5 MB or smaller.', 413);
     const data = await file.arrayBuffer();
     const mime = imageType(new Uint8Array(data));
-    requireInput(mime, 'Reference photos must be JPEG, PNG, or WebP.');
+    requireInput(mime, 'Photos must be JPEG, PNG, or WebP.');
     return { id: crypto.randomUUID(), mime, data, size: file.size };
   }));
 }
@@ -151,16 +163,19 @@ function isEnabled(env) {
     env.ACCESS_ISSUER && env.ACCESS_AUDIENCE && env.ACCESS_OWNER_EMAIL && emailPattern.test(env.ACCESS_OWNER_EMAIL));
 }
 
-async function orderRoute(request, env, services) {
-  requireInput(services.demo || isEnabled(env), 'Custom requests aren’t open yet.', 503);
+async function readForm(request) {
   requireInput(request.headers.get('Content-Type')?.startsWith('multipart/form-data;'), 'Submit the custom request form.');
-  let form;
   try {
-    form = await (await limitedRequest(request)).formData();
+    return await (await limitedRequest(request)).formData();
   } catch (error) {
     if (error instanceof RequestError) throw error;
     throw new RequestError('The form could not be read.');
   }
+}
+
+async function orderRoute(request, env, services) {
+  requireInput(services.demo || isEnabled(env), 'Custom requests aren’t open yet.', 503);
+  const form = await readForm(request);
   requireInput(!form.get('companyWebsite'), 'The request could not be accepted.');
   const key = value(form, 'requestKey', 'request key', 36);
   requireInput(uuid.test(key), 'Refresh the form and try again.');
@@ -172,7 +187,7 @@ async function orderRoute(request, env, services) {
   requireInput(services.demo || (typeof token === 'string' && await checkTurnstile(token, env, env.SITE_ORIGIN)),
     'Please complete the spam check and try again.');
   const { customer, details } = orderInput(form, env.ORDER_CATALOG);
-  const files = await referencePhotos(form);
+  const files = await orderPhotos(form, 'references');
   const id = 'TDH-' + crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();
   const now = Date.now();
   try {
@@ -192,21 +207,6 @@ async function orderRoute(request, env, services) {
   return { requestNumber: id, created: true };
 }
 
-function parseManagement(order) {
-  return { ...JSON.parse(order.management), status: order.status };
-}
-
-function balances(management, payments) {
-  const total = management.artwork == null ? null : management.artwork + management.tax + management.shipping;
-  const paid = payments.reduce((sum, payment) => sum + (payment.confirmed_at ? payment.amount : 0), 0);
-  const pending = payments.some(payment => !payment.confirmed_at);
-  let state = 'Unpaid';
-  if (paid) {
-    state = total == null ? 'Payment received · quote pending' : paid < total ? 'Partially paid' : paid === total ? 'Paid' : 'Overpaid';
-  } else if (pending) state = 'Awaiting confirmation';
-  return { total, paid, pending, state };
-}
-
 function verifiedDetails(env) {
   try {
     const supplied = JSON.parse(env.VERIFIED_PAYMENT_DETAILS || '{}');
@@ -222,15 +222,18 @@ function verifiedDetails(env) {
 
 async function orderDetails(db, order) {
   const id = order.id;
-  const [attachments, payments, emails] = await Promise.all([
+  const [attachments, artwork, payments, emails] = await Promise.all([
     db.prepare('SELECT id, mime, size FROM order_photos WHERE order_id = ?').bind(id).all(),
+    db.prepare('SELECT id, mime, size FROM completed_order_photos WHERE order_id = ? ORDER BY uploaded_at, sequence, id').bind(id).all(),
     db.prepare('SELECT * FROM payments WHERE order_id = ? ORDER BY recorded_at, id').bind(id).all(),
     db.prepare('SELECT kind, attempt, sent_at, due_at FROM order_email WHERE order_id = ? ORDER BY kind').bind(id).all(),
   ]);
   const management = parseManagement(order);
+  const paid = payments.results.reduce((sum, payment) => sum + (payment.confirmed_at ? payment.amount : 0), 0);
+  const balance = paymentBalance(management, paid, payments.results.some(payment => !payment.confirmed_at));
   return { id, createdAt: order.created_at, version: order.version, customer: JSON.parse(order.customer),
-    details: JSON.parse(order.details), management, attachments: attachments.results,
-    payments: payments.results, emails: emails.results, balance: balances(management, payments.results) };
+    details: JSON.parse(order.details), status: workflowStatus(management, balance), management, attachments: attachments.results,
+    artwork: artwork.results, payments: payments.results, emails: emails.results, balance };
 }
 
 async function readJson(request) {
@@ -256,17 +259,75 @@ async function updateOrder(db, order, request) {
   const data = await readJson(request);
   requireInput(Number.isInteger(data.version) && data.version === order.version,
     'This order changed. Reload it before saving updates.', 409);
-  const status = choose(data, 'status', 'order status', statuses);
-  const agreedPayment = value(data, 'agreedPayment', 'agreed payment method', 40, false);
-  requireInput(!agreedPayment || methods.includes(agreedPayment), 'Select a valid payment method.');
-  const management = {
-    artwork: cents(data, 'artwork', true), tax: cents(data, 'tax'), shipping: cents(data, 'shipping'),
-    agreedPayment, notes: value(data, 'notes', 'production notes', 4000, false),
-    carrier: value(data, 'carrier', 'carrier', 100, false), tracking: value(data, 'tracking', 'tracking number', 120, false),
-  };
-  const updated = await db.prepare('UPDATE orders SET status = ?, management = ?, version = version + 1 WHERE id = ? AND version = ?')
-    .bind(status, JSON.stringify(management), order.id, order.version).run();
+  requireInput(!Object.hasOwn(data, 'status'), 'Update production, approval, or shipping separately.');
+  const previous = parseManagement(order);
+  const management = { ...previous };
+  for (const key of ['artwork', 'tax', 'shipping']) {
+    if (Object.hasOwn(data, key)) management[key] = cents(data, key, key === 'artwork');
+  }
+  for (const [key, label, limit] of [
+    ['agreedPayment', 'agreed payment method', 40], ['notes', 'production notes', 4000],
+    ['carrier', 'carrier', 100], ['tracking', 'tracking number', 120],
+  ]) {
+    if (Object.hasOwn(data, key)) management[key] = value(data, key, label, limit, false);
+  }
+  requireInput(!management.agreedPayment || methods.includes(management.agreedPayment), 'Select a valid payment method.');
+  for (const [key, label, choices] of [
+    ['productionStatus', 'production stage', productionStages], ['approvalStatus', 'photo approval stage', approvalStages],
+    ['shippingStatus', 'shipping stage', shippingStages], ['outcome', 'order outcome', outcomes],
+  ]) {
+    if (Object.hasOwn(data, key)) management[key] = choose(data, key, label, choices);
+  }
+  if (management.approvalStatus !== approvalStages[0]) {
+    requireInput(management.productionStatus === 'Artwork Finished',
+      'Mark the artwork finished before updating photo approval.', 409);
+    if (management.approvalStatus !== previous.approvalStatus) {
+      const photo = await db.prepare('SELECT id FROM completed_order_photos WHERE order_id = ? LIMIT 1').bind(order.id).first();
+      requireInput(photo, 'Upload a completed artwork photograph before recording photo approval.', 409);
+    }
+  }
+
+  const approved = management.approvalStatus === customerApproved;
+  if (Object.hasOwn(data, 'paymentRequested')) {
+    requireInput(typeof data.paymentRequested === 'boolean', 'Select a valid payment request status.');
+    requireInput(!data.paymentRequested || approved, 'Record customer approval of the finished photographs before requesting payment.', 409);
+    management.paymentRequested = data.paymentRequested;
+  }
+  if (!approved) management.paymentRequested = false;
+  management.approvedAt = approved ? previous.approvedAt || Date.now() : null;
+
+  const total = quoteTotal(management);
+  const shippingChanged = management.shippingStatus !== previous.shippingStatus;
+  const requiresPayment = management.shippingStatus !== shippingStages[0] &&
+    (shippingChanged || total !== quoteTotal(previous) || approved !== (previous.approvalStatus === customerApproved));
+  if (requiresPayment) {
+    requireInput(approved, 'Record customer approval of the finished photographs before shipping.', 409);
+    requireInput(total > 0, 'Enter the agreed price and confirm full payment before shipping.', 409);
+  }
+  // Check the confirmed ledger in the same statement that changes the shipping stage.
+  const paymentGuard = requiresPayment
+    ? ' AND (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = orders.id AND confirmed_at IS NOT NULL) >= ?'
+    : '';
+  const updated = await db.prepare(`UPDATE orders SET management = ?, version = version + 1 WHERE id = ? AND version = ?${paymentGuard}`)
+    .bind(JSON.stringify(management), order.id, order.version, ...(requiresPayment ? [total] : [])).run();
+  if (requiresPayment && updated.meta.changes !== 1) {
+    const latest = await db.prepare('SELECT version FROM orders WHERE id = ?').bind(order.id).first();
+    if (latest?.version === order.version) throw new RequestError('Confirm full payment before setting Ready to Ship or Shipped.', 409);
+  }
   requireInput(updated.meta.changes === 1, 'This order changed. Reload it before saving updates.', 409);
+}
+
+async function uploadArtwork(db, orderId, request) {
+  const form = await readForm(request);
+  const key = value(form, 'uploadKey', 'upload key', 36);
+  requireInput(uuid.test(key), 'Reload the order before uploading photographs.');
+  const files = await orderPhotos(form, 'artwork');
+  requireInput(files.length, 'Choose completed artwork photographs to upload.');
+  const now = Date.now();
+  await db.batch(files.map((photo, index) => db.prepare(`INSERT INTO completed_order_photos
+    (id, order_id, mime, size, data, uploaded_at, upload_key, sequence) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (order_id, upload_key, sequence) DO NOTHING`)
+    .bind(photo.id, orderId, photo.mime, photo.size, photo.data, now, key, index)));
 }
 
 async function ownerApi(request, env, pathname, ctx, services) {
@@ -275,29 +336,38 @@ async function ownerApi(request, env, pathname, ctx, services) {
   if (pathname === '/api/owner/orders' && request.method === 'GET') {
     const offset = new URL(request.url).searchParams.get('offset') || '0';
     requireInput(/^\d{1,6}$/.test(offset), 'Invalid page.');
-    const { results } = await db.prepare('SELECT id, created_at, customer, details, status FROM orders ORDER BY created_at DESC, id DESC LIMIT 26 OFFSET ?').bind(Number(offset)).all();
-    return json({ orders: results.slice(0, 25).map(order => ({ id: order.id, createdAt: order.created_at,
-      name: JSON.parse(order.customer).name, design: JSON.parse(order.details).designName, status: order.status })),
+    const { results } = await db.prepare(`SELECT id, created_at, customer, details, status, management,
+      (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = orders.id AND confirmed_at IS NOT NULL) AS paid
+      FROM orders ORDER BY created_at DESC, id DESC LIMIT 26 OFFSET ?`).bind(Number(offset)).all();
+    return json({ orders: results.slice(0, 25).map(order => {
+      const management = parseManagement(order);
+      return { id: order.id, createdAt: order.created_at, name: JSON.parse(order.customer).name,
+        design: JSON.parse(order.details).designName, status: workflowStatus(management, paymentBalance(management, order.paid, false)) };
+    }),
       next: results.length > 25 ? Number(offset) + 25 : null, demo: Boolean(env.DEMO_MARKER) });
   }
 
-  const path = pathname.match(/^\/api\/owner\/orders\/(TDH-[A-F\d]{16})(?:\/(payments|photos|retry-email)(?:\/([a-f\d-]{36})(\/confirm)?)?)?$/);
+  const path = pathname.match(/^\/api\/owner\/orders\/(TDH-[A-F\d]{16})(?:\/(payments|photos|artwork-photos|retry-email)(?:\/([a-f\d-]{36})(\/confirm)?)?)?$/);
   requireInput(path, 'Order page not found.', 404);
   const [, id, action, item, confirm] = path;
   const order = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
   requireInput(order, 'Order not found.', 404);
-  if (action === 'photos' && item && !confirm && request.method === 'GET') {
-    const photo = await db.prepare('SELECT mime, data FROM order_photos WHERE order_id = ? AND id = ?').bind(id, item).first();
+  if ((action === 'photos' || action === 'artwork-photos') && item && !confirm && request.method === 'GET') {
+    const table = action === 'photos' ? 'order_photos' : 'completed_order_photos';
+    const photo = await db.prepare(`SELECT mime, data FROM ${table} WHERE order_id = ? AND id = ?`).bind(id, item).first();
     requireInput(photo, 'Photo not found.', 404);
     return new Response(new Uint8Array(photo.data), { headers: { ...privateHeaders, 'Content-Type': photo.mime,
       'Content-Disposition': 'inline', 'Content-Security-Policy': "default-src 'none'; sandbox" } });
   }
   if (!action && request.method === 'GET') {
-    return json({ order: await orderDetails(db, order), paymentDetails: verifiedDetails(env), statuses, methods,
+    const detail = await orderDetails(db, order);
+    const paymentDetails = detail.management.approvalStatus === customerApproved ? verifiedDetails(env) : {};
+    return json({ order: detail, paymentDetails, productionStages, approvalStages, shippingStages, outcomes, methods,
       demo: Boolean(services.demo) });
   }
   requireInput(request.method === 'POST', 'Method not allowed.', 405);
   if (!action) await updateOrder(db, order, request);
+  else if (action === 'artwork-photos' && !item) await uploadArtwork(db, id, request);
   else if (action === 'retry-email' && !item) {
     requireInput(services.demo || isEnabled(env), 'Email delivery hasn’t been configured.', 503);
     const now = Date.now();
@@ -310,12 +380,20 @@ async function ownerApi(request, env, pathname, ctx, services) {
     const amount = cents(data, 'amount');
     const method = choose(data, 'method', 'payment method', methods);
     requireInput(amount > 0 && typeof data.paymentKey === 'string' && uuid.test(data.paymentKey), 'Enter a payment amount greater than zero.');
-    await db.prepare('INSERT INTO payments (id, order_id, method, amount, recorded_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING')
-      .bind(data.paymentKey, id, method, amount, Date.now()).run();
+    const recorded = await db.prepare(`INSERT INTO payments (id, order_id, method, amount, recorded_at)
+      SELECT ?, id, ?, ?, ? FROM orders WHERE id = ? AND json_extract(management, '$.approvalStatus') = ?
+      ON CONFLICT(id) DO NOTHING`).bind(data.paymentKey, method, amount, Date.now(), id, customerApproved).run();
+    if (!recorded.meta.changes) {
+      const previous = await db.prepare('SELECT amount, method FROM payments WHERE id = ? AND order_id = ?')
+        .bind(data.paymentKey, id).first();
+      requireInput(previous?.amount === amount && previous.method === method,
+        'Record customer approval of the finished photographs before recording payment.', 409);
+    }
   } else if (action === 'payments' && confirm) {
-    const updated = await db.prepare('UPDATE payments SET confirmed_at = COALESCE(confirmed_at, ?) WHERE id = ? AND order_id = ?')
-      .bind(Date.now(), item, id).run();
-    requireInput(updated.meta.changes === 1, 'Payment not found.', 404);
+    const updated = await db.prepare(`UPDATE payments SET confirmed_at = COALESCE(confirmed_at, ?) WHERE id = ? AND order_id = ?
+      AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND json_extract(management, '$.approvalStatus') = ?)`)
+      .bind(Date.now(), item, id, id, customerApproved).run();
+    requireInput(updated.meta.changes === 1, 'Confirm an existing payment after recording the customer’s photo approval.', 409);
   } else throw new RequestError('Order page not found.', 404);
   return json({ ok: true });
 }

@@ -10,7 +10,7 @@ The regular build excludes the supplied private gallery assets. For each design,
 
 ## Set up request storage and spam protection
 
-1. In the existing Cloudflare account, create a D1 database for the shop and apply [schema.sql](./schema.sql). Bind it as `ORDERS_DB` to the existing Pages project. Use separate databases and provider settings for staging and production.
+1. In the existing Cloudflare account, create a D1 database for the shop and apply [schema.sql](./schema.sql). Reapply the schema when upgrading an existing database to add the completed artwork photo table. Bind it as `ORDERS_DB` to the existing Pages project. Use separate databases and provider settings for staging and production.
 2. Create a Turnstile widget for the canonical storefront hostname. Set `TURNSTILE_SITE_KEY` as a Pages variable and `TURNSTILE_SECRET_KEY` as a secret. The server requires the `custom_order` action and the canonical hostname.
 3. In Pages, set `SITE_ORIGIN=https://shop.tyedyedhippie.com` without a trailing slash. Keep the current production branch and Coming Soon deployment until Andrew approves the change. At launch the static build command remains `node studio/build.mjs` with output directory `studio/dist`. The generated `_worker.js` directory supplies the Pages Functions in Advanced mode.
 4. Review the contact-data privacy notice, storage retention, access and deletion process before accepting real requests. Uploads accept up to three JPEG, PNG or WebP files at up to 1.5 MB each. Images are stored with the request in D1 and served only through the owner API. Do not upload a copy of D1 exports to the website.
@@ -40,7 +40,11 @@ Resend’s free transactional tier allows 100 messages per day and 3,000 per mon
 
 ## Configure payment instructions
 
-Supply verified Zelle, Venmo and Cash App business details before sharing any instructions. The optional `VERIFIED_PAYMENT_DETAILS` Pages secret is a JSON object keyed by the payment methods. Each record includes `verified: true` and an `instructions` string containing the approved information. The authenticated dashboard displays only verified records. Andrew can share the applicable details after agreement, enter the agreed quote, and confirm receipt of each payment in the dashboard. The custom request does not collect a payment.
+Supply verified Zelle, Venmo and Cash App business details before sharing any instructions. The optional `VERIFIED_PAYMENT_DETAILS` Pages secret is a JSON object keyed by the payment methods. Each record includes `verified: true` and an `instructions` string containing the approved information. The authenticated dashboard displays them after customer photo approval has been recorded.
+
+No upfront payments or deposits are accepted. Andrew marks the artwork finished, uploads completed artwork photos, and shares the photos with the customer by email or text. Use the dashboard to record that the photos were sent, track approval, and record the customer’s approval. That unlocks payment recording and confirmation. The agreed product price, tax, and shipping form the quote total. The server permits Ready to Ship or Shipped only after customer approval and confirmed receipts covering the agreed total. Production, photo approval, payments, and shipping are recorded separately.
+
+Completed artwork uploads are private. The owner dashboard accepts up to three photos per upload and prepares compatible larger files for the storage limit. If the device cannot open a format, save the photograph as a JPEG before uploading.
 
 ## Run the test workflow locally
 

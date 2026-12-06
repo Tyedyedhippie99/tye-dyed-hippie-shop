@@ -1,6 +1,6 @@
 import { studio, categories, products, gallery } from './content/store.mjs';
 import { designsWithPhotos, paymentMessage, storefrontPhotos } from './content/designs.mjs';
-import { artistChoice, beddingSizes, customProducts, flagships, handcrafted, orderLink, photoSelection, salesMessage, storefrontOffers } from './content/storefront.mjs';
+import { artistChoice, beddingSizes, customProducts, flagships, handcrafted, orderLink, overallsSizes, paymentPolicy, paymentTiming, photoSelection, salesMessage, sizingConfirmation, storefrontOffers } from './content/storefront.mjs';
 import { groupPhotos, portfolioCategories } from './portfolio.mjs';
 
 const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({
@@ -232,6 +232,8 @@ function flagshipPage(collection, photos) {
         <div class="prose"><h2 id="collection-order">${collection.id === 'bedding' ? 'Build Your Bedding Set' : 'Make Your Overalls Your Own'}</h2>
           <p>${escape(collection.description)}</p><p>${escape(collection.details)}</p>
           <p>${handcrafted}</p>
+          ${collection.id === 'overalls' ? overallsSizing('overalls-page-sizing') : ''}
+          ${paymentGuidance()}
           <div class="storefront-actions">${button(collection.button, orderLink(flagshipSelection(collection, first)))}</div>
         </div>
         ${first ? `<figure class="collection-photo">${mediaAsset(first, { eager: true, sizes: portraitSizes })}
@@ -243,6 +245,22 @@ function flagshipPage(collection, photos) {
           <figcaption>${textLink('Order using this photo', orderLink(flagshipSelection(collection, photo)), `Order using this photo — ${photo.alt}`)}</figcaption></figure>`).join('')}</div>
       </section>` : ''}
     </section>`;
+}
+
+function overallsSizing(id, hidden = false) {
+  const standard = overallsSizes.filter(size => !size.limited).map(size => size.name).join(', ');
+  const limited = overallsSizes.filter(size => size.limited).map(size => size.name).join(', ');
+  return `<section class="sizing-chart" id="${id}" aria-label="Overalls sizing"${hidden ? ' hidden' : ''}>
+    <table><caption>Overalls Sizing Chart</caption>
+      <thead><tr><th scope="col">Requested size</th><th scope="col">Availability</th></tr></thead>
+      <tbody><tr><th scope="row">${standard}</th><td>Subject to confirmation</td></tr>
+        <tr><th scope="row">${limited}</th><td><strong>Limited availability</strong><br>Subject to personal confirmation</td></tr></tbody>
+    </table><p>${sizingConfirmation}</p>
+  </section>`;
+}
+
+function paymentGuidance() {
+  return `<div class="order-guidance"><p><strong>${paymentPolicy}</strong></p><p>${paymentTiming}</p></div>`;
 }
 
 function home(photos) {
@@ -268,6 +286,7 @@ function home(photos) {
     <div class="section-heading">
       <div><h2 id="order-title">Order Your Custom Creation</h2><p>Choose a piece, bring your colors, and let Andrew make it for you.</p></div>
     </div>
+    ${paymentGuidance()}
     <div class="flagship-grid">${flagships.map(collection => flagshipCard(collection, photos.get(collection.photoIds[0]))).join('')}</div>
     <div class="order-grid" aria-label="More made-to-order creations">${storefrontOffers.map(offer => offerCard(offer, photos.get(offer.photo))).join('')}</div>
   </section>
@@ -473,6 +492,7 @@ function custom(inspiration, designs, photos) {
     <section class="shell inner-section writing-grid order-layout">
       <div class="prose"><h2>Request a Custom Creation</h2><p>${handcrafted}</p>
         <p>Andrew prices each request individually based on the artwork, garment, size and quantity.</p>
+        ${paymentGuidance()}
         <p>${paymentMessage}</p>
         <p id="custom-availability" role="status">Checking request availability…</p>
         <form class="custom-form" id="custom-order" method="post" enctype="multipart/form-data" hidden>
@@ -486,7 +506,12 @@ function custom(inspiration, designs, photos) {
               ${designs.map(design => `<option value="${design.id}">${escape(design.name)}</option>`).join('')}</select></label>
             <label>Inspiration photograph <select name="inspiration"><option value="">No photo selected</option></select></label>
             <label>Preferred colors <input name="colors" maxlength="240" placeholder="Leave blank for Andrew to choose"></label>
+          </div>
+          ${overallsSizing('custom-overalls-sizing', true)}
+          <div class="form-row">
             <label id="regular-size-field">Preferred size <input name="size" required maxlength="90" placeholder="Include sizes for matching pieces"></label>
+            <label id="overalls-size-field" hidden>Preferred overalls size <select name="overallsSize" disabled>
+              <option value="">Choose a size</option>${overallsSizes.map(size => `<option value="${size.name}">${size.name}${size.limited ? ' · limited availability' : ''}</option>`).join('')}</select></label>
             <label id="bedding-size-field" hidden>Bedding size <select name="beddingSize" disabled>
               <option value="">Choose a standard size</option>${beddingSizes.map(size => `<option>${size}</option>`).join('')}</select></label>
             <label class="overall-measure" hidden>Waist in inches (optional) <input name="waist" type="number" min="1" max="120" step="0.25" inputmode="decimal" disabled></label>
@@ -494,7 +519,10 @@ function custom(inspiration, designs, photos) {
             <label>Quantity <input name="quantity" type="number" min="1" max="999" value="1" required></label>
           </div>
           <figure class="selected-inspiration" id="selected-inspiration" hidden><img alt="" width="360" height="270"><figcaption></figcaption></figure>
-          <p class="form-help" id="overall-sizing-note" hidden>Andrew will confirm sizing and garment availability. For matching pairs or groups, include any additional sizes or measurements in special requests.</p>
+          <details class="additional-sizes" id="overall-matching-sizes" hidden><summary>Add sizes for matching overalls</summary>
+            <p class="form-help">Select any additional sizes. Use special requests to tell Andrew how many of each size you need.</p>
+            <div class="size-options">${overallsSizes.map(size => `<label><input type="checkbox" name="additionalOverallSizes" value="${size.name}" disabled> ${size.name}${size.limited ? ' · limited' : ''}</label>`).join('')}</div>
+          </details>
           <div class="form-row">
             <label>Customer name <input name="name" required maxlength="100" autocomplete="name"></label>
             <label>Email address <input name="email" type="email" required maxlength="254" autocomplete="email"></label>

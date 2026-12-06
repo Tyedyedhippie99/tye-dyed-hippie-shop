@@ -174,7 +174,7 @@ for (const page of documents) {
 for (const [name, contents] of Object.entries(controlFiles)) await writeFile(join(output, name), contents);
 const worker = join(output, '_worker.js');
 await mkdir(worker);
-for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js']) {
+for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js']) {
   await cp(join(root, 'orders', name), join(worker, name));
 }
 const portfolio = storefrontPhotos(archive);

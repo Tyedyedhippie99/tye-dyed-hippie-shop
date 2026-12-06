@@ -46,6 +46,13 @@ function field(selector, enabled, required = false) {
   input.required = enabled && required;
 }
 
+function matchingSizes() {
+  const visible = product.value === 'overalls' && collection.value !== 'individual';
+  const sizes = document.querySelector('#overall-matching-sizes');
+  sizes.hidden = !visible;
+  for (const option of sizes.querySelectorAll('input')) option.disabled = !visible;
+}
+
 function selectProduct(collectionId = '') {
   const item = catalog.products.find(entry => entry.id === product.value);
   const bedding = item?.id === 'bedding';
@@ -55,14 +62,16 @@ function selectProduct(collectionId = '') {
   collection.replaceChildren(...variants.map(([id, name]) => new Option(name, id)));
   if (variants.some(([id]) => id === collectionId)) collection.value = collectionId;
   field('#collection-field', Boolean(variants.length), true);
-  field('#regular-size-field', !bedding, true);
+  field('#regular-size-field', !bedding && !overalls, true);
+  field('#overalls-size-field', overalls, true);
   field('#bedding-size-field', bedding, true);
   field('#other-product-field', item?.id === 'other', true);
   for (const label of form.querySelectorAll('.overall-measure')) {
     label.hidden = !overalls;
     label.querySelector('input').disabled = !overalls;
   }
-  document.querySelector('#overall-sizing-note').hidden = !overalls;
+  document.querySelector('#custom-overalls-sizing').hidden = !overalls;
+  matchingSizes();
 }
 
 function loadChallenge(sitekey) {
@@ -107,6 +116,7 @@ product.addEventListener('change', () => {
   orderPhotos();
 });
 inspiration.addEventListener('change', selectPhoto);
+collection.addEventListener('change', matchingSizes);
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -126,7 +136,7 @@ form.addEventListener('submit', async event => {
     if (!result.requestNumber) throw new Error('The request could not be confirmed. Try again.');
     confirmation.textContent = demo
       ? `Test request saved. Your request number is ${result.requestNumber}. Notification emails are captured in this preview.`
-      : `Andrew received your request. Your request number is ${result.requestNumber}. Andrew will contact you about your design and pricing.`;
+      : `Andrew received your request. Your request number is ${result.requestNumber}. No payment or deposit is due. Andrew will contact you about your design and pricing.`;
     confirmation.hidden = false;
     form.reset();
     form.hidden = true;

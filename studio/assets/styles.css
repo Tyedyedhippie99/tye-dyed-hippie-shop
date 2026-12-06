@@ -360,3 +360,19 @@ figcaption, .product-card-copy { padding: .9rem 1rem; color: var(--quiet); }
 @media (max-width: 360px) {
   .order-grid { grid-template-columns: 1fr; }
 }
+
+.sizing-chart, .order-guidance { padding: clamp(.85rem, 2vw, 1.2rem); border: 1px solid #704984; border-radius: 7px; background: var(--panel); }
+.sizing-chart { margin-block: 1.1rem; }
+.sizing-chart table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+.sizing-chart caption { text-align: left; color: var(--white); font: 900 1.7rem/1 var(--display); margin-bottom: .65rem; }
+.sizing-chart th, .sizing-chart td { padding: .6rem .35rem; border-bottom: 1px solid var(--line); color: var(--quiet); }
+.sizing-chart th { color: var(--white); }
+.sizing-chart strong, .order-guidance strong { color: var(--lime); }
+.sizing-chart p, .order-guidance p { margin: .45rem 0 0; color: var(--quiet); }
+.order-guidance { margin-block: 1rem 1.35rem; }
+.order-guidance p:first-child { margin-top: 0; }
+#order > .order-guidance { margin-top: 0; }
+.additional-sizes summary { cursor: pointer; padding-block: .5rem; }
+.size-options { display: flex; flex-wrap: wrap; gap: .15rem .8rem; }
+.size-options label { display: inline-flex; min-height: 44px; align-items: center; gap: .35rem; }
+.size-options input { width: 1rem; min-height: 1rem; accent-color: var(--lime); }

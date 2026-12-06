@@ -40,3 +40,16 @@ CREATE TABLE IF NOT EXISTS order_email (
   PRIMARY KEY (order_id, kind)
 );
 CREATE INDEX IF NOT EXISTS email_due ON order_email(due_at) WHERE sent_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS completed_order_photos (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  data BLOB NOT NULL,
+  uploaded_at INTEGER NOT NULL,
+  upload_key TEXT NOT NULL,
+  sequence INTEGER NOT NULL,
+  UNIQUE (order_id, upload_key, sequence)
+);
+CREATE INDEX IF NOT EXISTS completed_photo_parent ON completed_order_photos(order_id, uploaded_at);

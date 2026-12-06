@@ -1,18 +1,25 @@
 export const artistChoice = { id: 'artist-choice', name: 'Leave the design to Andrew' };
 export const salesMessage = 'Your Colors. Your Style. Your Original Creation.';
 export const handcrafted = 'Every creation is individually handcrafted. Choose your favorite signature design and colors, but no two creations will ever be exactly alike. That is the beauty of original TYE DYE artwork.';
+export const paymentPolicy = 'No upfront payments or deposits accepted.';
+export const paymentTiming = 'Andrew will send photographs of your finished piece for your approval. Full payment is due after you approve the photos and before your order ships.';
+export const sizingConfirmation = 'Andrew will personally confirm all sizing and garment availability before production.';
 
 // Add only artwork photographs that Andrew has approved for public storefront use.
 export const approvedStorefrontPhotos = [];
 
 export const beddingSizes = ['California King', 'King', 'Queen', 'Full', 'Twin', 'Twin XL'];
+export const overallsSizes = [
+  { name: 'S' }, { name: 'M' }, { name: 'L' }, { name: 'XL' },
+  { name: '2XL' }, { name: '3XL' }, { name: '4XL', limited: true },
+];
 
 export const customProducts = [
   { id: 'bedding', name: 'Custom TYE DYED Bedding', sizes: beddingSizes, variants: [
     ['complete-set', 'Complete bedding set'], ['fitted-sheet', 'Fitted sheet'], ['flat-sheet', 'Flat sheet'],
     ['pillowcases', 'Pillowcases'], ['coordinated', 'Coordinated bedding combination'],
   ] },
-  { id: 'overalls', name: 'Custom TYE DYED Overalls', variants: [
+  { id: 'overalls', name: 'Custom TYE DYED Overalls', overallsSizes, variants: [
     ['individual', 'Individual overalls'], ['couples', 'Matching couples overalls'],
     ['family', 'Matching family overalls'], ['group', 'Group overalls'],
   ] },
@@ -39,7 +46,7 @@ export const flagships = [
   { id: 'overalls', title: 'Custom TYE DYED Overalls', photoIds: ['gallery-024', 'gallery-003', 'gallery-025', 'gallery-009'],
     subtitle: 'Wear Your Personality. Live in Color.',
     description: 'Individually handcrafted overalls featuring your favorite colors and signature designs. Create something uniquely yours or coordinate matching creations for couples and families.',
-    details: 'Request one pair of custom TYE DYED overalls, matching couples overalls, matching family overalls, or a group order. Share preferred sizes and waist or inseam measurements if you know them. Andrew will personally confirm sizing and garment availability with you.',
+    details: 'Request one pair of custom TYE DYED overalls, matching couples overalls, matching family overalls, or a group order. Share preferred sizes and waist or inseam measurements if you know them.',
     seo: 'Request custom TYE DYED overalls in your colors or coordinate matching family, couples, and group overalls with Andrew.',
     button: 'Order Custom Overalls', collection: 'individual' },
 ];
