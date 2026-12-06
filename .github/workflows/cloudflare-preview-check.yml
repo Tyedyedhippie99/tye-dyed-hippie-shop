@@ -1,0 +1,64 @@
+name: Check Cloudflare preview deployment
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Deploy an isolated preview marker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          export CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
+          export CLOUDFLARE_API_TOKEN=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ && -n "$CLOUDFLARE_API_TOKEN" ]]
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          echo "::add-mask::$CLOUDFLARE_API_TOKEN"
+          account="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
+          project="$account/pages/projects/tye-dyed-hippie-shop"
+          authorization="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          branch="launch-check-$GITHUB_RUN_ID"
+          production_branch=$(curl --silent --show-error --fail --max-time 15 --header "$authorization" "$project" | jq -er '.result.production_branch | select(type == "string" and length > 0)')
+          [[ "$branch" != "$production_branch" ]]
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          mkdir marker
+          printf '%s\n' '<!doctype html><html lang="en"><meta name="robots" content="noindex, nofollow"><title>Preview connection check</title><p>Preview connection check.</p></html>' > marker/index.html
+          printf '%s\n' '/*' '  X-Robots-Tag: noindex, nofollow' > marker/_headers
+          if ! npx --yes --package=node@24 --package=wrangler@4.171.0 -- wrangler pages deploy marker --project-name tye-dyed-hippie-shop --branch "$branch" > wrangler.log 2>&1; then
+            echo 'Cloudflare did not accept the preview deployment. Check the available permissions and deployment configuration.' >&2
+            exit 1
+          fi
+          url=$(curl --silent --show-error --fail --max-time 15 --header "$authorization" "$project/deployments?per_page=25" | jq -er --arg branch "$branch" '[.result[] | select(.environment == "preview" and .deployment_trigger.metadata.branch == $branch)][0].url | select(type == "string")')
+          [[ "$url" =~ ^https://[0-9a-z-]+\.tye-dyed-hippie-shop\.pages\.dev$ ]]
+          curl --silent --show-error --fail --max-time 20 "$url/" | grep -Fq 'Preview connection check.'
+          echo 'A separate Cloudflare Pages preview deployed successfully and served its marker.'
+      - name: Check permissions for additional order services
+        if: ${{ always() }}
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFARE_API_TOKEN }}
+        run: |
+          account_id=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')
+          api_token=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')
+          [[ "$account_id" =~ ^[a-fA-F0-9]{32}$ && -n "$api_token" ]]
+          echo "::add-mask::$account_id"
+          echo "::add-mask::$api_token"
+          while IFS='|' read -r label path; do
+            status=$(curl --silent --show-error --max-time 12 --output /dev/null --write-out '%{http_code}' \
+              --header "Authorization: Bearer $api_token" "https://api.cloudflare.com/client/v4/accounts/$account_id/$path")
+            printf '%s permissions check: HTTP %s\n' "$label" "$status"
+          done <<'ENDPOINTS'
+          D1|d1/database
+          Turnstile|challenges/widgets
+          Access|access/apps
+          Worker scripts|workers/scripts
+          ENDPOINTS
