@@ -10,7 +10,8 @@ const issuer = 'https://odd-forest-282c.cloudflareaccess.com';
 const from = 'TYE DYED HIPPIE Shop <orders@notify.tyedyedhippie.com>';
 const email = /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/u;
 function mailbox(secretValue) {
-  const value = secretValue?.replace(/[\u200b\u200e\u200f\ufeff]/g, '').trim() || '';
+  const value = secretValue?.replace(/[\u200b\u200e\u200f\ufeff]/g, '').trim()
+    .replace(/^(?:TDH_ORDER_EMAIL|TDH_OWNER_EMAIL|EMAIL_OWNER_TO|ACCESS_OWNER_EMAIL)\s*=\s*/i, '') || '';
   if (email.test(value) && !/[\"'=:()]/.test(value)) return value;
   const candidates = [...new Set(value.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || [])];
   return candidates.length === 1 && email.test(candidates[0]) ? candidates[0] : null;
@@ -66,17 +67,24 @@ async function verifyEdgeOwner(host, label) {
 }
 
 async function retryWorker(databaseId) {
-  requireValue(resendKey && email.test(inbox || ''), 'RESEND_API_KEY and TDH_ORDER_EMAIL are required for the retry Worker.');
   requireValue(/^[\da-f-]{36}$/i.test(databaseId || ''), 'The verified production D1 binding is required for retries.');
+  const active = Boolean(resendKey && inbox);
+  if (!active) {
+    const existing = await api('/workers/scripts', 'Inspect existing retry Worker');
+    if (existing.some(item => item.id === retryScript)) {
+      console.log('The retry Worker already exists. It was preserved while the owner email is unavailable.');
+      return;
+    }
+  }
   const work = await mkdtemp(join(tmpdir(), 'tye-mail-retry-'));
   try {
     const secretsFile = join(work, 'worker-secrets.json');
     await Promise.all([
       copyFile(join(release, 'orders/retry-worker.js'), join(work, 'retry-worker.js')),
       copyFile(join(release, 'orders/notifications.js'), join(work, 'notifications.js')),
-      writeFile(secretsFile, JSON.stringify({ RESEND_API_KEY: resendKey, EMAIL_OWNER_TO: inbox }), { mode: 0o600 }),
+      writeFile(secretsFile, JSON.stringify({ ...(resendKey ? { RESEND_API_KEY: resendKey } : {}), ...(inbox ? { EMAIL_OWNER_TO: inbox } : {}) }), { mode: 0o600 }),
       writeFile(join(work, 'wrangler.jsonc'), JSON.stringify({ name: retryScript, main: 'retry-worker.js',
-        compatibility_date: '2026-12-06', workers_dev: false, preview_urls: false, triggers: { crons: ['*/5 * * * *'] },
+        compatibility_date: '2026-12-06', workers_dev: false, preview_urls: false, triggers: { crons: active ? ['*/5 * * * *'] : [] },
         vars: { SITE_ORIGIN: `https://${environment.production.host}`, EMAIL_FROM: from },
         d1_databases: [{ binding: 'ORDERS_DB', database_name: environments.production.dbName, database_id: databaseId }] })),
     ]);
@@ -87,8 +95,11 @@ async function retryWorker(databaseId) {
       api(`${workerPath}/schedules`, 'Verify email retry schedule'),
     ]);
     requireValue(addresses.enabled === false && addresses.previews_enabled === false, 'The retry Worker has a public address enabled.');
-    requireValue(triggers?.schedules?.some(entry => entry.cron === '*/5 * * * *'), 'The retry Worker has no five-minute schedule.');
-    console.log('Workers Scripts Edit verified: the private retry Worker deployed with a five-minute schedule.');
+    const schedules = triggers?.schedules || [];
+    requireValue(active ? schedules.some(entry => entry.cron === '*/5 * * * *') : schedules.length === 0,
+      'The private Worker schedule does not match its mail configuration.');
+    console.log(active ? 'Workers Scripts Edit verified: the private retry Worker deployed with a five-minute schedule.'
+      : 'Workers Scripts Edit verified: the private retry Worker deployed with no public address and its schedule paused.');
     return true;
   } finally {
     await rm(work, { recursive: true, force: true });
@@ -203,10 +214,37 @@ async function testOrder(project, gate) {
   for (const status of await Promise.all(messages.map(delivery))) console.log(status);
 }
 
+async function verifyResendSimulator() {
+  requireValue(resendKey, 'RESEND_API_KEY is missing.');
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST', signal: AbortSignal.timeout(15_000), headers: { Authorization: `Bearer ${resendKey}`,
+      'Content-Type': 'application/json', 'Idempotency-Key': `tye-shop-resend-simulator-${process.env.GITHUB_RUN_ID}` },
+    body: JSON.stringify({ from, to: ['delivered@resend.dev'], subject: 'TYE DYED HIPPIE Shop sender check',
+      text: 'This test uses Resend’s simulated recipient to verify the authorized sending domain and key.' }),
+  });
+  const value = await response.json().catch(() => null);
+  const reason = ['validation_error', 'restricted_api_key', 'invalid_api_key', 'missing_api_key', 'rate_limit_exceeded'].includes(value?.name)
+    ? `, ${value.name}` : '';
+  requireValue(response.ok && value?.id, `Resend sender verification failed (HTTP ${response.status}${reason}).`);
+  console.log('Resend accepted a message from the verified shop sender to its built-in simulator. No customer email was sent.');
+}
+
 async function prelaunch() {
   const project = await api(projectPath, 'Read the existing Pages settings');
   requireValue(project?.name === name && project.canonical_deployment?.id, 'The existing production deployment could not be identified.');
   const apps = await attempt(() => api('/access/apps?per_page=100', 'Read the account Access applications'));
+  if (!inbox) {
+    if (apps) console.log('The Cloudflare Access API is available. An exact owner mailbox is still required before adding the allow policy.');
+    await Promise.all([
+      attempt(verifyResendSimulator),
+      attempt(() => retryWorker(project.deployment_configs?.production?.d1_databases?.ORDERS_DB?.id)),
+    ]);
+    const after = await api(projectPath, 'Verify the production deployment was preserved');
+    requireValue(after.canonical_deployment?.id === project.canonical_deployment.id, 'The production deployment changed during this test.');
+    console.log('The original production deployment was preserved.');
+    process.exitCode = 1;
+    return;
+  }
   const gate = randomBytes(32).toString('hex');
   mask(gate);
   const audiences = {};
