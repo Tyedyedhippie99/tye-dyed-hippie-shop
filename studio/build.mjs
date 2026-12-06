@@ -190,7 +190,7 @@ const portfolio = storefrontPhotos(archive);
 const designs = designsWithPhotos(portfolio);
 const references = new Map(portfolio.filter(photo => photo.category !== 'process').map(photo => [photo.id, photo]));
 if (privatePreview) {
-  for (const id of [...storefrontOffers.map(offer => offer.photo), ...flagships.flatMap(collection => collection.photoIds),
+  for (const id of [...storefrontOffers.map(offer => offer.photo).filter(Boolean), ...flagships.flatMap(collection => collection.photoIds),
     ...signatureDesigns.flatMap(design => design.photoIds)]) {
     requireValue(references.has(id), `No authentic photo is configured for ${id}.`);
   }
