@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.replace(/\s/g, '');
 const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
@@ -33,7 +37,10 @@ async function api(path, operation, { method = 'GET', body, missing = false } = 
   if (missing && response.status === 404) return null;
   const result = await response.json().catch(() => null);
   const codes = (result?.errors || []).map(error => error.code).filter(Number.isInteger).join(', ');
-  requireValue(response.ok && result?.success, `${operation} failed (HTTP ${response.status}${codes ? `, Cloudflare ${codes}` : ''}).`);
+  const serverMessages = (result?.errors || []).map(error => error.message).join(' ');
+  const needsEnrollment = /zero trust.+not (?:enabled|configured)|not (?:enabled|configured).+zero trust|team.+not (?:found|configured)|onboarding|(?:no|without) (?:a )?(?:zero trust )?(?:organization|team)/i.test(serverMessages);
+  const hint = needsEnrollment ? ' Cloudflare reported missing Zero Trust enrollment.' : '';
+  requireValue(response.ok && result?.success, `${operation} failed (HTTP ${response.status}${codes ? `, Cloudflare ${codes}` : ''}).${hint}`);
   return result.result;
 }
 
@@ -110,13 +117,30 @@ async function prepareEnvironment(label, config, existing, statements, widgets) 
     requireValue(existing.env_vars.SITE_ORIGIN?.value === `https://${config.host}` && existing.env_vars.ORDERS_ENABLED?.value === 'false',
       `${label} already has origin or order settings that require review.`);
   }
-  if (challenge.status === 'fulfilled') {
+  if (challenge.status === 'fulfilled' && (existing?.env_vars?.TURNSTILE_SITE_KEY?.value !== challenge.value.sitekey ||
+      existing?.env_vars?.TURNSTILE_SECRET_KEY?.type !== 'secret_text')) {
     envVars.TURNSTILE_SITE_KEY = plain(challenge.value.sitekey);
     envVars.TURNSTILE_SECRET_KEY = secret(challenge.value.secret);
   }
   const change = { ...(Object.keys(envVars).length ? { env_vars: envVars } : {}),
-    ...(storage.status === 'fulfilled' ? { d1_databases: { ORDERS_DB: { id: storage.value } } } : {}) };
+    ...(storage.status === 'fulfilled' && existing?.d1_databases?.ORDERS_DB?.id !== storage.value ? { d1_databases: { ORDERS_DB: { id: storage.value } } } : {}) };
   return { change, databaseId: storage.value, complete: storage.status === 'fulfilled' && challenge.status === 'fulfilled' };
+}
+
+async function wrangler(directory, arguments_, label) {
+  const command = spawn('npx', ['--yes', '--package=node@24', '--package=wrangler@4.171.0', '--', 'wrangler', ...arguments_], {
+    cwd: directory, env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: accountId, CLOUDFLARE_API_TOKEN: token, WRANGLER_SEND_METRICS: 'false' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  for (const stream of [command.stdout, command.stderr]) stream.on('data', chunk => { output = (output + chunk).slice(-24_000); });
+  const code = await new Promise((resolve, reject) => {
+    command.on('error', reject);
+    command.on('close', resolve);
+  });
+  const codes = [...new Set([...output.matchAll(/\[code:\s*(\d{3,8})\]/ig)].map(match => match[1]))].join(', ');
+  const denied = /authentication error|unauthori[sz]ed|forbidden|not have permission|HTTP[^\d]*403|denied/i.test(output);
+  requireValue(code === 0, `${label} failed${denied ? ' with a Cloudflare authorization error' : ''}${codes ? ` (Cloudflare ${codes})` : ''}.`);
 }
 
 async function prepareRetry(databaseId) {
@@ -124,19 +148,75 @@ async function prepareRetry(databaseId) {
   const scripts = await api('/workers/scripts', 'Worker scripts access');
   requireValue(Array.isArray(scripts), 'Worker scripts access did not return a script list.');
   if (scripts.some(script => script.id === retryScript)) {
+    const config = await api(`${scriptPath}/subdomain`, 'Verify the retry Worker public addresses');
+    requireValue(!config.enabled && !config.previews_enabled, 'The existing retry Worker has public addresses enabled.');
     console.log('The private retry Worker already exists. Existing script settings were preserved.');
     return;
   }
-  const [worker, notifications] = await Promise.all([source('retry-worker.js'), source('notifications.js')]);
-  const files = new FormData();
-  files.set('metadata', new Blob([JSON.stringify({ main_module: 'retry-worker.js', compatibility_date: '2026-12-06',
-    bindings: [{ name: 'ORDERS_DB', type: 'd1', id: databaseId },
-      { name: 'SITE_ORIGIN', type: 'plain_text', text: `https://${environments.production.host}` }] })], { type: 'application/json' }));
-  files.set('retry-worker.js', new Blob([worker], { type: 'application/javascript+module' }), 'retry-worker.js');
-  files.set('notifications.js', new Blob([notifications], { type: 'application/javascript+module' }), 'notifications.js');
-  await api(scriptPath, 'Workers Edit deployment', { method: 'PUT', body: files });
-  await api(`${scriptPath}/subdomain`, 'Disable public Worker addresses', { method: 'POST', body: { enabled: false, previews_enabled: false } });
-  console.log('Workers Edit verified by deploying the private email retry Worker. Its schedule will be configured after mail credentials are available.');
+  const directory = await mkdtemp(join(tmpdir(), 'tye-worker-'));
+  try {
+    const [worker, notifications] = await Promise.all([source('retry-worker.js'), source('notifications.js')]);
+    await Promise.all([
+      writeFile(join(directory, 'retry-worker.js'), worker),
+      writeFile(join(directory, 'notifications.js'), notifications),
+      writeFile(join(directory, 'wrangler.jsonc'), JSON.stringify({ name: retryScript, main: 'retry-worker.js',
+        compatibility_date: '2026-12-06', workers_dev: false, preview_urls: false,
+        vars: { SITE_ORIGIN: `https://${environments.production.host}` },
+        d1_databases: [{ binding: 'ORDERS_DB', database_name: environments.production.dbName, database_id: databaseId }] })),
+    ]);
+    await wrangler(directory, ['deploy'], 'Workers Edit deployment');
+    const config = await api(`${scriptPath}/subdomain`, 'Verify the retry Worker public addresses');
+    requireValue(!config.enabled && !config.previews_enabled, 'The retry Worker has public addresses enabled.');
+    console.log('Workers Edit verified by deploying the private email retry Worker. Its schedule will be configured after mail credentials are available.');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+async function probeAccess() {
+  const outcome = await Promise.allSettled([
+    api('/access/apps?per_page=20', 'Access application permissions').then(apps => {
+      requireValue(Array.isArray(apps), 'Cloudflare Access did not return a list of applications.');
+      console.log('Cloudflare Access application permissions verified.');
+    }),
+    api('/access/organizations', 'Zero Trust organization lookup', { missing: true }).then(organization => {
+      if (!organization?.auth_domain) {
+        console.log('Cloudflare returned no Zero Trust team domain for this account.');
+        return;
+      }
+      console.log('An existing Zero Trust team domain was found.');
+    }),
+  ]);
+  for (const result of outcome) if (result.status === 'rejected') console.error(result.reason.message);
+  if (outcome[0].status === 'rejected') throw new Error('The secure owner Access application still requires account access.');
+}
+
+async function verifyPreview(productionBranch) {
+  const branch = 'order-launch-check';
+  requireValue(productionBranch && productionBranch !== branch, 'Could not verify that the runtime check uses a preview branch.');
+  const directory = await mkdtemp(join(tmpdir(), 'tye-pages-runtime-'));
+  const output = join(directory, 'preview');
+  try {
+    await mkdir(output);
+    await Promise.all([
+      writeFile(join(output, 'index.html'), '<!doctype html><html lang="en"><meta name="robots" content="noindex, nofollow"><title>Shop setup check</title><p>Shop setup check.</p></html>'),
+      writeFile(join(output, '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n'),
+      writeFile(join(output, '_worker.js'), `export default { async fetch(request, env) {
+        if (request.method !== 'GET' || new URL(request.url).pathname !== '/health') return env.ASSETS.fetch(request);
+        const table = await env.ORDERS_DB.prepare("SELECT 1 AS available FROM sqlite_schema WHERE type = 'table' AND name = 'orders'").first();
+        return Response.json({ database: table?.available === 1, spamProtection: Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY),
+          ordersClosed: env.ORDERS_ENABLED === 'false' }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+      } };`),
+    ]);
+    await wrangler(directory, ['pages', 'deploy', output, '--project-name', name, '--branch', branch], 'Preview Worker deployment');
+    const response = await fetch(`https://${environments.preview.host}/health`, { signal: AbortSignal.timeout(20_000), redirect: 'manual' });
+    const health = await response.json().catch(() => null);
+    requireValue(response.ok && health?.database && health.spamProtection && health.ordersClosed,
+      `The separate preview Worker could not confirm its runtime configuration (HTTP ${response.status}).`);
+    console.log('The separate Pages Worker verified the D1 and Turnstile bindings on its live preview hostname. Orders are closed.');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 
 async function prepare() {
@@ -150,8 +230,9 @@ async function prepare() {
     const settings = project.deployment_configs?.[label];
     return [label, await prepareEnvironment(label, config, settings, statements, widgets)];
   }));
-  const deployment_configs = Object.fromEntries(launch.map(([label, result]) => [label, result.change]));
-  await api(projectPath, 'Update Pages runtime bindings', { method: 'PATCH', body: { deployment_configs } });
+  const deployment_configs = Object.fromEntries(launch.filter(([, result]) => Object.keys(result.change).length)
+    .map(([label, result]) => [label, result.change]));
+  if (Object.keys(deployment_configs).length) await api(projectPath, 'Update Pages runtime bindings', { method: 'PATCH', body: { deployment_configs } });
   const verified = await api(projectPath, 'Verify Pages runtime bindings');
   requireValue(verified.canonical_deployment?.id === project.canonical_deployment.id,
     'The production deployment changed while configuration was running. Review the storefront.');
@@ -164,13 +245,22 @@ async function prepare() {
   }
   console.log('The current production deployment was preserved.');
   const result = await Promise.allSettled([
-    api('/access/apps?per_page=20', 'Access application permissions').then(apps => {
-      requireValue(Array.isArray(apps), 'Cloudflare Access did not return a list of applications.');
-      console.log('Cloudflare Access application permissions verified. An owner email is needed to create the private access policy.');
-    }),
+    probeAccess(),
     launch[0][1].databaseId ? prepareRetry(launch[0][1].databaseId) : Promise.reject(new Error('The retry Worker requires the production D1 database.')),
   ]);
   for (const item of result) if (item.status === 'rejected') console.error(item.reason.message);
+  if (launch[1][1].complete) {
+    try {
+      await verifyPreview(project.production_branch);
+      const afterPreview = await api(projectPath, 'Verify production after the preview deployment');
+      requireValue(afterPreview.canonical_deployment?.id === project.canonical_deployment.id,
+        'The production deployment changed while previewing. Review the storefront.');
+      console.log('The existing production deployment was verified again after the preview test.');
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
+  }
   console.log(`Resend API key provided: ${Boolean(process.env.RESEND_API_KEY)}.`);
   console.log(`Order notification inbox provided: ${Boolean(process.env.EMAIL_OWNER_TO)}.`);
   console.log(`Owner sign-in email provided: ${Boolean(process.env.ACCESS_OWNER_EMAIL)}.`);

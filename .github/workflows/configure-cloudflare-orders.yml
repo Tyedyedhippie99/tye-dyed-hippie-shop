@@ -23,6 +23,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFARE_API_TOKEN }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          EMAIL_OWNER_TO: ${{ vars.TDH_ORDER_EMAIL }}
-          ACCESS_OWNER_EMAIL: ${{ vars.TDH_OWNER_EMAIL }}
+          EMAIL_OWNER_TO: ${{ secrets.TDH_ORDER_EMAIL }}
+          ACCESS_OWNER_EMAIL: ${{ secrets.TDH_OWNER_EMAIL }}
         run: node .github/scripts/cloudflare-orders.mjs
