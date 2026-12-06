@@ -53,3 +53,28 @@ CREATE TABLE IF NOT EXISTS completed_order_photos (
   UNIQUE (order_id, upload_key, sequence)
 );
 CREATE INDEX IF NOT EXISTS completed_photo_parent ON completed_order_photos(order_id, uploaded_at);
+
+CREATE TABLE IF NOT EXISTS action_photos (
+  id TEXT PRIMARY KEY,
+  request_key TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('customer', 'owner')),
+  contact TEXT NOT NULL DEFAULT '',
+  consent_at INTEGER,
+  consent_version INTEGER,
+  state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'published', 'hidden')),
+  caption TEXT NOT NULL DEFAULT '',
+  alt TEXT NOT NULL DEFAULT '',
+  group_name TEXT NOT NULL DEFAULT '',
+  group_key TEXT NOT NULL DEFAULT '',
+  featured INTEGER NOT NULL DEFAULT 0,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  thumbnail BLOB NOT NULL,
+  image BLOB NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  CHECK (state != 'published' OR (consent_at IS NOT NULL AND length(trim(alt)) > 0))
+);
+CREATE INDEX IF NOT EXISTS action_gallery_order ON action_photos(state, group_key, id);
+CREATE INDEX IF NOT EXISTS action_gallery_featured ON action_photos(state, featured DESC, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS action_owner_order ON action_photos(state, created_at DESC, id DESC);

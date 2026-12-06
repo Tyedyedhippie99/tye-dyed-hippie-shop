@@ -57,3 +57,11 @@ node --test studio/orders/orders.test.mjs
 ```
 
 The preview database defaults to `studio/.order-preview`, which is ignored by Git. Use `STOREFRONT_PREVIEW_DB` to select a separate local database directory. Bind this demo only to localhost or an owner-only Cloud portal. For the hosted portal, set `STOREFRONT_PREVIEW_ORIGIN` to its HTTPS origin with no trailing slash. Use test contact details and sample uploads.
+
+## My Art in Action
+
+Reapply `schema.sql` to the storefront’s D1 database to add the photo review table. The gallery uses the existing `ORDERS_DB` and Cloudflare Access configuration. When the shop is ready to accept photo submissions, set `GALLERY_SUBMISSIONS_ENABLED=true` with the same Turnstile site and secret keys. The upload form uses the `gallery_photo` action. The local preview uses the SQLite equivalent.
+
+Open `/owner/gallery/` from the owner dashboard to upload photos or review submissions. Confirm the artwork and publication permission before moving a photo to Published. Use the same collection name for related photos. The homepage shows up to three approved photos, with featured photos first. Move a published photo to Hidden if someone withdraws permission, or delete it when appropriate. Customer contact information and the permission record remain in the owner dashboard.
+
+The authenticated preview displays the supplied archive as examples. To publish any of those photos, upload them through the owner gallery and confirm permission before choosing Published. Keep the original files private. New uploads are resized to a JPEG and a thumbnail, and application metadata is removed before storage. Check both sizes in the dashboard before publishing.

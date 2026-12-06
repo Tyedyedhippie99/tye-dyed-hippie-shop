@@ -1,61 +1,17 @@
 import { checkOwner, checkTurnstile } from './access.js';
+import { handleArtInAction } from './art-in-action.js';
+import { emailPattern, json, limitedRequest, privateHeaders, readForm, RequestError, requireInput, value } from './request.js';
 import { deliverDue, maxAttempts } from './notifications.js';
 import { approvalStages, customerApproved, outcomes, parseManagement, paymentBalance, productionStages, quoteTotal, shippingStages, workflowStatus } from './workflow.js';
 
 export { statuses } from './workflow.js';
 const methods = ['Zelle', 'Venmo', 'Cash App'];
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/;
-const maxBody = 4_800_000;
 const photoLimit = 1_500_000;
-const emailPattern = /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/u;
-const privateHeaders = {
-  'Cache-Control': 'private, no-store',
-  'X-Robots-Tag': 'noindex, nofollow',
-  'X-Content-Type-Options': 'nosniff',
-};
-const json = (value, status = 200) => Response.json(value, { status, headers: privateHeaders });
-
-class RequestError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
-
-function requireInput(condition, message, status) {
-  if (!condition) throw new RequestError(message, status);
-}
-
-function value(source, key, label, max, required = true) {
-  const raw = source instanceof FormData ? source.get(key) : source[key];
-  const string = typeof raw === 'string' ? raw.trim() : '';
-  requireInput((!required || string) && string.length <= max && !string.includes('\0'), `Check the ${label} field.`);
-  return string;
-}
-
 function choose(source, key, label, choices) {
   const string = value(source, key, label, 64);
   requireInput(choices.includes(string), `Select a valid ${label}.`);
   return string;
-}
-
-async function limitedRequest(request, limit = maxBody) {
-  requireInput(Number(request.headers.get('Content-Length')) <= limit, 'The upload exceeds the size limit.', 413);
-  requireInput(request.body, 'The request body is missing.');
-  const reader = request.body.getReader();
-  const parts = [];
-  let size = 0;
-  for (;;) {
-    const { done, value: chunk } = await reader.read();
-    if (done) break;
-    size += chunk.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      throw new RequestError('The upload exceeds the size limit.', 413);
-    }
-    parts.push(chunk);
-  }
-  return new Response(new Blob(parts), { headers: { 'Content-Type': request.headers.get('Content-Type') || '' } });
 }
 
 function imageType(bytes) {
@@ -170,16 +126,6 @@ function isEnabled(env) {
     env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY && env.RESEND_API_KEY &&
     env.EMAIL_FROM && env.EMAIL_OWNER_TO && emailPattern.test(env.EMAIL_OWNER_TO) &&
     env.ACCESS_ISSUER && env.ACCESS_AUDIENCE && env.ACCESS_OWNER_EMAIL && emailPattern.test(env.ACCESS_OWNER_EMAIL));
-}
-
-async function readForm(request) {
-  requireInput(request.headers.get('Content-Type')?.startsWith('multipart/form-data;'), 'Submit the custom request form.');
-  try {
-    return await (await limitedRequest(request)).formData();
-  } catch (error) {
-    if (error instanceof RequestError) throw error;
-    throw new RequestError('The form could not be read.');
-  }
 }
 
 async function orderRoute(request, env, services) {
@@ -425,6 +371,10 @@ export async function handleOrderRequest(request, env, ctx, services = {}) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       const origin = request.headers.get('Origin');
       requireInput(origin && (origin === env.SITE_ORIGIN || services.localOrigins?.includes(origin)), 'Invalid request origin.', 403);
+    }
+    if (pathname === '/api/art-in-action' || pathname.startsWith('/api/art-in-action/') ||
+        pathname === '/api/owner/art-in-action' || pathname.startsWith('/api/owner/art-in-action/')) {
+      return await handleArtInAction(request, env, pathname, services);
     }
     if (ownerApiPath) return await ownerApi(request, env, pathname, ctx, services);
     if (pathname === '/api/custom/config' && request.method === 'GET') {

@@ -159,7 +159,7 @@ for (const item of imported) {
   if (item.displayDefault) archive.push({ ...item, src, variants });
 }
 
-const documents = pages(archive);
+const documents = pages(archive, { privatePreview });
 unique(documents.map(page => page.path), 'Page paths');
 const controlFiles = {
   '_headers': '/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n',
@@ -183,7 +183,7 @@ for (const page of documents) {
 for (const [name, contents] of Object.entries(controlFiles)) await writeFile(join(output, name), contents);
 const worker = join(output, '_worker.js');
 await mkdir(worker);
-for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js']) {
+for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js', 'request.js', 'art-in-action.js']) {
   await cp(join(root, 'orders', name), join(worker, name));
 }
 const portfolio = storefrontPhotos(archive);

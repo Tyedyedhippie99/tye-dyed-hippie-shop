@@ -38,7 +38,7 @@ export async function checkOwner(request, env, fetcher = fetch) {
   }
 }
 
-export async function checkTurnstile(token, env, origin, fetcher = fetch) {
+export async function checkTurnstile(token, env, origin, fetcher = fetch, action = 'custom_order') {
   if (!token || token.length > 2048 || !env.TURNSTILE_SECRET_KEY) return false;
   try {
     const response = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
@@ -48,7 +48,7 @@ export async function checkTurnstile(token, env, origin, fetcher = fetch) {
     });
     if (!response.ok) return false;
     const result = await response.json();
-    return result.success === true && result.action === 'custom_order' && result.hostname === new URL(origin).hostname;
+    return result.success === true && result.action === action && result.hostname === new URL(origin).hostname;
   } catch {
     return false;
   }

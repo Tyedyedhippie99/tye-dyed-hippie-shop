@@ -29,4 +29,4 @@ document.addEventListener('click', event => {
   }
 });
 
-matchMedia('(max-width: 1080px)').addEventListener('change', () => setMenu(false));
+matchMedia('(max-width: 1170px)').addEventListener('change', () => setMenu(false));
