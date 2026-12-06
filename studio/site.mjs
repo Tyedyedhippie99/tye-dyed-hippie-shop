@@ -248,14 +248,15 @@ function flagshipPage(collection, photos) {
 }
 
 function overallsSizing(id, hidden = false) {
-  const standard = overallsSizes.filter(size => !size.limited).map(size => size.name).join(', ');
-  const limited = overallsSizes.filter(size => size.limited).map(size => size.name).join(', ');
   return `<section class="sizing-chart" id="${id}" aria-label="Overalls sizing"${hidden ? ' hidden' : ''}>
-    <table><caption>Overalls Sizing Chart</caption>
-      <thead><tr><th scope="col">Requested size</th><th scope="col">Availability</th></tr></thead>
-      <tbody><tr><th scope="row">${standard}</th><td>Subject to confirmation</td></tr>
-        <tr><th scope="row">${limited}</th><td><strong>Limited availability</strong><br>Subject to personal confirmation</td></tr></tbody>
-    </table><p>${sizingConfirmation}</p>
+    <table><caption>Portwest Overalls Sizing Chart</caption>
+      <thead><tr><th scope="col">Requested size</th><th scope="col">Waist (inches)</th></tr></thead>
+      <tbody>${overallsSizes.map(size => `<tr><th scope="row">${size.name}</th><td>${size.waist}${
+        size.limited ? '<br><strong>Limited availability</strong><br>Subject to personal confirmation' : ''
+      }</td></tr>`).join('')}</tbody>
+    </table>
+    <p>Waist measurements are from the Portwest product packaging.</p>
+    <p>${sizingConfirmation}</p>
   </section>`;
 }
 

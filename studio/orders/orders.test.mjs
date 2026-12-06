@@ -240,28 +240,32 @@ test('supports only standard bedding sizes and carries collection, design and me
   assert.deepEqual(bed.photo, inspiration);
   assert.equal(bed.waist, null);
 
-  assert.deepEqual(overallsSizes.at(-1), { name: '4XL', limited: true });
+  assert.deepEqual(overallsSizes.map(({ name, waist }) => [name, waist]), [
+    ['XS', '26–28'], ['S', '30–32'], ['M', '33–34'], ['L', '36–38'],
+    ['XL', '40–41'], ['XXL', '42–44'], ['3XL', '46–47'], ['4XL', '48–50'],
+  ]);
+  assert.equal(overallsSizes.at(-1).limited, true);
   assert.equal((await query({ product: 'overalls', collection: 'family', overallsSize: 'M', waist: '40.1' })).status, 400);
   assert.equal((await query({ product: 'overalls', collection: 'family', overallsSize: '5XL' })).status, 400);
   assert.equal((await query({ product: 'overalls', collection: 'family', overallsSize: 'M', additionalOverallSizes: ['5XL'] })).status, 400);
   assert.equal((await query({ product: 'overalls', collection: 'individual', overallsSize: 'M', additionalOverallSizes: ['L'] })).status, 400);
   env.EMAIL_CUSTOMER_CONFIRMATION = 'false';
-  const overalls = await query({ product: 'overalls', collection: 'family', overallsSize: '4XL', additionalOverallSizes: ['M', 'L'], waist: '38.5', inseam: '31.25' });
+  const overalls = await query({ product: 'overalls', collection: 'family', overallsSize: 'XXL', additionalOverallSizes: ['XS', '4XL'], waist: '43', inseam: '31.25' });
   assert.equal(overalls.status, 201);
   const overallId = (await overalls.json()).requestNumber;
   await Promise.all(jobs);
   const over = (await (await request('/api/owner/orders/' + overallId)).json()).order;
   assert.equal(over.details.collectionName, 'Matching family overalls');
-  assert.equal(over.details.size, '4XL');
-  assert.deepEqual(over.details.additionalSizes, ['M', 'L']);
-  assert.equal(over.details.waist, 38.5);
+  assert.equal(over.details.size, 'XXL');
+  assert.deepEqual(over.details.additionalSizes, ['XS', '4XL']);
+  assert.equal(over.details.waist, 43);
   assert.equal(over.details.inseam, 31.25);
   assert.deepEqual(over.emails.map(email => email.kind), ['owner']);
   const mail = new DatabaseSync(join(directory, 'orders.sqlite'), { readOnly: true });
   t.after(() => mail.close());
   const original = JSON.parse(mail.prepare('SELECT details FROM preview_mail WHERE message_id = ?')
     .get(`custom-request/${overallId}/owner`).details);
-  assert.match(original.text, /Collection: Matching family overalls\nSize: 4XL\nAdditional requested sizes: M, L\nWaist: 38.5 in\nInseam: 31.25 in/);
+  assert.match(original.text, /Collection: Matching family overalls\nSize: XXL\nAdditional requested sizes: XS, 4XL\nWaist: 43 in\nInseam: 31.25 in/);
   assert.equal(original.reply_to, 'customer@example.test');
 });
 

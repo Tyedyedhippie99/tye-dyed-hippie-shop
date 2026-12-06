@@ -10,8 +10,14 @@ export const approvedStorefrontPhotos = [];
 
 export const beddingSizes = ['California King', 'King', 'Queen', 'Full', 'Twin', 'Twin XL'];
 export const overallsSizes = [
-  { name: 'S' }, { name: 'M' }, { name: 'L' }, { name: 'XL' },
-  { name: '2XL' }, { name: '3XL' }, { name: '4XL', limited: true },
+  { name: 'XS', waist: '26–28' },
+  { name: 'S', waist: '30–32' },
+  { name: 'M', waist: '33–34' },
+  { name: 'L', waist: '36–38' },
+  { name: 'XL', waist: '40–41' },
+  { name: 'XXL', waist: '42–44' },
+  { name: '3XL', waist: '46–47' },
+  { name: '4XL', waist: '48–50', limited: true },
 ];
 
 export const customProducts = [
