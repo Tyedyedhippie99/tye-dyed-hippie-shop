@@ -1,0 +1,34 @@
+# TYE DYED HIPPIE Shop · Stage 1
+
+The storefront preview lives in this directory. The repository's root `index.html` is the established Coming Soon page. Stage 1 uses static HTML, CSS, and JavaScript with no third-party runtime services or build dependencies.
+
+## Build and preview
+
+With Node.js 22 or later, run these commands from the repository root.
+
+```sh
+node studio/build.mjs
+node studio/preview.mjs
+```
+
+The local server uses port 3000 by default. Set `PORT` to use a different port. The build recreates `studio/dist`, which is ignored by Git. The preview has page-level and HTTP `noindex, nofollow` directives, plus a restrictive `robots.txt`. Authentication for the owner preview is handled by the Cloud preview portal.
+
+Keep development on a separate branch with the [Cloudflare Pages skip-build prefix](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/#skipping-a-build-via-a-commit-message) until Andrew approves publication. After approval, the existing Git-integrated Pages project can run `node studio/build.mjs` and serve `studio/dist` from the repository root as its build output. Review the launch URLs, replace the preview crawl rules, and add an XML sitemap before enabling indexing.
+
+## Add approved content
+
+`content/store.mjs` is the Stage 1 source for approved material. Its product, gallery, biography, social, testimonial, soundtrack, and giving-story sections start empty. Put approved, optimized media in `assets/`. The cosmic ink is generated decorative brand imagery.
+
+- **Categories** — Edit the name, slug, order, and optional description. A published product's category slugs must match this list.
+- **Products** — Supply `id`, `slug`, `name`, `description`, `categories` (slug array), `status` (`draft`, `available`, or `sold`), `quantity`, `priceMinor` (cents), `currency` (`USD`), and `photos`. Set `quantity` to 1 for a unique available piece and 0 for a sold piece. Set `featured` to include a listing on the homepage, or `showInGallery` to archive an approved sold listing. Optional fields are `size`, `measurements`, `material`, `colors`, `pattern`, `care`, `video`, `seoTitle`, and `seoDescription`.
+- **Photos** — Use records with `src`, `alt`, `width`, `height`, and optional `caption`. Order product photos with the primary view first and use captions such as “Front” and “Back” where applicable. Use descriptive filenames and WebP or AVIF when practical.
+- **Videos** — Use `type: 'video'`, `src`, `alt`, and optionally `poster`, `caption`, `format` (a MIME type), and `captions` (a WebVTT file). Caption spoken audio. Visitors start playback themselves.
+- **Gallery and artist** — Add gallery photos or videos with `published: true` once approved. The first three gallery entries appear on the homepage. Add approved biography paragraphs in `artistBio` and images or videos in `artistMedia`. Media paths take the form `/assets/descriptive-file-name.ext`.
+- **Community and giving** — Add approved public social links as `{name, url}` and testimonials as `{quote, name}`. Giving stories use `{title, paragraphs}` and should contain approved, confirmed information. Keep drafts, customer information, and operational records out of this public repository.
+- **Audio** — Set `soundtrack` to `{title, src}` when a track is approved and its commercial-use rights are documented. Native playback, pause, and sound controls then appear on the homepage. Playback starts only on visitor interaction.
+
+## Operational status
+
+The catalog, gallery, custom planning page, and static content pages are usable in the preview. Custom planning notes download locally as a text file. The preview has no form submission endpoint and does not collect customer information.
+
+Stage 2 covers secure owner authentication, persistent product and inventory storage, owner uploads, custom requests and quotes, and private reporting. Stage 3 covers approval of a hosted payment provider and store policies, inventory reservation and payment confirmation, shipping, tax, and fulfillment. Stage 4 covers moderation, launch content, SEO research, sitemap and indexing approval, and final launch verification. The preview uses the existing repository and Cloud environment. Additional infrastructure can be evaluated before any paid services are enabled.

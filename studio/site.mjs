@@ -1,0 +1,318 @@
+import { studio, categories, products, gallery } from './content/store.mjs';
+
+const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[character]);
+
+const icons = {
+  spiral: '<path d="M12 11.5c2.8-2.3 5.2 2.6 1.5 4.3-4.8 2.2-8-3.5-4.8-7 3.7-4 10.4-1.1 10.9 4.3.6 6.6-6.4 10.3-12 7C1.9 16.8 2.7 8 7.5 4.6c3.3-2.4 8-2.4 11.5 0"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  down: '<path d="M12 4v15m-6-6 6 6 6-6"/>',
+  sparkle: '<path d="M12 2c0 6.4 3.6 10 10 10-6.4 0-10 3.6-10 10 0-6.4-3.6-10-10-10 6.4 0 10-3.6 10-10Z"/>',
+  sparkles: '<path d="M10 4c0 4-2 6-6 6 4 0 6 2 6 6 0-4 2-6 6-6-4 0-6-2-6-6Zm8 10v7m-3.5-3.5h7M18 3v5m-2.5-2.5h5"/>',
+  bag: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+  heart: '<path d="M20.8 8.5c0 4.1-8.8 10.4-8.8 10.4S3.2 12.6 3.2 8.5a4.5 4.5 0 0 1 8.8-1.1 4.5 4.5 0 0 1 8.8 1.1Z"/>',
+  camera: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+};
+
+const icon = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+const route = path => `/${path ? `${path}/` : ''}`;
+const label = (text, symbol = 'sparkle') => `<p class="eyebrow">${icon(symbol, 15)}${escape(text)}</p>`;
+const button = (text, url, variant = '', symbol = 'arrow') =>
+  `<a class="button ${variant}" href="${escape(url)}">${escape(text)}${icon(symbol, 18)}</a>`;
+const textLink = (text, url) => `<a class="text-link" href="${escape(url)}">${escape(text)}${icon('arrow', 17)}</a>`;
+
+const nav = [
+  ['Shop', 'shop'], ['Meet the Artist', 'artist'], ['Gallery', 'gallery'], ['Giving', 'giving'],
+];
+const navLinks = active => nav.map(([text, path]) =>
+  `<a href="${route(path)}"${active === path ? ' aria-current="page"' : ''}>${text}</a>`).join('');
+
+const wordmark = () => `<a class="wordmark" href="/" aria-label="${studio.name} home">
+  <span class="brand-mark">${icon('spiral', 26)}</span>
+  <span>TYE DYED<strong>HIPPIE</strong></span>
+</a>`;
+
+function header(active) {
+  return `<header class="site-header">
+    <div class="shell header-row">
+      ${wordmark()}
+      <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav" hidden>${icon('menu', 24)}</button>
+      <nav class="navigation" id="site-nav" aria-label="Main navigation">${navLinks(active)}
+        <a class="mobile-custom" href="/custom/">Custom Creations</a>
+      </nav>
+      ${button('Custom Creations', '/custom/', 'header-action', 'sparkles')}
+    </div>
+  </header>`;
+}
+
+function footer() {
+  return `<footer class="site-footer">
+    <div class="shell">
+      <div class="footer-main"><div>${wordmark()}<p>${studio.slogan}</p></div>
+      <nav aria-label="Footer navigation">${navLinks('')}<a href="/custom/">Custom Creations</a></nav>
+      ${studio.socialLinks.length ? `<nav aria-label="Social media">${studio.socialLinks.map(link =>
+        `<a href="${escape(link.url)}">${escape(link.name)}</a>`).join('')}</nav>` : ''}</div>
+      <div class="footer-note">${icon('heart', 16)} <span>${studio.message}</span></div>
+    </div>
+  </footer>`;
+}
+
+function audioControl() {
+  if (!studio.soundtrack) return '';
+  const { title, src } = studio.soundtrack;
+  return `<aside class="soundtrack" aria-label="Optional studio soundtrack"><label for="studio-audio">${escape(title)}</label>
+    <audio id="studio-audio" controls preload="none" src="${escape(src)}"></audio></aside>`;
+}
+
+export function layout({ title, description, path, active, body, image, structuredData }) {
+  const fullTitle = title === studio.name ? `${title} | Handmade Tie-Dye & Wearable Art` : `${title} | ${studio.name}`;
+  const canonical = new URL(path, studio.origin).href;
+  const socialImage = new URL(image || '/assets/cosmic-ink.webp', studio.origin).href;
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e0915">
+  <meta name="robots" content="noindex, nofollow">
+  <title>${escape(fullTitle)}</title>
+  <meta name="description" content="${escape(description)}">
+  <link rel="canonical" href="${escape(canonical)}">
+  <meta property="og:site_name" content="${studio.name}">
+  <meta property="og:title" content="${escape(fullTitle)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:url" content="${escape(canonical)}">
+  <meta property="og:type" content="${structuredData ? 'product' : 'website'}">
+  <meta property="og:image" content="${escape(socialImage)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escape(fullTitle)}">
+  <meta name="twitter:description" content="${escape(description)}">
+  <meta name="twitter:image" content="${escape(socialImage)}">
+  <link rel="icon" href="/assets/studio-icon.png" type="image/png">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/site.js" defer></script>
+  ${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  ${header(active)}
+  <main id="main" tabindex="-1">${body}</main>
+  ${footer()}
+</body>
+</html>`;
+}
+
+function emptyState(title, copy, symbol, action = '') {
+  return `<div class="empty-state"><span class="empty-mark">${icon(symbol, 28)}</span>
+    <div><h3>${title}</h3><p>${copy}</p>${action}</div></div>`;
+}
+
+function mediaAsset(item, { eager = false } = {}) {
+  if (item.type === 'video') {
+    return `<video controls playsinline preload="none" aria-label="${escape(item.alt)}"${item.poster ? ` poster="${escape(item.poster)}"` : ''}>
+      <source src="${escape(item.src)}"${item.format ? ` type="${escape(item.format)}"` : ''}>
+      ${item.captions ? `<track kind="captions" src="${escape(item.captions)}" srclang="en" label="English">` : ''}
+      <a href="${escape(item.src)}">Open video</a></video>`;
+  }
+  return `<img src="${escape(item.src)}" alt="${escape(item.alt)}" width="${item.width}" height="${item.height}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
+}
+
+function mediaGallery(items) {
+  return `<div class="media-grid">${items.map(item => `<figure>${mediaAsset(item)}${item.caption ? `<figcaption>${escape(item.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`;
+}
+
+const productPath = product => route(`shop/piece/${product.slug}`);
+const productPrice = product => new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: product.currency,
+}).format(product.priceMinor / 100);
+
+function productCards(items) {
+  return `<div class="product-grid">${items.map(product => `<article class="product-card">
+    <a href="${productPath(product)}">${mediaAsset(product.photos[0])}<div class="product-card-copy">
+    <h3>${escape(product.name)}</h3><p>${product.status === 'sold' ? 'Sold' : productPrice(product)}</p></div></a>
+  </article>`).join('')}</div>`;
+}
+
+const available = products.filter(product => product.status === 'available' && product.quantity > 0);
+const sold = products.filter(product => product.status === 'sold' && product.showInGallery);
+const featured = available.filter(product => product.featured);
+const artwork = gallery.filter(item => item.published);
+const paragraphs = values => values.map(value => `<p>${escape(value)}</p>`).join('');
+
+function storyCard(kind, category, heading, copy, action, url, symbol) {
+  return `<article class="story-card story-${kind}">
+    <div class="story-content">${label(category, symbol)}<h3>${heading}</h3><p>${copy}</p>
+    ${textLink(action, url)}</div>
+  </article>`;
+}
+
+function testimonials() {
+  if (!studio.testimonials.length) return '';
+  return `<section class="shell home-section" aria-labelledby="testimonials"><h2 id="testimonials">From the Community</h2><div class="media-grid">
+    ${studio.testimonials.map(item => `<figure class="quote"><blockquote>“${escape(item.quote)}”</blockquote><figcaption>${escape(item.name)}</figcaption></figure>`).join('')}
+  </div></section>`;
+}
+
+function home() {
+  return `<section class="hero" aria-labelledby="hero-title">
+    <div class="hero-image" aria-hidden="true"></div>
+    <div class="shell hero-wrap">
+      <div class="hero-copy">
+        ${label('Independent Tie-Dye Studio')}
+        <h1 id="hero-title"><span>TYE DYED</span> <span>HIPPIE</span></h1>
+        <p class="hero-slogan">Bringing Color to a<br class="hero-break"> Sometimes Dark and Cruel World.</p>
+        <div class="hero-actions">${button('Shop Now', '/shop/')}${button('Request a Custom Creation', '/custom/', 'secondary', 'sparkles')}</div>
+        ${audioControl()}
+      </div>
+      <a class="explore" href="#featured" aria-label="Explore featured creations">${icon('down', 19)}</a>
+    </div>
+  </section>
+  <div class="values"><div class="shell values-inner">
+    <span>Handmade with love</span>${icon('sparkle', 13)}<span>Created with passion</span>${icon('sparkle', 13)}<span>Inspired by faith</span>
+  </div></div>
+  <section class="shell home-section" id="featured" aria-labelledby="featured-title">
+    ${label('From the Dye Table')}
+    <div class="section-heading">
+      <div><h2 id="featured-title">Featured Creations</h2><p>Original tie-dye and wearable art, handmade by Andrew.</p></div>
+      ${textLink('Explore the shop', '/shop/')}
+    </div>
+    ${featured.length ? productCards(featured) : emptyState('Featured pieces coming soon', 'Browse the shop by category or plan a custom creation.', 'bag')}
+  </section>
+  <section class="shell story-grid" aria-label="The studio and its purpose">
+    ${storyCard('artist', 'Behind the Dye', 'Meet the Artist', 'Get to know Andrew, the hands and heart behind TYE DYED HIPPIE.', 'Meet Andrew', '/artist/', 'spiral')}
+    ${storyCard('giving', 'Made to Give', 'Color With a Purpose', 'Handmade art with a heart for Christian ministry and community outreach.', 'Explore the purpose', '/giving/', 'heart')}
+  </section>
+  <section class="shell home-section gallery-home" aria-labelledby="gallery-title">
+    ${label('Behind the Scenes', 'camera')}
+    <div class="section-heading"><div><h2 id="gallery-title">The Creative Gallery</h2><p>From folding and tying to the first glimpse of color.</p></div>${textLink('Visit the gallery', '/gallery/')}</div>
+    ${artwork.length ? mediaGallery(artwork.slice(0, 3)) : ''}
+  </section>
+  ${testimonials()}`;
+}
+
+function pageIntro(kicker, heading, intro, symbol) {
+  return `<section class="page-intro"><div class="shell">${label(kicker, symbol)}<h1>${escape(heading)}</h1><p>${escape(intro)}</p></div></section>`;
+}
+
+function catalog(category) {
+  const items = category ? available.filter(product => product.categories.includes(category.slug)) : available;
+  return `${pageIntro('Handmade Tie-Dye & Wearable Art', category?.name || 'The Shop',
+    category?.description || 'Explore Andrew’s original creations and browse by category.', 'bag')}
+    <section class="shell inner-section" aria-labelledby="browse-heading">
+      <h2 id="browse-heading" class="small-heading">Browse by category</h2>
+      <nav class="filters" aria-label="Product categories">
+        <a href="/shop/"${category ? '' : ' aria-current="page"'}>All creations</a>
+        ${categories.map(item => `<a href="${route(`shop/${item.slug}`)}"${item === category ? ' aria-current="page"' : ''}>${escape(item.name)}</a>`).join('')}
+      </nav>
+      ${items.length ? productCards(items) :
+        emptyState(category ? 'No pieces in this category yet' : 'No pieces listed yet',
+          'Check back for new work, or start planning a custom creation.', 'bag', textLink('Explore custom creations', '/custom/'))}
+    </section>`;
+}
+
+function productDetail(product) {
+  const { name, id, description, size, measurements, material, colors, pattern, care, photos, video, status } = product;
+  const details = [['Item number', id], ['Size', size], ['Measurements', measurements],
+    ['Material', material], ['Colors', colors], ['Pattern', pattern], ['Care', care]];
+  return `<section class="shell inner-section detail-page">
+    <a class="back-link" href="${status === 'sold' ? '/gallery/#past-creations' : '/shop/'}">${status === 'sold' ? '‹ Back to the gallery' : '‹ Back to the shop'}</a>
+    <div class="product-detail"><div class="product-photos">${photos.map((item, index) =>
+      `<figure>${mediaAsset(item, { eager: index === 0 })}${item.caption ? `<figcaption>${escape(item.caption)}</figcaption>` : ''}</figure>`).join('')}
+    ${video ? mediaGallery([video]) : ''}</div>
+    <div>${label(status === 'sold' ? 'Sold' : 'Original Tie-Dye') }<h1>${escape(name)}</h1>
+    <p>${escape(description)}</p>${status === 'sold' ? '' : `<p class="price">${productPrice(product)}</p>`}
+    <dl>${details.filter(([, value]) => value).map(([key, value]) => `<div><dt>${key}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
+    ${status === 'sold' ? button('Plan a similar creation', '/custom/') : '<p>Online ordering is not open yet.</p>'}</div></div>
+  </section>`;
+}
+
+function artist() {
+  return `${pageIntro('The Hands Behind the Dye', 'Meet Andrew', studio.slogan, 'spiral')}
+    <section class="shell inner-section writing-grid">
+      <div class="prose"><h2>Meet the Artist</h2><p>Andrew is the artist behind TYE DYED HIPPIE. His original, handmade tie-dye brings together creativity, individuality, and his faith in Jesus Christ.</p>
+      ${paragraphs(studio.artistBio)}<blockquote>“${studio.artistMessage}”<cite>Andrew</cite></blockquote>${textLink('Explore the creative gallery', '/gallery/')}</div>
+      ${studio.artistMedia.length ? mediaGallery(studio.artistMedia) : '<div class="decorative abstract-artist" aria-hidden="true"></div>'}
+    </section>`;
+}
+
+function giving() {
+  return `${pageIntro('The Heart of the Studio', 'Color With a Purpose', 'Handmade tie-dye with a heart for giving.', 'heart')}
+    <section class="shell inner-section writing-grid">
+      <div class="prose"><h2>Making room for generosity</h2>
+      <p>Through the sale of handmade tie-dye artwork, Andrew intends for TYE DYED HIPPIE to support Christian ministry and community outreach.</p>
+      <p>Giving updates will be shared here as contributions are confirmed.</p>
+      ${studio.givingStories.map(item => `<article><h3>${escape(item.title)}</h3>${paragraphs(item.paragraphs)}</article>`).join('')}
+      ${textLink('Meet Andrew', '/artist/')}</div>
+      <div class="decorative abstract-giving" aria-hidden="true"></div>
+    </section>`;
+}
+
+function galleryPage() {
+  return `${pageIntro('Inside the Studio', 'Creative Gallery',
+    'See how folded, tied, and dyed fabric becomes one-of-a-kind wearable art.', 'camera')}
+    <section class="shell inner-section" aria-labelledby="studio-work"><h2 id="studio-work">Behind the Scenes</h2>
+      ${artwork.length ? mediaGallery(artwork) : emptyState('Studio footage will appear here', 'Look for folding, tying, dyeing, and artwork reveals as Andrew adds them.', 'camera')}
+    </section>
+    <section class="shell inner-section" id="past-creations" aria-labelledby="past-heading"><h2 id="past-heading">Past Creations</h2>
+      ${sold.length ? productCards(sold) : emptyState('The artwork archive is coming', 'Sold pieces selected for the gallery will appear here.', 'spiral', textLink('Explore custom creations', '/custom/'))}
+    </section>`;
+}
+
+function custom() {
+  return `${pageIntro('Made for You', 'Custom Creations', 'Bring your colors, patterns, and ideas to a one-of-a-kind piece.', 'sparkles')}
+    <section class="shell inner-section writing-grid">
+      <div class="prose"><h2>Plan your piece</h2>
+      <p>Handmade dye patterns can’t be reproduced exactly. Andrew can use another piece for inspiration and create something unique for you. Each request is reviewed and priced individually before payment is requested.</p>
+      <p>Online requests aren’t open yet. You can download a draft to keep for when requests open.</p>
+      <form class="custom-form" id="custom-notes" hidden>
+        <div class="form-row">
+          <label>Garment or product type <input name="Product" required maxlength="100"></label>
+          <label>Size <input name="Size" maxlength="100"></label>
+          <label>Preferred colors <input name="Colors" maxlength="150"></label>
+          <label>Preferred patterns <input name="Patterns" maxlength="150"></label>
+        </div>
+        <label>Desired completion date <input name="Completion date" type="date"></label>
+        <label>Design ideas or reference notes <textarea name="Design and references" rows="4" maxlength="1500"></textarea></label>
+        <button class="button" type="submit">Download my notes ${icon('down', 18)}</button>
+        <p class="form-status" role="status"></p>
+      </form>
+      <noscript><p>Include the garment or product type, size, colors, patterns, desired date, and design or reference notes in your draft.</p></noscript></div>
+      <div class="decorative abstract-custom" aria-hidden="true"></div>
+    </section>`;
+}
+
+function productSchema(product) {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    sku: product.id,
+    image: product.photos.map(item => new URL(item.src, studio.origin).href),
+    url: new URL(productPath(product), studio.origin).href,
+    brand: { '@type': 'Brand', name: studio.name },
+  };
+  if (product.material) data.material = product.material;
+  if (product.colors) data.color = product.colors;
+  if (product.size) data.size = product.size;
+  // Transactional offers can be added when live sales are enabled.
+  return data;
+}
+
+export function pages() {
+  return [
+    { path: '/', title: studio.name, description: 'Explore Andrew’s original handmade tie-dye, wearable art, and custom creations. Bringing color to a sometimes dark and cruel world.', body: home() },
+    { path: '/shop/', active: 'shop', title: 'Shop Handmade Tie-Dye', description: 'Browse handmade tie-dye clothing, home textiles, wearable art, and other original creations from Andrew’s independent studio.', body: catalog() },
+    ...categories.map(category => ({ path: route(`shop/${category.slug}`), active: 'shop', title: category.name,
+      description: category.description || `Browse ${category.name.toLowerCase()} from Andrew’s independent handmade tie-dye studio.`, body: catalog(category) })),
+    ...[...available, ...sold].map(product => ({ path: productPath(product), active: product.status === 'sold' ? 'gallery' : 'shop', title: product.seoTitle || product.name,
+      description: product.seoDescription || product.description, image: product.photos[0].src, body: productDetail(product), structuredData: productSchema(product) })),
+    { path: '/artist/', active: 'artist', title: 'Meet Andrew', description: 'Meet Andrew, the independent tie-dye artist behind TYE DYED HIPPIE, and learn about his art and faith.', body: artist() },
+    { path: '/gallery/', active: 'gallery', title: 'Creative Gallery', description: 'Explore Andrew’s creative process, tie-dye demonstrations, and previously sold one-of-a-kind work.', body: galleryPage() },
+    { path: '/giving/', active: 'giving', title: 'Color With a Purpose', description: 'Learn about Andrew’s intention to support Christian ministry and community outreach through handmade tie-dye artwork.', body: giving() },
+    { path: '/custom/', title: 'Custom Creations', description: 'Plan a one-of-a-kind custom tie-dye piece with your preferred colors, patterns, garment, or textile.', body: custom() },
+    { path: '/404.html', title: 'Page Not Found', description: 'Return to the TYE DYED HIPPIE storefront.', body: `${pageIntro('Page Not Found', 'Out of the Swirl', 'This page isn’t available.', 'spiral')}<div class="shell inner-section">${button('Return to the studio', '/')}</div>` },
+  ];
+}
