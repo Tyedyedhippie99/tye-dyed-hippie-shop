@@ -181,17 +181,18 @@ function setDestination() {
 function loadChallenge(sitekey) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=renderOrderChallenge&render=explicit';
     script.async = true;
-    const challengeFailed = () => reject(new Error('The spam check could not load. Refresh this page to try again.'));
-    script.onload = () => {
-      if (!window.turnstile) return challengeFailed();
-      window.turnstile.ready(() => {
-        try {
-          widget = window.turnstile.render('#order-challenge', { sitekey, action: 'custom_order' });
-          resolve();
-        } catch { challengeFailed(); }
-      });
+    const challengeFailed = () => {
+      delete window.renderOrderChallenge;
+      reject(new Error('The spam check could not load. Refresh this page to try again.'));
+    };
+    window.renderOrderChallenge = () => {
+      delete window.renderOrderChallenge;
+      try {
+        widget = window.turnstile.render('#order-challenge', { sitekey, action: 'custom_order' });
+        resolve();
+      } catch { challengeFailed(); }
     };
     script.onerror = challengeFailed;
     document.head.append(script);
