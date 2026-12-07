@@ -4,6 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { handleOrderRequest } from './orders/api.js';
+import { listingPage } from './orders/listings.js';
 
 const privateGallery = process.argv.includes('--private-gallery');
 const demoOrders = process.argv.includes('--orders-preview');
@@ -56,6 +57,7 @@ async function assets(request) {
 }
 
 const { catalog } = await import(pathToFileURL(resolve(output, '_worker.js/catalog.js')).href);
+const { listingShell } = await import(pathToFileURL(resolve(output, '_worker.js/listing-shell.js')).href);
 const env = { ASSETS: { fetch: assets }, SITE_ORIGIN: siteOrigin, ORDER_CATALOG: catalog };
 const services = { localOrigins };
 let followup;
@@ -74,10 +76,10 @@ createServer(async (input, output) => {
   try {
     const url = new URL(input.url, siteOrigin);
     const path = decodeURIComponent(url.pathname);
-    const isApi = path.startsWith('/api/') || path === '/owner' || path.startsWith('/owner/');
+    const isApi = path.startsWith('/api/') || path.startsWith('/artwork-image/') || path === '/owner' || path.startsWith('/owner/');
     const stream = input.method === 'GET' || input.method === 'HEAD' ? undefined : Readable.toWeb(input);
     const request = new Request(url, { method: input.method, headers: input.headers, body: stream, duplex: stream && 'half' });
-    const result = isApi ? await handleOrderRequest(request, env, { waitUntil: job => job.catch(() => {}) }, services) : await assets(request);
+    const result = isApi ? await handleOrderRequest(request, env, { waitUntil: job => job.catch(() => {}) }, services) : (path.startsWith('/shop/piece/') && await listingPage(request, env, path, listingShell)) || await assets(request);
     output.writeHead(result.status, Object.fromEntries(result.headers));
     if (result.body) Readable.fromWeb(result.body).pipe(output);
     else output.end();

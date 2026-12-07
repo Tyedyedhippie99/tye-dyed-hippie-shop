@@ -1,3 +1,4 @@
+import { orderReferral } from './sharing.js';
 import { moneyUSD, priceEstimate, priceLabel, priceRule } from './pricing.js';
 
 const form = document.querySelector('#custom-order');
@@ -18,21 +19,30 @@ let demo = false;
 let pricing;
 let rule;
 let mixed = false;
+let reference;
 const estimate = document.querySelector('#order-estimate');
 const counts = document.querySelector('#overall-matching-sizes');
 const quantity = form.elements.quantity;
 
 function selectPhoto() {
-  const photo = catalog.photos.find(entry => entry.id === inspiration.value);
+  const photo = reference?.photo || catalog.photos.find(entry => entry.id === inspiration.value);
   selected.hidden = !photo;
   if (!photo) return;
   const img = selected.querySelector('img');
-  img.src = photo.thumb || photo.src;
+  img.src = reference ? photo.src : photo.thumb || photo.src;
   img.alt = photo.alt;
-  selected.querySelector('figcaption').textContent = [photo.pair, photo.title || photo.alt].filter(Boolean).join(' · ');
+  selected.querySelector('figcaption').textContent = [reference?.name, photo.pair, photo.title !== reference?.name ? photo.title || photo.alt : ''].filter(Boolean).join(' · ');
 }
 
 function orderPhotos(photoId = inspiration.value) {
+  if (reference?.photo) {
+    inspiration.replaceChildren(new Option(reference.photo.title || reference.name, reference.photo.id));
+    inspiration.disabled = true;
+    document.querySelector('#inspiration-picker').hidden = true;
+    document.querySelector('#listing-inspiration-note').hidden = false;
+    selectPhoto();
+    return;
+  }
   const pair = product.value === matchingHearts;
   const relevant = catalog.photos.filter(photo => pair ? photo.pair : photo.product === product.value || photo.design === design.value);
   const other = pair ? [] : catalog.photos.filter(photo => !relevant.includes(photo));
@@ -123,10 +133,19 @@ function getSelection() {
     extraPairs: form.elements.extraPairs.disabled ? 0 : Number(form.elements.extraPairs.value) };
 }
 
+function estimateFor(selection) {
+  if (reference?.intent !== 'ready') return priceEstimate(pricing.book, selection);
+  if (!Number.isInteger(selection.quantity) || selection.quantity < 1 || selection.quantity > reference.quantity) {
+    return { error: 'Check the quantity available on this listing.' };
+  }
+  const base = reference.priceMinor * selection.quantity;
+  return { base, subtotal: base, quantity: selection.quantity, unit: 'item' };
+}
+
 function showEstimate() {
   if (!pricing) return;
   const selected = getSelection();
-  const price = priceEstimate(pricing.book, selected);
+  const price = estimateFor(selected);
   const lines = [];
   if (price.error) {
     lines.push(price.error);
@@ -172,22 +191,48 @@ function loadChallenge(sitekey) {
 }
 
 async function prepareForm() {
-  const response = await fetch('/api/custom/config');
+  const query = new URLSearchParams(location.search);
+  const linked = new URLSearchParams();
+  if (query.has('listing')) for (const field of ['listing', 'photo', 'intent']) {
+    if (query.has(field)) linked.set(field, query.get(field));
+  }
+  const response = await fetch('/api/custom/config' + (linked.size ? '?' + linked : ''));
   const config = await response.json();
-  if (!response.ok || !config.enabled) {
+  if (!response.ok) throw new Error(config.error || 'The custom request form could not be loaded.');
+  if (!config.enabled) {
     availability.textContent = 'I’ll open online custom requests when the shop is ready.';
     return;
   }
   catalog = config.catalog;
   pricing = config.pricing;
   demo = config.demo;
-  const query = new URLSearchParams(location.search);
+  reference = config.reference;
+  form.elements.listing.value = linked.get('listing') || '';
+  form.elements.intent.value = reference?.intent || '';
   const linkedPhoto = catalog.photos.find(photo => photo.id === query.get('photo'));
-  const initialDesign = query.get('design') || linkedPhoto?.design;
-  const initialProduct = query.get('product') || linkedPhoto?.product;
+  const initialDesign = query.get('design') || reference?.design || linkedPhoto?.design;
+  const initialProduct = query.get('product') || reference?.product || linkedPhoto?.product;
   options(product, Object.entries(pricing.book.products).filter(([, item]) => item.available !== false)
     .map(([id, { name }]) => [id, name]), initialProduct, 'Choose a product');
-  selectProduct(query.get('collection') || '', initialDesign);
+  selectProduct(query.get('collection') || reference?.collection || '', initialDesign);
+  if (reference?.intent === 'ready') {
+    for (const field of [product, design, collection, form.elements.listedSize, form.elements.customSize,
+      form.elements.otherProduct, form.elements.firstShirtSize, form.elements.secondShirtSize, form.elements.colors,
+      form.elements.placement, form.elements.extraPairs, form.elements.waist, form.elements.inseam]) {
+      field.disabled = true;
+      field.closest('label').hidden = true;
+    }
+    counts.hidden = true;
+    document.querySelector('#custom-overalls-sizing').hidden = true;
+    mixed = false;
+    quantity.readOnly = false;
+    quantity.max = String(reference.quantity);
+    submit.firstChild.textContent = 'Send inquiry ';
+    document.querySelector('#listing-inspiration-note').textContent = reference.size
+      ? `You’re asking about this finished piece in size ${reference.size}. I’ll confirm availability personally.`
+      : 'You’re asking about this finished piece. I’ll confirm availability personally.';
+    showEstimate();
+  } else if (reference && initialProduct === 'other') form.elements.otherProduct.value = reference.name;
   orderPhotos(query.get('photo'));
   setDestination();
   if (config.siteKey) await loadChallenge(config.siteKey);
@@ -216,7 +261,7 @@ form.addEventListener('submit', async event => {
     return;
   }
   const selection = getSelection();
-  const price = priceEstimate(pricing.book, selection);
+  const price = estimateFor(selection);
   if (price.error) {
     status.textContent = price.error;
     return;
@@ -225,6 +270,9 @@ form.addEventListener('submit', async event => {
   data.set('size', selection.size);
   data.set('pricingVersion', String(pricing.version));
   data.set('requestKey', requestKey);
+  data.set('referral', orderReferral());
+  if (reference?.photo) data.set('inspiration', reference.photo.id);
+  if (reference?.intent === 'ready') data.set('design', reference.design || 'artist-choice');
   submit.disabled = true;
   status.textContent = 'Saving your request…';
   try {

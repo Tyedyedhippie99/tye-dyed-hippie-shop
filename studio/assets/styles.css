@@ -511,3 +511,33 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
 .price-editor-row input[type="number"] { max-width: 10rem; }
 .custom-form .editor-toggle { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
 .custom-form .editor-toggle input { min-height: auto; width: 1.2rem; height: 1.2rem; accent-color: var(--purple); }
+
+/* Sharing tools are available on listings and on individual reference photographs. */
+.share-tools { margin: .8rem 0; max-width: 40rem; border: 1px solid var(--line); border-radius: 9px; padding: .3rem .8rem .55rem; background: var(--panel); }
+.share-tools summary { cursor: pointer; min-height: 44px; padding-block: .55rem; font-weight: 750; color: var(--purple); }
+.share-primary, .share-options { display: flex; gap: .55rem .85rem; flex-wrap: wrap; align-items: center; }
+.share-options a { padding: .4rem 0; }
+.share-primary { margin-top: .45rem; }
+.share-channel { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-height: 44px; }
+.share-channel select { min-height: 40px; }
+.share-tools textarea { width: 100%; min-height: 6rem; }
+.share-tools .form-help, .share-tools .form-status { margin: .5rem 0 0; }
+.share-tools .form-status:empty { display: none; }
+.share-directory-item, .owner-listing-list li { display: flex; align-items: flex-start; gap: .85rem; margin: .75rem 0; }
+.share-directory-item > img, .owner-listing-list li > img, .order-with-reference > img, .listing-photo-editor img { width: 84px; height: 84px; object-fit: cover; border-radius: 7px; flex: 0 0 auto; }
+.share-directory-item small, .order-with-reference span { display: block; }
+.owner-listing-list { padding: 0; list-style: none; }
+.owner-listing-list li > div, .share-directory-item > div { min-width: 0; }
+.owner-request-list .order-with-reference { justify-content: flex-start; align-items: flex-start; flex-wrap: nowrap; }
+.order-with-reference div { min-width: 0; overflow-wrap: anywhere; }
+.listing-photo-editor { display: flex; flex-wrap: wrap; gap: .75rem; }
+.referral-report { overflow-x: auto; }
+.referral-report td, .referral-report th { padding: .4rem .6rem; text-align: left; }
+.production-sheet { display: none; }
+@media print {
+  body:has(.production-sheet) * { visibility: hidden; }
+  body:has(.production-sheet) :is(.production-sheet, .production-sheet *) { visibility: visible; }
+  body:has(.production-sheet) :is(.site-header, .site-footer, .page-intro, #owner-orders, #owner-status) { display: none !important; }
+  .production-sheet { display: block; position: absolute; inset: 0 auto auto 0; width: 100%; color: #000; }
+  .production-sheet img { max-width: 48%; max-height: 11cm; object-fit: contain; }
+}

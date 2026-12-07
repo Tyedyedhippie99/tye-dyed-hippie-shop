@@ -1,3 +1,7 @@
+import { referenceUrl } from './references.js';
+
+const markup = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+
 export const maxAttempts = 5;
 const retryDelays = [60_000, 300_000, 900_000, 3_600_000, 7_200_000];
 
@@ -13,10 +17,12 @@ function signedUpEmail(order, kind, env) {
   const design = details.designName;
   const estimate = details.pricing;
   const dollars = amount => '$' + (amount / 100).toFixed(2);
-  const artwork = details.photo ? [details.photo.pair, details.photo.alt, new URL(details.photo.src, env.SITE_ORIGIN)]
-    .filter(Boolean).join('\n') : 'No photograph selected';
+  const savedImage = order.reference_token && new URL(referenceUrl(order.reference_token), env.SITE_ORIGIN).href;
+  const artwork = details.photo ? [details.photo.pair, details.photo.title || details.photo.alt,
+    'Photo ID ' + details.photo.id, savedImage || new URL(details.photo.src, env.SITE_ORIGIN)].filter(Boolean).join('\n') : 'No photograph selected';
   const response = [
     `Request: ${order.id}`, `Signature design: ${design}`, `Inspiration: ${artwork}`,
+    ...(details.originalListing ? [`Original listing: ${details.originalListing.name}`, `Listing ID: ${details.originalListing.id}`] : []),
     `Product: ${details.product}`,
     ...(details.collectionName ? [`Collection: ${details.collectionName}`] : []),
     `Size: ${details.size}`,
@@ -26,7 +32,8 @@ function signedUpEmail(order, kind, env) {
     `Quantity: ${details.quantity}${estimate ? ' ' + estimate.unit + (details.quantity === 1 ? '' : 's') : ''}`,
     ...(estimate?.subtotal != null ? [`Estimated product subtotal: ${dollars(estimate.subtotal)} before shipping and any tax`] : []),
     ...(details.destination ? [`Shipping destination: ${details.destination}`] : []),
-    `Colors: ${details.colors || 'No preference'}`, `Special requests: ${details.special || 'None'}`,
+    `Colors: ${details.colors || 'No preference'}`,
+    ...(details.placement ? [`Color placement: ${details.placement}`] : []), `Special requests: ${details.special || 'None'}`,
     `Desired date: ${details.desiredDate || 'Flexible'}`, `Fulfillment: ${details.fulfillment}`,
     `Preferred payment: ${details.payment}`,
   ];
@@ -36,8 +43,12 @@ function signedUpEmail(order, kind, env) {
        '', 'Keep this request number for your records. No upfront payments or deposits are accepted.',
        'I’ll send you photos of your finished piece for your approval. Full payment is due after you approve the photos and before shipping.', '',
        'Peace and love,', 'Andrew'].join('\n');
+  const html = savedImage ? `<p><strong>Original artwork reference</strong></p>
+    <p><a href="${markup(savedImage)}"><img src="${markup(savedImage)}" width="320" style="max-width:100%;height:auto" alt="${markup(details.photo.alt || 'Original design photograph')}"></a></p>
+    <p><a href="${markup(savedImage)}">Open the saved reference photo</a></p>
+    <div style="white-space:pre-wrap">${markup(text)}</div>` : undefined;
   return { from: env.EMAIL_FROM, to: [owner ? env.EMAIL_OWNER_TO : customer.email],
-    reply_to: owner ? customer.email : env.EMAIL_OWNER_TO, subject, text };
+    reply_to: owner ? customer.email : env.EMAIL_OWNER_TO, subject, text, ...(html ? { html } : {}) };
 }
 
 export async function providerSend(message, key, env, fetcher = fetch) {
@@ -67,7 +78,8 @@ export async function deliverDue(env, { orderId, send = providerSend } = {}) {
       .bind(now + 60_000, lease, id, kind, now, maxAttempts).first();
     if (!job) return;
     try {
-      const order = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
+      const order = await db.prepare(`SELECT *, (SELECT token FROM order_design_references WHERE order_id = orders.id) AS reference_token
+        FROM orders WHERE id = ?`).bind(id).first();
       const providerId = await send(signedUpEmail(order, kind, env), `custom-request/${id}/${kind}`, env);
       await db.prepare('UPDATE order_email SET sent_at = ?, provider_id = ?, lease = NULL WHERE order_id = ? AND kind = ? AND lease = ?')
         .bind(Date.now(), providerId, id, kind, lease).run();

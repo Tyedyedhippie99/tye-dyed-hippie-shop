@@ -43,7 +43,8 @@ async function harness(t) {
       photos: [inspiration, heartInspiration] },
     VERIFIED_PAYMENT_DETAILS: JSON.stringify({ Venmo: { verified: true, instructions: 'Private test instruction.' },
       Zelle: { verified: false, instructions: 'Unverified test instruction.' } }),
-    ASSETS: { fetch: () => new Response('Owner shell') },
+    ASSETS: { fetch: request => new URL(request.url).pathname.startsWith('/assets/')
+      ? new Response(jpeg, { headers: { 'Content-Type': 'image/jpeg' } }) : new Response('Owner shell') },
   };
   const jobs = [];
   const config = { demo: true, owner: () => true, send: local.captureEmail };
@@ -82,7 +83,8 @@ test('request, private attachment, email pair, quote, payment ledger and product
   assert.match(messages[0].text, /No upfront payments or deposits[\s\S]+after you approve the photos/);
   assert.deepEqual(messages[1].to, [owner]);
   assert.equal(messages[1].reply_to, 'customer@example.test');
-  assert.ok(messages[1].text.includes(origin + inspiration.src));
+  assert.match(messages[1].text, /\/api\/design-reference\/[a-f\d-]{36}/);
+  assert.match(messages[1].html, /<img src=/);
 
   const orders = await (await request('/api/owner/orders')).json();
   assert.equal(orders.orders.length, 1);
@@ -251,7 +253,7 @@ test('matching heart shirt requests require two sizes and keep the selected pair
   for (const message of messages) {
     assert.match(message.subject, new RegExp(requestNumber));
     assert.ok(message.text.includes(heartInspiration.pair));
-    assert.ok(message.text.includes(origin + heartInspiration.src));
+    assert.ok(message.text.includes(origin + order.reference));
     assert.ok(message.text.includes(order.details.size));
     assert.ok(message.text.includes(order.details.colors));
   }

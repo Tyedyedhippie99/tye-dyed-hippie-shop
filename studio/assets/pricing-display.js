@@ -55,7 +55,7 @@ live.then(book => {
     card.querySelector('h2').textContent = product.name;
     fillRows(card.querySelector('table'), priceRows(book, id));
     const link = card.querySelector('a');
-    link.href = '/custom/?' + new URLSearchParams({ product: id });
-    link.textContent = priceLabel(book, id).includes('Quote') ? 'Request a Custom Quote' : 'Order Now';
+    link.href = card.dataset.listingPath || '/custom/?' + new URLSearchParams({ product: id });
+    link.textContent = card.dataset.listingPath ? 'View Custom Options' : priceLabel(book, id).includes('Quote') ? 'Request a Custom Quote' : 'Order Now';
   }
 });

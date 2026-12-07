@@ -1,0 +1,32 @@
+name: Deploy storefront update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-order-configuration
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build and test the storefront
+        run: |
+          npx --yes --package=node@24 -- node studio/build.mjs --public-gallery
+          npx --yes --package=node@24 -- node --test studio/orders/*.test.mjs
+      - name: Apply additive database changes and verify the live release
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFARE_API_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_OWNER_TO: ${{ secrets.TDH_ORDER_EMAIL }}
+        run: node .github/scripts/deploy-storefront-update.mjs

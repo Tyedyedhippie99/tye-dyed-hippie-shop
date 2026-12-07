@@ -41,7 +41,7 @@ async function jpegCopy(image, sizes, limit, filename) {
   throw new Error('This photo is too large. Choose a smaller copy and try again.');
 }
 
-async function preparedPhoto(file) {
+export async function preparedPhoto(file) {
   if (!file?.size) throw new Error('Choose a photo to upload.');
   if (file.size > 25_000_000) throw new Error('Choose a photo smaller than 25 MB.');
   const image = await openPhoto(file);

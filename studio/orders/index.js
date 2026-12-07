@@ -1,8 +1,12 @@
 import { handleOrderRequest } from './api.js';
 import { catalog } from './catalog.js';
+import { currentShareMetadata, listingPage } from './listings.js';
+import { listingShell } from './listing-shell.js';
+
+const sharePages = new Map(catalog.shares.map(item => [item.path, item]));
 
 export default {
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
     let path;
     try {
       path = decodeURIComponent(new URL(request.url).pathname);
@@ -11,9 +15,15 @@ export default {
     }
     if (path === '/_worker.js' || path.startsWith('/_worker.js/')) return new Response('Not found', { status: 404 });
     // Route every owner and API request through the Worker, including direct /owner/index.html.
-    if (path === '/owner' || path.startsWith('/owner/') || path.startsWith('/api/')) {
+    if (path === '/owner' || path.startsWith('/owner/') || path.startsWith('/api/') || path.startsWith('/artwork-image/')) {
       return handleOrderRequest(request, { ...env, ORDER_CATALOG: catalog }, ctx);
     }
-    return env.ASSETS.fetch(request);
+    if (path.startsWith('/shop/piece/')) {
+      const page = await listingPage(request, { ...env, ORDER_CATALOG: catalog }, path, listingShell).catch(() => null);
+      if (page) return page;
+    }
+    const asset = await env.ASSETS.fetch(request);
+    const share = request.method === 'GET' && sharePages.get(path);
+    return share ? currentShareMetadata(env, share, asset).catch(() => asset) : asset;
   },
 };

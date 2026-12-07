@@ -182,7 +182,7 @@ export function photoSelection(photo, defaults = {}) {
 
 export function orderLink(selection = {}) {
   const query = new URLSearchParams();
-  for (const key of ['product', 'design', 'photo', 'collection']) {
+  for (const key of ['product', 'design', 'photo', 'collection', 'listing']) {
     if (selection[key]) query.set(key, selection[key]);
   }
   return query.size ? `/custom/?${query}` : '/custom/';

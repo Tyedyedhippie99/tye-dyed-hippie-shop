@@ -84,3 +84,58 @@ CREATE TABLE IF NOT EXISTS storefront_pricing (
   version INTEGER NOT NULL,
   settings TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS shop_listings (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL CHECK (status IN ('draft','available','sold','reference','archived')),
+  name TEXT NOT NULL,
+  description TEXT NOT NULL,
+  product TEXT NOT NULL,
+  design TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT '',
+  option_id TEXT NOT NULL DEFAULT '',
+  size TEXT NOT NULL DEFAULT '',
+  quantity INTEGER NOT NULL DEFAULT 0,
+  price INTEGER,
+  custom INTEGER NOT NULL DEFAULT 1,
+  edit_key TEXT NOT NULL,
+  photo_ids TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS shop_listing_status ON shop_listings(status, created_at DESC);
+CREATE TABLE IF NOT EXISTS shop_listing_photos (
+  id TEXT PRIMARY KEY,
+  listing_id TEXT NOT NULL REFERENCES shop_listings(id),
+  alt TEXT NOT NULL,
+  published INTEGER NOT NULL DEFAULT 0,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  data BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS shop_listing_photo_parent ON shop_listing_photos(listing_id);
+
+CREATE TABLE IF NOT EXISTS design_reference_images (
+  hash TEXT PRIMARY KEY,
+  mime TEXT NOT NULL,
+  data BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS order_design_references (
+  order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  image_hash TEXT NOT NULL REFERENCES design_reference_images(hash)
+);
+CREATE TABLE IF NOT EXISTS reference_backfill_attempts (
+  order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE,
+  next_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shop_referral_counts (
+  day TEXT NOT NULL,
+  listing_id TEXT NOT NULL,
+  channel TEXT NOT NULL,
+  visits INTEGER NOT NULL DEFAULT 0,
+  shares INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, listing_id, channel)
+);

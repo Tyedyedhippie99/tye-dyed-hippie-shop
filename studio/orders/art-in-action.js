@@ -80,7 +80,7 @@ function galleryJpeg(buffer, maxEdge) {
   requireInput(false, invalid);
 }
 
-async function photoField(form, key, limit, maxEdge) {
+export async function photoField(form, key, limit, maxEdge) {
   const file = form.get(key);
   requireInput(file instanceof File && file.size && file.type === 'image/jpeg', 'Choose a photo to upload.');
   requireInput(file.size <= limit, 'That photo is too large. Try another copy.', 413);

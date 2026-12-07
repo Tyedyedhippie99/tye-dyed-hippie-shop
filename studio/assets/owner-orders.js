@@ -22,16 +22,31 @@ async function api(path, data) {
   return result;
 }
 
+let productionView = new URLSearchParams(location.search).get('view') === 'production';
+
 async function loadList(offset = 0) {
-  const result = await api(`/api/owner/orders?offset=${offset}`);
+  const result = await api(`/api/owner/orders?offset=${offset}${productionView ? '&view=production' : ''}`);
   statusLine.textContent = result.demo ? 'Private test preview. Email is captured locally.' : '';
-  list.innerHTML = `${result.orders.length ? `<ul class="owner-request-list">${result.orders.map(order =>
-    `<li><a href="?request=${encodeURIComponent(order.id)}"><strong>${escape(order.name)}</strong>
-      <span>${escape(order.id)} · ${escape(order.design)}</span><span>${escape(order.status)}</span></a></li>`).join('')}</ul>`
-    : '<p>No custom requests yet.</p>'}
+  list.innerHTML = `<div class="owner-paging"><button class="button ${productionView ? 'secondary' : ''}" type="button" data-order-view="all"
+    aria-pressed="${!productionView}">All Requests</button><button class="button ${productionView ? '' : 'secondary'}" type="button" data-order-view="production"
+    aria-pressed="${productionView}">Production Queue</button></div>
+    ${result.orders.length ? `<ul class="owner-request-list">${result.orders.map(order =>
+      `<li><a class="order-with-reference" href="?request=${encodeURIComponent(order.id)}${productionView ? '&view=production' : ''}">
+        ${order.reference ? `<img src="${escape(order.reference)}" alt="${escape(order.alt)}" loading="lazy">` : ''}
+        <div><strong>${escape(order.design || order.name)}</strong><span>${escape(order.id)} · ${escape(order.name)}</span>
+        <span>${escape([order.production, order.size, order.quantity ? 'Qty ' + order.quantity : ''].filter(Boolean).join(' · '))}</span>
+        ${order.colors ? `<span>Colors: ${escape(order.colors)}</span>` : ''}
+        ${order.placement ? `<span>Color placement: ${escape(order.placement)}</span>` : ''}
+        ${order.instructions ? `<span>Instructions: ${escape(order.instructions)}</span>` : ''}
+        <span>${escape(order.status)}</span></div></a></li>`).join('')}</ul>`
+    : `<p>${productionView ? 'No confirmed orders in production.' : 'No custom requests yet.'}</p>`}
     <div class="owner-paging">
       ${offset > 0 ? `<button class="button secondary" data-offset="${Math.max(offset - 25, 0)}">Previous requests</button>` : ''}
       ${result.next === null ? '' : `<button class="button secondary" data-offset="${result.next}">Next requests</button>`}</div>`;
+  for (const button of list.querySelectorAll('[data-order-view]')) button.addEventListener('click', () => {
+    productionView = button.dataset.orderView === 'production';
+    loadList().catch(showError);
+  });
   for (const button of list.querySelectorAll('[data-offset]')) {
     button.addEventListener('click', () => loadList(Number(button.dataset.offset)).catch(showError));
   }
@@ -47,6 +62,9 @@ function fields(details) {
     ...(estimate.subtotal == null ? [] : [['Estimated product subtotal', money(estimate.subtotal)]]),
   ] : [];
   const rows = [
+    ...(details.originalListing ? [['Original listing', details.originalListing.name], ['Listing ID', details.originalListing.id],
+      ['Original design', details.originalListing.designName]] : []),
+    ...(details.photo ? [['Reference photo ID', details.photo.id]] : []),
     ['Signature design', details.designName], ['Garment or product', details.product],
     ...(details.collectionName ? [['Collection', details.collectionName]] : []),
     ['Size', details.size],
@@ -54,7 +72,7 @@ function fields(details) {
     ...(details.waist ? [['Waist', `${details.waist} in`]] : []),
     ...(details.inseam ? [['Inseam', `${details.inseam} in`]] : []),
     ['Quantity', estimate ? `${details.quantity} ${estimate.unit}${details.quantity === 1 ? '' : 's'}` : details.quantity], ...pricing, ['Preferred colors', details.colors],
-    ['Special requests', details.special], ['Desired date', details.desiredDate],
+    ['Color placement', details.placement], ['Special requests', details.special], ['Desired date', details.desiredDate],
     ['Fulfillment', details.fulfillment], ...(details.destination ? [['Shipping destination', details.destination]] : []), ['Preferred payment', details.payment],
   ];
   return `<dl class="order-summary">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value || '—')}</dd></div>`).join('')}</dl>`;
@@ -176,7 +194,11 @@ async function showOrder(id, notice = '') {
   const { order, productionStages, approvalStages, shippingStages, outcomes, methods, paymentDetails, demo } = await api(base);
   const { customer, details } = order;
   const tel = customer.phone.replace(/[^\d+]/g, '');
-  panel.innerHTML = `<h2>${escape(order.id)}</h2><p class="order-timestamp">Received ${date(order.createdAt)}</p>
+  const picture = details.photo ? `<figure class="selected-inspiration"><img src="${escape(order.reference || details.photo.src)}"
+    alt="${escape(details.photo.alt)}"><figcaption>Original reference · ${escape([details.photo.pair, details.photo.title || details.photo.alt, details.photo.id].filter(Boolean).join(' · '))}</figcaption></figure>` : '';
+  panel.innerHTML = `<section class="production-sheet"><h1>Production Sheet · ${escape(order.id)}</h1>
+    <p>${escape(order.status)}</p>${picture}${fields(details)}</section>
+    <h2>${escape(order.id)}</h2><button class="button secondary" id="print-production" type="button">Print Production Sheet</button><p class="order-timestamp">Received ${date(order.createdAt)}</p>
     <p class="order-stage"><strong>Current stage</strong> · ${escape(order.status)}</p>
     <section class="owner-block" aria-labelledby="customer-heading"><h3 id="customer-heading">${escape(customer.name)}</h3>
       <p>Preferred contact: ${escape(customer.contact)}</p>
@@ -184,7 +206,7 @@ async function showOrder(id, notice = '') {
         <a class="text-link" href="tel:${escape(tel)}">Call ${escape(customer.phone)}</a>
         <a class="text-link" href="sms:${escape(tel)}">Send a text</a></div>
       ${fields(details)}
-      ${details.photo ? `<figure class="selected-inspiration"><img src="${escape(details.photo.src)}" alt="${escape(details.photo.alt)}"><figcaption>Selected inspiration · ${escape([details.photo.pair, details.photo.title || details.photo.alt].filter(Boolean).join(' · '))}</figcaption></figure>` : ''}
+      ${picture}
       ${order.attachments.length ? `<h4>Reference photographs</h4><div class="owner-references">${order.attachments.map((photo, index) =>
         `<a href="${base}/photos/${encodeURIComponent(photo.id)}"><img loading="lazy" src="${base}/photos/${encodeURIComponent(photo.id)}" alt="Customer reference photograph ${index + 1}"></a>`).join('')}</div>` : ''}
       <h4>Email notifications</h4><ul>${order.emails.map(email => {
@@ -198,6 +220,7 @@ async function showOrder(id, notice = '') {
     ${paySection(order, methods, paymentDetails)}
     ${shippingSection(order, shippingStages, outcomes)}`;
   panel.hidden = false;
+  panel.querySelector('#print-production').addEventListener('click', () => window.print());
   if (notice) statusLine.textContent = notice;
 
   function bindAction(element, eventName, send, message) {

@@ -1,6 +1,9 @@
 import { checkOwner, checkTurnstile } from './access.js';
 import { currentPricing, pricedOrder, pricingRoute } from './pricing-store.js';
 import { handleArtInAction } from './art-in-action.js';
+import { listingApi, listingImageData, listingReference } from './listings.js';
+import { imageType, preserveLegacyReferences, referenceImage, referenceStatements, referenceUrl } from './references.js';
+import { orderChannel, recordReferral, referralReport } from './referrals.js';
 import { emailPattern, json, limitedRequest, privateHeaders, readForm, RequestError, requireInput, value } from './request.js';
 import { deliverDue, maxAttempts } from './notifications.js';
 import { approvalStages, customerApproved, outcomes, parseManagement, paymentBalance, productionStages, quoteTotal, shippingStages, workflowStatus } from './workflow.js';
@@ -13,14 +16,6 @@ function choose(source, key, label, choices) {
   const string = value(source, key, label, 64);
   requireInput(choices.includes(string), `Select a valid ${label}.`);
   return string;
-}
-
-function imageType(bytes) {
-  const begins = (...header) => header.every((byte, index) => bytes[index] === byte);
-  if (begins(255, 216, 255)) return 'image/jpeg';
-  if (begins(137, 80, 78, 71, 13, 10, 26, 10)) return 'image/png';
-  if (begins(82, 73, 70, 70) && [87, 69, 66, 80].every((byte, index) => bytes[index + 8] === byte)) return 'image/webp';
-  return null;
 }
 
 function measurement(form, name) {
@@ -68,12 +63,12 @@ function productInput(form, products) {
   };
 }
 
-function orderInput(form, catalog, pricing) {
+function orderInput(form, catalog, pricing, reference) {
   const designId = value(form, 'design', 'signature design', 64);
   const design = catalog.designs.find(item => item.id === designId);
   requireInput(pricing || design, 'Select a signature design.');
   const photoId = value(form, 'inspiration', 'inspiration photograph', 64, false);
-  const photo = catalog.photos.find(item => item.id === photoId);
+  const photo = reference?.photo || catalog.photos.find(item => item.id === photoId);
   requireInput(!photoId || photo, 'Choose a photograph from the inspiration gallery.');
 
   const email = value(form, 'email', 'email address', 254);
@@ -81,25 +76,42 @@ function orderInput(form, catalog, pricing) {
   const desiredDate = value(form, 'desiredDate', 'desired completion date', 10, false);
   const quantity = Number(value(form, 'quantity', 'quantity', 3));
   const fulfillment = choose(form, 'fulfillment', 'fulfillment method', ['Shipping', 'Local pickup']);
-  const product = pricing ? pricedOrder(form, pricing, quantity, fulfillment) : productInput(form, catalog.products);
+  let product;
+  if (reference?.intent === 'ready') {
+    requireInput(quantity > 0 && quantity <= reference.quantity && reference.priceMinor > 0, 'Check the quantity available on this listing.');
+    product = { productId: reference.product, product: reference.name, designId: reference.design,
+      designName: pricing.book.designs[reference.design] || 'Original piece', size: reference.size || null,
+      destination: value(form, 'destination', 'shipping ZIP code or destination', 120, fulfillment === 'Shipping'),
+      pricing: { base: reference.priceMinor * quantity, subtotal: reference.priceMinor * quantity, unit: 'item',
+        quantity, version: pricing.version, limited: [] } };
+  } else product = pricing ? pricedOrder(form, pricing, quantity, fulfillment) : productInput(form, catalog.products);
   if (pricing && product.productId === 'overalls') Object.assign(product, { waist: measurement(form, 'waist'), inseam: measurement(form, 'inseam') });
   requireInput(emailPattern.test(email), 'Enter a valid email address.');
   requireInput(/^\+?[\d\s().-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 7, 'Enter a valid phone number.');
   requireInput(Number.isInteger(quantity) && quantity >= 1 && quantity <= 999, 'Enter a quantity between 1 and 999.');
   if (product.productId === 'two-hearts-become-one') {
     if (!pricing) requireInput(quantity === 2 && designId === 'hearts', 'Choose two matching heart shirts.');
-    requireInput(!photo || photo.pair, 'Choose a photograph from the matching heart shirt examples.');
+    requireInput(!photo || photo.pair || reference, 'Choose a photograph from the matching heart shirt examples.');
   }
   if (desiredDate) {
     const date = new Date(desiredDate + 'T00:00:00Z');
     requireInput(/^\d{4}-\d\d-\d\d$/.test(desiredDate) && !Number.isNaN(date.valueOf()) &&
       date.toISOString().slice(0, 10) === desiredDate, 'Select a valid completion date.');
   }
+  const fallback = photo ? (catalog.shares?.find(item => item.id === 'art:' + photo.id) ||
+    { id: photo.id, name: photo.title || photo.alt, referenceDesign: photo.design }) : null;
+  const original = reference || fallback;
+  const originListing = original ? { id: original.id, name: original.name, path: original.path || null,
+    designId: original.referenceDesign || null,
+    designName: pricing?.book.designs[original.referenceDesign] || catalog.designs.find(item => item.id === original.referenceDesign)?.name || null,
+    availability: original.availability || null, priceMinor: original.priceMinor ?? null, intent: original.intent || 'custom' } : null;
+  const tracked = reference?.trackId || (photo ? 'art:' + photo.id : design ? 'design:' + design.id : 'offer:' + product.productId);
   return {
     customer: { name: value(form, 'name', 'customer name', 100), email, phone,
       contact: choose(form, 'contact', 'contact method', ['Email', 'Text', 'Phone call']) },
     details: { designId, designName: design?.name, photo: photo || null, ...product,
-      quantity, colors: value(form, 'colors', 'preferred colors', 240, false),
+      quantity, originalListing: originListing, attribution: { listing: tracked, channel: orderChannel(form.get('referral')) },
+      colors: value(form, 'colors', 'preferred colors', 240, false), placement: value(form, 'placement', 'preferred color placement', 400, false),
       special: value(form, 'special', 'special requests', 2000, false), desiredDate,
       fulfillment,
       payment: choose(form, 'payment', 'payment method', methods) },
@@ -145,14 +157,20 @@ async function orderRoute(request, env, services) {
   requireInput(services.demo || (typeof token === 'string' && await checkTurnstile(token, env, env.SITE_ORIGIN)),
     'Please complete the spam check and try again.');
   const pricing = env.ORDER_CATALOG.priced ? await currentPricing(env) : null;
-  const { customer, details } = orderInput(form, env.ORDER_CATALOG, pricing);
+  const reference = await listingReference(env, value(form, 'listing', 'original listing', 120, false),
+    value(form, 'inspiration', 'inspiration photograph', 64, false), value(form, 'intent', 'request type', 12, false));
+  const { customer, details } = orderInput(form, env.ORDER_CATALOG, pricing, reference);
   const files = await orderPhotos(form, 'references');
   const id = 'TDH-' + crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();
   const now = Date.now();
+  const image = await listingImageData(env, reference);
+  const snapshot = details.photo && (image || env.ASSETS)
+    ? await referenceStatements(env, id, details.photo, image) : [];
   try {
     await db.batch([
       db.prepare('INSERT INTO orders (id, request_key, created_at, customer, details) VALUES (?, ?, ?, ?, ?)')
         .bind(id, key, now, JSON.stringify(customer), JSON.stringify(details)),
+      ...snapshot,
       ...files.map(photo => db.prepare('INSERT INTO order_photos (id, order_id, mime, size, data) VALUES (?, ?, ?, ?, ?)')
         .bind(photo.id, id, photo.mime, photo.size, photo.data)),
       ...(env.EMAIL_CUSTOMER_CONFIRMATION === 'false' ? ['owner'] : ['owner', 'customer'])
@@ -191,7 +209,8 @@ async function orderDetails(db, order) {
   const paid = payments.results.reduce((sum, payment) => sum + (payment.confirmed_at ? payment.amount : 0), 0);
   const balance = paymentBalance(management, paid, payments.results.some(payment => !payment.confirmed_at));
   return { id, createdAt: order.created_at, version: order.version, customer: JSON.parse(order.customer),
-    details: JSON.parse(order.details), status: workflowStatus(management, balance), management, attachments: attachments.results,
+    details: JSON.parse(order.details), reference: order.reference_token ? referenceUrl(order.reference_token) : null,
+    status: workflowStatus(management, balance), management, attachments: attachments.results,
     artwork: artwork.results, payments: payments.results, emails: emails.results, balance };
 }
 
@@ -293,15 +312,24 @@ async function ownerApi(request, env, pathname, ctx, services) {
   const db = env.ORDERS_DB;
   requireInput(db, 'Order storage hasn’t been configured.', 503);
   if (pathname === '/api/owner/orders' && request.method === 'GET') {
-    const offset = new URL(request.url).searchParams.get('offset') || '0';
+    const params = new URL(request.url).searchParams;
+    const offset = params.get('offset') || '0';
+    const queue = params.get('view') === 'production';
     requireInput(/^\d{1,6}$/.test(offset), 'Invalid page.');
+    if (env.ASSETS) ctx.waitUntil(preserveLegacyReferences(env).catch(() => {}));
     const { results } = await db.prepare(`SELECT id, created_at, customer, details, status, management,
+      (SELECT token FROM order_design_references WHERE order_id = orders.id) AS reference_token,
       (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = orders.id AND confirmed_at IS NOT NULL) AS paid
-      FROM orders ORDER BY created_at DESC, id DESC LIMIT 26 OFFSET ?`).bind(Number(offset)).all();
+      FROM orders ${queue ? "WHERE COALESCE(json_extract(management, '$.outcome'), CASE WHEN status IN ('Completed','Cancelled') THEN status ELSE 'Open' END) = 'Open' AND COALESCE(json_extract(management, '$.shippingStatus'), status) <> 'Shipped' AND COALESCE(json_extract(management, '$.productionStatus'), status) IN ('Details and Price Confirmed','Order Confirmed','In Production','Artwork Finished')" : ''}
+      ORDER BY created_at ${queue ? 'ASC' : 'DESC'}, id DESC LIMIT 26 OFFSET ?`).bind(Number(offset)).all();
     return json({ orders: results.slice(0, 25).map(order => {
       const management = parseManagement(order);
+      const details = JSON.parse(order.details);
       return { id: order.id, createdAt: order.created_at, name: JSON.parse(order.customer).name,
-        design: JSON.parse(order.details).designName, status: workflowStatus(management, paymentBalance(management, order.paid, false)) };
+        reference: order.reference_token ? referenceUrl(order.reference_token) : details.photo?.src,
+        alt: details.photo?.alt, production: details.product, size: details.size, quantity: details.quantity,
+        colors: details.colors, placement: details.placement, instructions: details.special,
+        design: details.originalListing?.name || details.designName, status: workflowStatus(management, paymentBalance(management, order.paid, false)) };
     }),
       next: results.length > 25 ? Number(offset) + 25 : null, demo: Boolean(env.DEMO_MARKER) });
   }
@@ -309,7 +337,8 @@ async function ownerApi(request, env, pathname, ctx, services) {
   const path = pathname.match(/^\/api\/owner\/orders\/(TDH-[A-F\d]{16})(?:\/(payments|photos|artwork-photos|retry-email)(?:\/([a-f\d-]{36})(\/confirm)?)?)?$/);
   requireInput(path, 'Order page not found.', 404);
   const [, id, action, item, confirm] = path;
-  const order = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
+  const order = await db.prepare(`SELECT *, (SELECT token FROM order_design_references WHERE order_id = orders.id) AS reference_token
+    FROM orders WHERE id = ?`).bind(id).first();
   requireInput(order, 'Order not found.', 404);
   if ((action === 'photos' || action === 'artwork-photos') && item && !confirm && request.method === 'GET') {
     const table = action === 'photos' ? 'order_photos' : 'completed_order_photos';
@@ -319,6 +348,13 @@ async function ownerApi(request, env, pathname, ctx, services) {
       'Content-Disposition': 'inline', 'Content-Security-Policy': "default-src 'none'; sandbox" } });
   }
   if (!action && request.method === 'GET') {
+    if (!order.reference_token && env.ASSETS) {
+      const photo = JSON.parse(order.details).photo;
+      if (photo) try {
+        await db.batch(await referenceStatements(env, id, photo));
+        order.reference_token = (await db.prepare('SELECT token FROM order_design_references WHERE order_id = ?').bind(id).first())?.token;
+      } catch {}
+    }
     const detail = await orderDetails(db, order);
     const paymentDetails = detail.management.approvalStatus === customerApproved ? verifiedDetails(env) : {};
     return json({ order: detail, paymentDetails, productionStages, approvalStages, shippingStages, outcomes, methods,
@@ -380,12 +416,25 @@ export async function handleOrderRequest(request, env, ctx, services = {}) {
         pathname === '/api/owner/art-in-action' || pathname.startsWith('/api/owner/art-in-action/')) {
       return await handleArtInAction(request, env, pathname, services);
     }
+    if (pathname === '/api/listings' || pathname === '/api/owner/listings' || pathname.startsWith('/api/owner/listing-photo/') ||
+        pathname.startsWith('/artwork-image/')) return await listingApi(request, env, pathname, ownerApiPath);
+    const savedPhoto = pathname.match(/^\/api\/design-reference\/([a-f\d-]{36})$/)?.[1];
+    if (savedPhoto && ['GET', 'HEAD'].includes(request.method)) {
+      requireInput(env.ORDERS_DB, 'Photograph not found.', 404);
+      return await referenceImage(env.ORDERS_DB, savedPhoto, request.method);
+    }
+    if (pathname === '/api/shop-referral') return await recordReferral(request, env);
+    if (ownerApiPath && pathname === '/api/owner/shop-referrals' && request.method === 'GET') return await referralReport(env);
     if (pathname === '/api/pricing' || pathname === '/api/owner/pricing') return await pricingRoute(request, env, ownerApiPath);
     if (ownerApiPath) return await ownerApi(request, env, pathname, ctx, services);
     if (pathname === '/api/custom/config' && request.method === 'GET') {
       const pricing = env.ORDER_CATALOG.priced ? await currentPricing(env) : null;
-      return json({ enabled: services.demo || isEnabled(env), demo: Boolean(services.demo), pricing,
-        siteKey: services.demo ? null : env.TURNSTILE_SITE_KEY || null, catalog: env.ORDER_CATALOG });
+      const params = new URL(request.url).searchParams;
+      const reference = await listingReference(env, params.get('listing')?.slice(0, 120), params.get('photo')?.slice(0, 64), params.get('intent'));
+      if (reference) delete reference.data;
+      const { shares, categories, ...catalog } = env.ORDER_CATALOG;
+      return json({ enabled: services.demo || isEnabled(env), demo: Boolean(services.demo), pricing, reference,
+        siteKey: services.demo ? null : env.TURNSTILE_SITE_KEY || null, catalog });
     }
     if (pathname === '/api/custom/requests' && request.method === 'POST') {
       const { requestNumber, created } = await orderRoute(request, env, services);

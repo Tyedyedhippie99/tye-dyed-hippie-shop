@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { handleOrderRequest } from './api.js';
+import { listingPage } from './listings.js';
+import { preserveLegacyReferences } from './references.js';
+import { previewDatabase } from './preview-db.mjs';
+
+const origin = 'https://shop.example.test';
+const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAsICAoIBwsKCQoNDAsNERwSEQ8PESIZGhQcKSQrKigkJyctMkA3LTA9MCcnOEw5PUNFSElIKzZPVU5GVEBHSEX/2wBDAQwNDREPESESEiFFLicuRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUX/wAARCAAYABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAUG/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AmwGxUQAH/9k=', 'base64');
+const photo = { id: 'gallery-001', title: 'Original heart artwork', src: '/assets/portfolio/heart.webp', alt: 'Rainbow heart', design: 'hearts', product: 'shirt' };
+const share = { id: 'design:hearts', path: '/designs/hearts/', name: 'Hearts', photo: photo.id, photos: [photo.id], product: 'shirt', design: 'hearts' };
+const fields = values => {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(values)) body.set(key, value);
+  return body;
+};
+function inquiry(values) {
+  return fields({ requestKey: crypto.randomUUID(), pricingVersion: '0', name: 'Test Shopper', email: 'shopper@example.test',
+    phone: '555-010-1234', contact: 'Email', product: 'shirt', design: 'hearts', size: 'M',
+    quantity: '1', fulfillment: 'Local pickup', payment: 'Venmo', colors: 'Purple and turquoise',
+    placement: 'Turquoise on the outside', special: 'Darker background', ...values });
+}
+
+async function harness(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'tye-listing-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const { database } = previewDatabase(directory);
+  const mail = [];
+  const jobs = [];
+  const env = { ORDERS_DB: database, SITE_ORIGIN: origin, EMAIL_FROM: 'studio@example.test', EMAIL_OWNER_TO: 'owner@example.test',
+    ORDER_CATALOG: { priced: true, designs: [{ id: 'hearts', name: 'Hearts' }], photos: [photo], shares: [share], categories: [] },
+    ASSETS: { fetch: request => new URL(request.url).pathname === photo.src ? new Response(jpeg) : new Response('Unavailable', { status: 404 }) } };
+  const signedIn = { demo: true, owner: () => true, send: async message => { mail.push(message); return crypto.randomUUID(); } };
+  function request(path, body, signed = true) {
+    const headers = { Origin: origin };
+    if (body && !(body instanceof FormData)) {
+      body = JSON.stringify(body);
+      headers['Content-Type'] = 'application/json';
+    }
+    return handleOrderRequest(new Request(origin + path, { method: body ? 'POST' : 'GET', body, headers }),
+      env, { waitUntil: job => jobs.push(job) }, signed ? signedIn : {});
+  }
+  return { env, database, request, jobs, mail };
+}
+
+function edit(values = {}, upload = true) {
+  const form = fields({ editKey: crypto.randomUUID(), name: 'Rainbow and Black Heart',
+    description: 'A hand-dyed heart with a dark background.', status: 'available', product: 'shirt', design: 'hearts',
+    price: '72.00', quantity: '1', listedSize: 'M', custom: 'on', ...values });
+  if (upload) {
+    form.set('photo0', new File([jpeg], 'artwork.jpg', { type: 'image/jpeg' }));
+    form.set('alt0', 'First rainbow heart shirt');
+  }
+  return form;
+}
+
+test('owner listings have stable links, public photo previews and separate draft access', async t => {
+  const { request, env } = await harness(t);
+  assert.equal((await request('/api/owner/listings', edit(), false)).status, 403);
+  const response = await request('/api/owner/listings', edit());
+  assert.equal(response.status, 201, await response.clone().text());
+  const { listing } = await response.json();
+  assert.equal(listing.path, '/shop/piece/rainbow-and-black-heart/');
+  const oldPhoto = listing.photos[0];
+  assert.equal((await request(oldPhoto.src, undefined, false)).headers.get('content-type'), 'image/jpeg');
+  const read = new Request(origin + listing.path);
+  const shell = 'TDH_LISTING_TITLE TDH_LISTING_DESCRIPTION TDH_LISTING_PATH TDH_LISTING_PHOTO TDH_LISTING_SOCIAL TDH_LISTING_BODY';
+  const page = await (await listingPage(read, env, listing.path, shell)).text();
+  assert.match(page, /72\.00/);
+  assert.match(page, new RegExp(oldPhoto.id));
+  const second = await (await request('/api/owner/listings', edit())).json();
+  assert.notEqual(listing.path, second.listing.path);
+  const sold = edit({ id: listing.id, version: String(listing.version), name: 'Renamed Heart', status: 'sold' });
+  const renamed = await (await request('/api/owner/listings', sold)).json();
+  assert.equal(renamed.listing.path, listing.path);
+  assert.notEqual(renamed.listing.photos[0].id, oldPhoto.id);
+  assert.equal((await request(oldPhoto.src, undefined, false)).status, 200);
+  const historical = listing.path + oldPhoto.id + '/';
+  const olderPage = await (await listingPage(new Request(origin + historical), env, historical, shell)).text();
+  assert.match(olderPage, /Sold out/);
+  assert.match(olderPage, /Order This Design/);
+  assert.match(olderPage, new RegExp(oldPhoto.id));
+  assert.equal((await request('/api/custom/config?listing=' + listing.trackId + '&photo=' + oldPhoto.id)).status, 200);
+  assert.equal((await request('/api/custom/config?listing=' + listing.trackId + '&intent=ready')).status, 409);
+  const draft = edit({ id: listing.id, version: String(renamed.listing.version), status: 'draft' }, false);
+  assert.equal((await request('/api/owner/listings', draft)).status, 200);
+  assert.equal(await listingPage(read, env, listing.path, shell), null);
+  assert.equal((await request(oldPhoto.src, undefined, false)).status, 404);
+});
+
+test('orders retain the exact uploaded design in both email roles, detail and production after it is removed', async t => {
+  const { request, jobs, mail, database } = await harness(t);
+  const { listing } = await (await request('/api/owner/listings', edit())).json();
+  const image = listing.photos[0];
+  const original = new Uint8Array(await (await request(image.src)).arrayBuffer());
+  const selected = await (await request('/api/custom/config?listing=' + listing.trackId + '&photo=' + image.id)).json();
+  assert.equal(selected.reference.photo.id, image.id);
+  const body = inquiry({ listing: listing.trackId, inspiration: image.id, referral: 'ig' });
+  body.append('references', new File([jpeg], 'customer-reference.jpg', { type: 'image/jpeg' }));
+  const submitted = await request('/api/custom/requests', body);
+  assert.equal(submitted.status, 201, await submitted.clone().text());
+  const { requestNumber } = await submitted.json();
+  await Promise.all(jobs);
+  const privateUrl = '/api/owner/orders/' + requestNumber;
+  const saved = (await (await request(privateUrl)).json()).order;
+  assert.equal(saved.details.photo.id, image.id);
+  assert.equal(saved.details.originalListing.name, listing.name);
+  assert.equal(saved.details.placement, 'Turquoise on the outside');
+  assert.equal(saved.details.attribution.channel, 'ig');
+  assert.equal(saved.attachments.length, 1);
+  assert.equal(mail.length, 2);
+  for (const message of mail) {
+    assert.ok(message.html.includes(origin + saved.reference));
+    assert.ok(message.text.includes('Color placement: Turquoise on the outside'));
+  }
+  const draft = edit({ id: listing.id, version: '1', name: 'Edited Title', status: 'draft' }, false);
+  assert.equal((await request('/api/owner/listings', draft)).status, 200);
+  assert.equal((await request(image.src, undefined, false)).status, 404);
+  const snapshot = await request(saved.reference, undefined, false);
+  assert.deepEqual(new Uint8Array(await snapshot.arrayBuffer()), original);
+  assert.equal((await request(privateUrl, undefined, false)).status, 403);
+  await database.prepare('UPDATE orders SET management = ? WHERE id = ?')
+    .bind(JSON.stringify({ productionStatus: 'In Production', outcome: 'Open' }), requestNumber).run();
+  const queue = await (await request('/api/owner/orders?view=production')).json();
+  assert.equal(queue.orders[0].reference, saved.reference);
+  assert.equal(queue.orders[0].quantity, 1);
+  const history = (await (await request(privateUrl)).json()).order;
+  assert.equal(history.details.originalListing.name, listing.name);
+});
+
+test('static design requests use their exact catalog photo and support referral and historical backfill', async t => {
+  const { request, database, env, jobs } = await harness(t);
+  assert.equal((await request('/api/custom/config?listing=design:hearts&photo=made-up')).status, 404);
+  const order = await request('/api/custom/requests', inquiry({ listing: share.id, inspiration: photo.id, referral: 'fb' }));
+  assert.equal(order.status, 201, await order.clone().text());
+  const { requestNumber } = await order.json();
+  await Promise.all(jobs);
+  const details = (await (await request('/api/owner/orders/' + requestNumber)).json()).order;
+  assert.equal(details.details.photo.id, photo.id);
+  assert.equal(details.details.originalListing.id, share.id);
+  await database.prepare('DELETE FROM order_design_references WHERE order_id = ?').bind(requestNumber).run();
+  await preserveLegacyReferences(env);
+  assert.ok(await database.prepare('SELECT token FROM order_design_references WHERE order_id = ?').bind(requestNumber).first());
+  assert.equal((await request('/api/shop-referral', { id: share.id, event: 'visit', channel: 'fb' })).status, 202);
+  assert.equal((await request('/api/shop-referral', { id: share.id, event: 'share', channel: 'fb' })).status, 202);
+  await database.prepare('UPDATE orders SET management = ? WHERE id = ?').bind('{"outcome":"Completed"}', requestNumber).run();
+  await database.prepare('INSERT INTO payments (id, order_id, method, amount, recorded_at, confirmed_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), requestNumber, 'Venmo', 4000, Date.now(), Date.now()).run();
+  const report = await (await request('/api/owner/shop-referrals')).json();
+  assert.deepEqual(report.items[0], { id: share.id, channel: 'fb', title: 'Hearts', visits: 1, shares: 1, inquiries: 1, completed: 1, confirmedCents: 4000 });
+});

@@ -3,6 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { studio, categories, products, gallery } from './content/store.mjs';
 import { designsWithPhotos, signatureDesigns, storefrontPhotos } from './content/designs.mjs';
 import { approvedStorefrontPhotos, artistChoice, customProducts, flagships, heartPairName, photoSelection, storefrontOffers } from './content/storefront.mjs';
+import { shareCatalog, stockPhotos } from './content/sharing.mjs';
 import { portfolioCategories } from './portfolio.mjs';
 import { layout, pages } from './site.mjs';
 
@@ -58,7 +59,7 @@ for (const product of products) {
   requireValue(slugPattern.test(product.slug) && typeof product.id === 'string' && product.id.trim(),
     `Invalid slug or ID for ${name}.`);
   requireValue(['draft', 'available', 'sold'].includes(product.status), `Invalid status for ${name}.`);
-  const published = product.status === 'available' || (product.status === 'sold' && product.showInGallery);
+  const published = product.status === 'available' || product.status === 'sold';
   if (!published) continue;
 
   requireValue(product.name?.trim() && product.description?.trim(), `Name and description are required for ${name}.`);
@@ -161,7 +162,10 @@ for (const item of imported) {
   if (item.displayDefault) archive.push({ ...item, src, variants });
 }
 
-const documents = pages(archive, { privatePreview, publicGallery });
+const portfolio = storefrontPhotos(archive);
+const designs = designsWithPhotos(portfolio);
+const shares = shareCatalog(portfolio, designs, products);
+const documents = pages(archive, { privatePreview, publicGallery, sharing: shares });
 unique(documents.map(page => page.path), 'Page paths');
 const controlFiles = publicGallery ? {
   '_headers': '/*\n  X-Content-Type-Options: nosniff\n/owner/*\n  X-Robots-Tag: noindex, nofollow\n',
@@ -191,13 +195,19 @@ for (const page of documents) {
 for (const [name, contents] of Object.entries(controlFiles)) await writeFile(join(output, name), contents);
 const worker = join(output, '_worker.js');
 await mkdir(worker);
-for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js', 'request.js', 'art-in-action.js', 'pricing-store.js']) {
+for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js', 'request.js', 'art-in-action.js', 'pricing-store.js', 'listings.js', 'references.js', 'referrals.js']) {
   await cp(join(root, 'orders', name), join(worker, name));
 }
 await cp(join(assets, 'pricing.js'), join(worker, 'pricing.js'));
-const portfolio = storefrontPhotos(archive);
-const designs = designsWithPhotos(portfolio);
-const references = new Map(portfolio.filter(photo => photo.category !== 'process').map(photo => [photo.id, photo]));
+await cp(join(assets, 'share-markup.js'), join(worker, 'share-markup.js'));
+const template = layout({ title: 'TDH_LISTING_TITLE', description: 'TDH_LISTING_DESCRIPTION', path: '/TDH_LISTING_PATH',
+  body: 'TDH_LISTING_BODY', image: '/TDH_LISTING_PHOTO', imageAlt: 'TDH_LISTING_ALT',
+  socialProduct: 'TDH_LISTING_SOCIAL', sharing: 'TDH_LISTING_TRACK', active: 'shop' }, { launch: publicGallery });
+await writeFile(join(worker, 'listing-shell.js'), `export const listingShell = ${JSON.stringify(template
+  .replaceAll('https://shop.tyedyedhippie.com/TDH_LISTING_PATH', 'https://shop.tyedyedhippie.comTDH_LISTING_PATH')
+  .replaceAll('https://shop.tyedyedhippie.com/TDH_LISTING_PHOTO', 'TDH_LISTING_PHOTO'))};\n`);
+const stock = new Map(stockPhotos(products).map(photo => [photo.id, photo]));
+const references = new Map([...portfolio.filter(photo => photo.category !== 'process').map(photo => [photo.id, photo]), ...stock]);
 if (privatePreview || publicGallery) {
   for (const id of [...storefrontOffers.map(offer => offer.photo).filter(Boolean), ...flagships.flatMap(collection => collection.photoIds),
     ...signatureDesigns.flatMap(design => design.photoIds)]) {
@@ -207,10 +217,12 @@ if (privatePreview || publicGallery) {
 const catalog = {
   priced: true,
   products: customProducts,
+  shares,
+  categories,
   designs: [artistChoice, ...designs.map(({ id, name }) => ({ id, name }))],
   photos: [...references.values()].map(photo => {
     const { id, src, alt, variants } = photo;
-    const selection = photoSelection(photo);
+    const selection = stock.has(id) ? photo : photoSelection(photo);
     return { id, src, alt, title: photo.title, thumb: variants?.[0]?.src, product: selection.product,
       design: selection.design, collection: selection.collection, pair: heartPairName(photo) };
   }),

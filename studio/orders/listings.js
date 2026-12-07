@@ -1,0 +1,264 @@
+import { html, listingPath, listingPhotoPath, shareTools, slugify, shopOrigin } from './share-markup.js';
+import { photoField } from './art-in-action.js';
+import { currentPricing } from './pricing-store.js';
+import { moneyUSD, priceLabel } from './pricing.js';
+import { json, privateHeaders, readForm, RequestError, requireInput, value } from './request.js';
+
+const slug = /^[a-z\d]+(?:-[a-z\d]+)*$/;
+const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/;
+const states = ['draft', 'available', 'sold', 'reference', 'archived'];
+const statuses = {
+  available: 'Available now', sold: 'Sold out · Original piece',
+  reference: 'Past creation · Made to order', archived: 'Archived creation', draft: 'Draft',
+};
+const variations = 'Every piece is dyed by hand. I can use this photo for inspiration and work in the colors you choose. Your finished piece will have its own variations.';
+
+function listRecord(row) {
+  const photos = JSON.parse(row.photo_ids).map(photo => ({
+    ...photo, src: listingPhotoPath(photo.id), thumb: listingPhotoPath(photo.id), title: row.name,
+    product: row.product, design: row.design, collection: row.option_id,
+  }));
+  return { id: row.id, trackId: 'piece:' + row.slug, slug: row.slug, path: listingPath(row.slug), photos, name: row.name,
+    version: row.version, description: row.description, status: row.status, availability: statuses[row.status],
+    product: row.product, design: row.design, category: row.category, collection: row.option_id, size: row.size,
+    quantity: row.quantity, priceMinor: row.price, custom: Boolean(row.custom) };
+}
+
+async function readListing(db, key) {
+  if (!db || !slug.test(key) || key.length > 80) return null;
+  const row = await db.prepare('SELECT * FROM shop_listings WHERE slug = ?').bind(key).first();
+  return row ? listRecord(row) : null;
+}
+
+const validPhoto = photo => photo && uuid.test(photo.id);
+function referencePhoto(item, photo) {
+  return { ...photo, title: item.name, product: item.product, design: item.design, collection: item.collection };
+}
+
+export async function listingReference(env, requested, photoId = '', intent = '') {
+  if (!requested) return null;
+  if (requested.startsWith('piece:')) {
+    const item = await readListing(env.ORDERS_DB, requested.slice(6));
+    requireInput(item && item.status !== 'draft', 'This listing is unavailable.', 404);
+    const finished = intent === 'ready';
+    requireInput(finished ? item.status === 'available' && item.quantity > 0 : item.custom,
+      finished ? 'This finished piece is no longer available. You can check the listing for custom options.' : 'This artwork isn’t open for custom requests.', 409);
+    let photo = photoId ? item.photos.find(entry => entry.id === photoId) : item.photos[0];
+    let image;
+    if (photoId && uuid.test(photoId) && !photo) {
+      image = await env.ORDERS_DB.prepare('SELECT id, alt, width, height, data FROM shop_listing_photos WHERE id = ? AND listing_id = ? AND published = 1')
+        .bind(photoId, item.id).first();
+      if (image) photo = { id: image.id, alt: image.alt, width: image.width, height: image.height, src: listingPhotoPath(image.id) };
+    }
+    requireInput(validPhoto(photo), 'The selected listing photograph is unavailable.', 404);
+    return { id: item.id, trackId: item.trackId, name: item.name, path: item.path, photo: referencePhoto(item, photo),
+      design: item.design, referenceDesign: item.design, product: item.product, collection: item.collection, size: item.size, quantity: item.quantity,
+      priceMinor: item.priceMinor, availability: item.availability, intent: finished ? 'ready' : 'custom', data: image?.data };
+  }
+  const item = env.ORDER_CATALOG?.shares?.find(entry => entry.id === requested);
+  requireInput(item, 'This artwork link is unavailable.', 404);
+  requireInput(item.custom !== false, 'This artwork isn’t open for custom requests.', 409);
+  const selected = photoId || item.photo;
+  const photo = selected && env.ORDER_CATALOG.photos.find(entry => entry.id === selected);
+  requireInput(!selected || photo && (item.photos || [item.photo]).includes(selected), 'Choose a photograph from this artwork.', 404);
+  return { id: item.id, trackId: item.id, name: item.name, path: item.path, photo: photo || null, design: item.design, referenceDesign: item.referenceDesign || item.design,
+    product: item.product, collection: item.collection, priceMinor: item.priceMinor ?? null, availability: item.availability, intent: 'custom' };
+}
+
+export async function listingImageData(env, reference) {
+  if (!reference?.photo || !uuid.test(reference.photo.id)) return null;
+  return reference.data || (await env.ORDERS_DB.prepare('SELECT data FROM shop_listing_photos WHERE id = ? AND listing_id = ? AND published = 1')
+    .bind(reference.photo.id, reference.id).first())?.data;
+}
+
+function priceOf(item, book) {
+  if (item.status === 'available' && item.priceMinor != null) return moneyUSD(item.priceMinor) + ' plus shipping';
+  return item.custom ? priceLabel(book, item.product, item.design, item.collection) || 'Personal quote' : '';
+}
+
+const orderUrl = (item, photo, intent = '') => '/custom/?' + new URLSearchParams({
+  listing: item.trackId, photo: photo.id, ...(intent ? { intent } : {}),
+});
+
+function listingBody(item, photo, price) {
+  const sharing = current => shareTools({
+    id: item.trackId, name: item.name, path: current ? item.path + current.id + '/' : item.path,
+    description: item.description, availability: item.availability, image: (current || photo).src,
+    price, action: item.status === 'available' ? 'Ask about this piece' : item.custom ? 'Order this design' : 'Explore the shop',
+  }, Boolean(current));
+  const picture = (entry, eager = false) => `<img src="${html(entry.src)}" width="${entry.width}" height="${entry.height}"
+    alt="${html(entry.alt)}" ${eager ? '' : 'loading="lazy"'} decoding="async">`;
+  return `<section class="shell inner-section detail-page" data-track-listing="${html(item.trackId)}">
+    <a class="back-link" href="/shop/">‹ Available Now</a>
+    <div class="product-detail"><div class="product-photos"><figure>${picture(photo, true)}</figure>
+      ${item.photos.filter(entry => entry.id !== photo.id).map(entry => `<figure>${picture(entry)}
+        <figcaption><a href="${item.path + entry.id}/">View this photograph</a>
+        ${item.custom ? `<a class="text-link" href="${html(orderUrl(item, entry))}">Order from this photo</a>` : ''}
+        ${sharing(entry)}</figcaption></figure>`).join('')}</div>
+    <div><p class="eyebrow">${html(item.availability)}</p><h1>${html(item.name)}</h1><p>${html(item.description)}</p>
+      ${price ? `<p class="product-price">${html(price)}</p>` : ''}
+      ${item.size ? `<p>Size ${html(item.size)}</p>` : ''}
+      <div class="storefront-actions">
+        ${item.status === 'available' ? `<a class="button" href="${html(orderUrl(item, photo, 'ready'))}">Ask About This Piece</a>` : ''}
+        ${item.custom ? `<a class="button secondary" href="${html(orderUrl(item, photo))}">Order This Design</a>` : ''}
+        <a class="text-link" href="/shop/">See available creations</a>
+      </div>
+      ${item.custom ? `<p>${variations}</p>` : ''}
+      ${sharing()} ${sharing(photo)}
+    </div></div></section>`;
+}
+
+export async function listingPage(request, env, pathname, shell) {
+  const match = pathname.match(/^\/shop\/piece\/([a-z\d-]+)(?:\/([a-f\d-]{36}))?\/?$/);
+  if (!match) return null;
+  const item = await readListing(env.ORDERS_DB, match[1]);
+  if (!item || item.status === 'draft') return null;
+  const photoId = match[2];
+  let photo = photoId ? item.photos.find(entry => entry.id === photoId) : item.photos[0];
+  if (!photo && photoId) {
+    const old = await env.ORDERS_DB.prepare('SELECT id, alt, width, height FROM shop_listing_photos WHERE id = ? AND listing_id = ? AND published = 1')
+      .bind(photoId, item.id).first();
+    if (old) photo = { ...old, src: listingPhotoPath(old.id) };
+  }
+  if (!photo) return null;
+  if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 });
+  const { book } = await currentPricing(env);
+  const price = priceOf(item, book);
+  const path = photoId ? item.path + photo.id + '/' : item.path;
+  const image = new URL(photo.src, shopOrigin).href;
+  const description = [item.description, price, item.availability].filter(Boolean).join(' · ');
+  const meta = { TDH_LISTING_TITLE: html(item.name), TDH_LISTING_DESCRIPTION: html(description), TDH_LISTING_PATH: html(path),
+    TDH_LISTING_TRACK: html(item.trackId), TDH_LISTING_PHOTO: html(image), TDH_LISTING_ALT: html(photo.alt), TDH_LISTING_SOCIAL: item.status === 'available' && item.priceMinor != null
+      ? `<meta property="product:price:amount" content="${(item.priceMinor / 100).toFixed(2)}"><meta property="product:price:currency" content="USD">` : '',
+    TDH_LISTING_BODY: listingBody(item, photo, price) };
+  const document = shell.replace(/TDH_LISTING_[A-Z]+/g, key => meta[key]);
+  return new Response(request.method === 'HEAD' ? null : document, { headers: {
+    'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache',
+  } });
+}
+
+export async function currentShareMetadata(env, item, asset) {
+  if (!asset.ok || !item?.product || !env.ORDERS_DB || !asset.headers.get('Content-Type')?.includes('text/html')) return asset;
+  const { book } = await currentPricing(env);
+  const price = priceLabel(book, item.product, item.design, item.collection);
+  if (!price) return asset;
+  const description = html([item.description, price + (price.includes('$') ? ' USD, plus shipping' : ''), item.availability].join(' · '));
+  const body = (await asset.text()).replace(/(<meta (?:property="og:description"|name="twitter:description") content=")[^"]*(")/g,
+    (_match, start, end) => start + description + end);
+  const headers = new Headers(asset.headers);
+  for (const name of ['content-length', 'content-encoding', 'etag']) headers.delete(name);
+  headers.set('Cache-Control', 'public, max-age=60');
+  return new Response(body, { status: asset.status, headers });
+}
+
+export async function catalogListings(request, env) {
+  const db = env.ORDERS_DB;
+  if (!db) return json({ listings: [] });
+  const params = new URL(request.url).searchParams;
+  const category = params.get('category') || '';
+  const references = params.get('collection') === 'references';
+  const { results } = await db.prepare(`SELECT * FROM shop_listings WHERE ${references ? "status IN ('reference','sold') AND custom = 1" : "status = 'available' AND quantity > 0"}
+    AND (? = '' OR category = ?) ORDER BY created_at DESC LIMIT 48`).bind(category, category).all();
+  return json({ listings: results.map(row => {
+    const item = listRecord(row);
+    return { path: item.path, name: item.name, image: item.photos[0]?.src, alt: item.photos[0]?.alt,
+      price: item.status === 'available' && item.priceMinor != null ? moneyUSD(item.priceMinor) : item.availability };
+  }) });
+}
+
+async function editListing(request, env) {
+  const db = env.ORDERS_DB;
+  const form = await readForm(request);
+  const key = value(form, 'editKey', 'save key', 36);
+  requireInput(uuid.test(key), 'Reload this page before saving.');
+  const listingId = value(form, 'id', 'listing ID', 36, false);
+  requireInput(!listingId || uuid.test(listingId), 'This listing is unavailable.', 404);
+  const existing = await db.prepare('SELECT * FROM shop_listings WHERE id = ?').bind(listingId || key).first();
+  if (existing?.edit_key === key) return json({ listing: listRecord(existing) });
+  requireInput(!listingId || existing, 'This listing is unavailable.', 404);
+  requireInput(!existing || Number(form.get('version')) === existing.version, 'This listing changed. Reload it before saving.', 409);
+  const name = value(form, 'name', 'listing name', 100);
+  const description = value(form, 'description', 'description', 1600);
+  const status = value(form, 'status', 'availability', 16);
+  const product = value(form, 'product', 'product type', 60);
+  const design = value(form, 'design', 'design', 60);
+  const category = value(form, 'category', 'category', 64, false);
+  const option = value(form, 'option', 'product option', 60, false);
+  const size = value(form, 'listedSize', 'size', 90, false);
+  const custom = form.get('custom') === 'on' || status === 'reference';
+  const priceText = value(form, 'price', 'listing price', 8, false);
+  requireInput(!priceText || /^\d{1,5}(?:\.\d\d?)?$/.test(priceText), 'Enter a valid US dollar price.');
+  const price = priceText ? Math.round(Number(priceText) * 100) : null;
+  const qty = status === 'available' ? Number(form.get('quantity')) : 0;
+  requireInput(states.includes(status) && Number.isInteger(qty) && qty >= 0 && qty <= 999 &&
+    (status !== 'available' || qty > 0 && price > 0), 'Available pieces need a price and quantity.');
+  const { book } = await currentPricing(env);
+  requireInput(Object.hasOwn(book.products, product) && Object.hasOwn(book.designs, design) &&
+    (!category || env.ORDER_CATALOG.categories?.some(item => item.slug === category)) &&
+    (!option || book.products[product].variants?.some(item => item.id === option)), 'Choose a listed product type, design and category.');
+  const previous = existing ? JSON.parse(existing.photo_ids) : [];
+  const retained = new Set(form.getAll('keepPhoto'));
+  const photos = previous.filter(photo => retained.has(photo.id));
+  const uploads = [];
+  for (let index = 0; index < 3; index++) {
+    const field = 'photo' + index;
+    if (!form.get(field)?.size) continue;
+    const image = await photoField(form, field, 550_000, 1600);
+    const photo = { id: crypto.randomUUID(), alt: value(form, 'alt' + index, 'photo description', 200, false) || name,
+      width: image.width, height: image.height };
+    photos.push(photo);
+    uploads.push({ ...photo, data: image.data });
+  }
+  requireInput(photos.length <= 6 && (photos.length > 0 || status === 'draft'), 'Published listings need one to six photos.');
+  const now = Date.now();
+  const id = existing?.id || key;
+  let permanent = existing?.slug || slugify(name);
+  if (!existing) {
+    const taken = await readListing(db, permanent);
+    const reserved = env.ORDER_CATALOG.shares?.some(entry => entry.path === listingPath(permanent));
+    if (taken || reserved) permanent += '-' + id.slice(0, 8);
+  }
+  const values = [key, now, status, name, description, product, design, category, option, size, qty, price, Number(custom), JSON.stringify(photos)];
+  const row = existing ? db.prepare(`UPDATE shop_listings SET edit_key=?, updated_at=?, status=?, name=?, description=?, product=?, design=?,
+    category=?, option_id=?, size=?, quantity=?, price=?, custom=?, photo_ids=?, version=version+1 WHERE id=? AND version=?`)
+    .bind(...values, id, existing.version)
+    : db.prepare(`INSERT INTO shop_listings (id, slug, created_at, edit_key, updated_at, status, name, description, product, design,
+      category, option_id, size, quantity, price, custom, photo_ids) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(id, permanent, now, ...values);
+  const isPublic = status !== 'draft';
+  const [saved] = await db.batch([row, ...uploads.map(photo => db.prepare(
+    `INSERT INTO shop_listing_photos (id, listing_id, alt, width, height, data, published)
+      SELECT ?, id, ?, ?, ?, ?, ? FROM shop_listings WHERE id = ? AND edit_key = ?`)
+    .bind(photo.id, photo.alt, photo.width, photo.height, photo.data, Number(isPublic), id, key)),
+    ...(isPublic ? photos.filter(photo => retained.has(photo.id)).map(photo => db.prepare(
+      `UPDATE shop_listing_photos SET published = 1 WHERE id = ? AND EXISTS (
+        SELECT 1 FROM shop_listings WHERE id = ? AND edit_key = ?)`).bind(photo.id, id, key)) : []),
+  ]);
+  requireInput(saved.meta.changes === 1, 'This listing changed. Reload it before saving.', 409);
+  return json({ listing: await readListing(db, permanent) }, existing ? 200 : 201);
+}
+
+export async function listingApi(request, env, path, owner) {
+  const db = env.ORDERS_DB;
+  const method = request.method;
+  if (path === '/api/listings' && method === 'GET') return catalogListings(request, env);
+  requireInput(db, 'Listing storage is unavailable.', 503);
+  if (owner && path === '/api/owner/listings' && method === 'POST') return editListing(request, env);
+  if (owner && path === '/api/owner/listings' && method === 'GET') {
+    const offset = new URL(request.url).searchParams.get('offset') || '0';
+    requireInput(/^\d{1,6}$/.test(offset), 'Invalid page.');
+    const { results } = await db.prepare('SELECT * FROM shop_listings ORDER BY created_at DESC, id DESC LIMIT 31 OFFSET ?').bind(Number(offset)).all();
+    return json({ listings: results.slice(0, 30).map(listRecord), next: results.length > 30 ? Number(offset) + 30 : null,
+      shares: env.ORDER_CATALOG.shares || [], categories: env.ORDER_CATALOG.categories || [], ...(await currentPricing(env)) });
+  }
+  const photo = (owner ? path.match(/^\/api\/owner\/listing-photo\/([a-f\d-]{36})$/) :
+    path.match(/^\/artwork-image\/([a-f\d-]{36})\.jpg$/))?.[1];
+  if (!photo || !uuid.test(photo) || !['GET', 'HEAD'].includes(method)) throw new RequestError('Photograph not found.', 404);
+  const result = await db.prepare(`SELECT p.data FROM shop_listing_photos p JOIN shop_listings l ON l.id = p.listing_id
+    WHERE p.id = ? ${owner ? '' : "AND p.published = 1 AND l.status <> 'draft'"}`).bind(photo).first();
+  requireInput(result, 'Photograph not found.', 404);
+  return new Response(method === 'HEAD' ? null : new Uint8Array(result.data), { headers: {
+    ...privateHeaders, 'Content-Type': 'image/jpeg', 'Content-Security-Policy': "default-src 'none'; sandbox",
+    ...(owner ? {} : { 'Cache-Control': 'public, max-age=300', 'X-Robots-Tag': 'index' }),
+  } });
+}
