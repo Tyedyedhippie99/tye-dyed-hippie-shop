@@ -1,5 +1,6 @@
 import { caption, html } from './share-markup.js';
 import { priceLabel } from './pricing.js';
+import { preparedPhoto } from './action-upload.js';
 
 const channels = new Map([['fb','fb'], ['ig','ig'], ['tt','tt'], ['sms','sms'], ['email','email'], ['messenger','messenger']]);
 const params = new URLSearchParams(location.search);
@@ -70,8 +71,8 @@ async function photoFile(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error('Use Save Photo to share this picture.');
   const blob = await response.blob();
-  const type = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
-  return new File([blob], 'tye-dyed-hippie.' + type, { type: blob.type });
+  const file = new File([blob], 'tye-dyed-hippie.jpg', { type: blob.type });
+  return blob.type === 'image/jpeg' ? file : (await preparedPhoto(file)).full;
 }
 export function activateSharing(scope = document) {
   for (const controls of scope.querySelectorAll('[data-share-id]')) {
@@ -110,6 +111,29 @@ document.addEventListener('click', async event => {
   }
   const kind = control.dataset.share;
   const status = tools.querySelector('[role="status"]');
+  if (kind === 'save') {
+    event.preventDefault();
+    try {
+      const file = queuedPhotos.get(tools) || await photoFile(item.shareImage);
+      const url = URL.createObjectURL(file);
+      const download = document.createElement('a');
+      download.href = url;
+      download.download = 'tye-dyed-hippie.jpg';
+      document.body.append(download);
+      download.click();
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      status.textContent = 'JPEG photo ready to upload.';
+      log(item.shareId, 'share', 'save');
+    } catch {
+      const original = document.createElement('a');
+      original.href = item.shareImage;
+      original.download = '';
+      original.click();
+      status.textContent = 'Saved the original photo format.';
+    }
+    return;
+  }
   if (control.tagName === 'A') {
     log(item.shareId, 'share', kind);
     return;
