@@ -1,10 +1,11 @@
-import { orderReferral } from './sharing.js';
+import { orderReferral } from './sharing.js?v=2';
 import { moneyUSD, priceEstimate, priceLabel, priceRule } from './pricing.js';
 
 const form = document.querySelector('#custom-order');
 const availability = document.querySelector('#custom-availability');
 const confirmation = document.querySelector('#request-confirmation');
 const selected = document.querySelector('#selected-inspiration');
+const artwork = document.querySelector('#order-artwork');
 const status = form.querySelector('.form-status');
 const submit = form.querySelector('button[type="submit"]');
 const design = form.elements.design;
@@ -20,13 +21,14 @@ let pricing;
 let rule;
 let mixed = false;
 let reference;
+let fixedPhoto;
 const estimate = document.querySelector('#order-estimate');
 const counts = document.querySelector('#overall-matching-sizes');
 const quantity = form.elements.quantity;
 
 function selectPhoto() {
-  const photo = reference?.photo || catalog.photos.find(entry => entry.id === inspiration.value);
-  selected.hidden = !photo;
+  const photo = fixedPhoto || catalog.photos.find(entry => entry.id === inspiration.value);
+  artwork.hidden = !photo;
   if (!photo) return;
   const img = selected.querySelector('img');
   img.src = reference ? photo.src : photo.thumb || photo.src;
@@ -35,8 +37,8 @@ function selectPhoto() {
 }
 
 function orderPhotos(photoId = inspiration.value) {
-  if (reference?.photo) {
-    inspiration.replaceChildren(new Option(reference.photo.title || reference.name, reference.photo.id));
+  if (fixedPhoto || reference) {
+    inspiration.replaceChildren(fixedPhoto ? new Option(fixedPhoto.title || reference?.name || fixedPhoto.alt, fixedPhoto.id) : new Option('No photo selected', ''));
     inspiration.disabled = true;
     document.querySelector('#inspiration-picker').hidden = true;
     document.querySelector('#listing-inspiration-note').hidden = false;
@@ -181,11 +183,17 @@ function loadChallenge(sitekey) {
     const script = document.createElement('script');
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     script.async = true;
-    script.onload = () => window.turnstile.ready(() => {
-      widget = window.turnstile.render('#order-challenge', { sitekey, action: 'custom_order' });
-      resolve();
-    });
-    script.onerror = () => reject(new Error('The spam check could not load. Refresh this page to try again.'));
+    const challengeFailed = () => reject(new Error('The spam check could not load. Refresh this page to try again.'));
+    script.onload = () => {
+      if (!window.turnstile) return challengeFailed();
+      window.turnstile.ready(() => {
+        try {
+          widget = window.turnstile.render('#order-challenge', { sitekey, action: 'custom_order' });
+          resolve();
+        } catch { challengeFailed(); }
+      });
+    };
+    script.onerror = challengeFailed;
     document.head.append(script);
   });
 }
@@ -210,6 +218,7 @@ async function prepareForm() {
   form.elements.listing.value = linked.get('listing') || '';
   form.elements.intent.value = reference?.intent || '';
   const linkedPhoto = catalog.photos.find(photo => photo.id === query.get('photo'));
+  fixedPhoto = reference?.photo || linkedPhoto;
   const initialDesign = query.get('design') || reference?.design || linkedPhoto?.design;
   const initialProduct = query.get('product') || reference?.product || linkedPhoto?.product;
   options(product, Object.entries(pricing.book.products).filter(([, item]) => item.available !== false)
@@ -235,9 +244,16 @@ async function prepareForm() {
   } else if (reference && initialProduct === 'other') form.elements.otherProduct.value = reference.name;
   orderPhotos(query.get('photo'));
   setDestination();
-  if (config.siteKey) await loadChallenge(config.siteKey);
   availability.textContent = demo ? 'Private test preview. Use sample information only. Email is captured locally.' : '';
   form.hidden = false;
+  if (config.siteKey) {
+    try { await loadChallenge(config.siteKey); }
+    catch (error) {
+      status.textContent = error.message;
+      return;
+    }
+  }
+  submit.disabled = false;
 }
 
 design.addEventListener('change', () => orderPhotos());
@@ -271,7 +287,7 @@ form.addEventListener('submit', async event => {
   data.set('pricingVersion', String(pricing.version));
   data.set('requestKey', requestKey);
   data.set('referral', orderReferral());
-  if (reference?.photo) data.set('inspiration', reference.photo.id);
+  if (fixedPhoto) data.set('inspiration', fixedPhoto.id);
   if (reference?.intent === 'ready') data.set('design', reference.design || 'artist-choice');
   submit.disabled = true;
   status.textContent = 'Saving your request…';

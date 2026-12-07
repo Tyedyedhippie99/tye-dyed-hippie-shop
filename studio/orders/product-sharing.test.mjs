@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { handleOrderRequest } from './api.js';
-import { listingPage } from './listings.js';
+import { legacyOrderRedirect, listingPage } from './listings.js';
 import { preserveLegacyReferences } from './references.js';
 import { previewDatabase } from './preview-db.mjs';
 
@@ -17,6 +17,16 @@ const fields = values => {
   for (const [key, value] of Object.entries(values)) body.set(key, value);
   return body;
 };
+
+test('older shared order URLs keep their selections when redirected to the direct form', () => {
+  const query = new URLSearchParams({ listing: share.id, photo: photo.id, via: 'fb' });
+  const redirect = legacyOrderRedirect(new Request(origin + '/custom/?' + query));
+  assert.equal(redirect.status, 302);
+  assert.equal(redirect.headers.get('location'), origin + '/custom/order/?' + query);
+  assert.equal(legacyOrderRedirect(new Request(origin + '/custom/')), null);
+  assert.equal(legacyOrderRedirect(new Request(redirect.headers.get('location'))), null);
+});
+
 function inquiry(values) {
   return fields({ requestKey: crypto.randomUUID(), pricingVersion: '0', name: 'Test Shopper', email: 'shopper@example.test',
     phone: '555-010-1234', contact: 'Email', product: 'shirt', design: 'hearts', size: 'M',
@@ -83,6 +93,11 @@ test('owner listings have stable links, public photo previews and separate draft
   assert.match(olderPage, /Sold out/);
   assert.match(olderPage, /Order This Design/);
   assert.match(olderPage, new RegExp(oldPhoto.id));
+  const orderLink = olderPage.match(/href="([^"]+)">Order This Design</)[1].replaceAll('&amp;', '&');
+  const order = new URL(orderLink, origin);
+  assert.equal(order.pathname, '/custom/order/');
+  assert.equal(order.searchParams.get('listing'), listing.trackId);
+  assert.equal(order.searchParams.get('photo'), oldPhoto.id);
   assert.equal((await request('/api/custom/config?listing=' + listing.trackId + '&photo=' + oldPhoto.id)).status, 200);
   assert.equal((await request('/api/custom/config?listing=' + listing.trackId + '&intent=ready')).status, 409);
   const draft = edit({ id: listing.id, version: String(renamed.listing.version), status: 'draft' }, false);

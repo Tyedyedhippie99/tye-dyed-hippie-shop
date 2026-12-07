@@ -1,7 +1,7 @@
 import { json, limitedRequest, requireInput } from './request.js';
 
 const channels = ['direct', 'fb', 'ig', 'tt', 'messenger', 'sms', 'email', 'referral'];
-const shareChannels = ['native', 'link', 'caption', 'photo', 'save', 'fb', 'sms', 'email'];
+const shareChannels = ['native', 'link', 'caption', 'photo', 'save', 'fb', 'ig', 'tt', 'messenger', 'sms', 'email'];
 
 export const orderChannel = raw => channels.includes(raw) ? raw : 'direct';
 

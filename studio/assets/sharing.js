@@ -1,4 +1,4 @@
-import { caption, html } from './share-markup.js';
+import { caption, html } from './share-markup.js?v=2';
 import { priceLabel } from './pricing.js';
 import { preparedPhoto } from './action-upload.js';
 
@@ -43,18 +43,22 @@ function log(id, event, channel) {
 if (currentListing) log(currentListing, 'visit', orderReferral());
 
 async function copy(text, message, tools) {
+  tools.querySelector('[data-share-copy]')?.remove();
   try {
     if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(text);
   } catch {
     const input = document.createElement('textarea');
     input.value = text;
+    input.readOnly = true;
+    input.dataset.shareCopy = '';
     input.setAttribute('aria-label', 'Copy this text');
-    const existing = tools.querySelector('textarea');
-    existing?.remove();
     tools.append(input);
+    input.focus();
     input.select();
-    if (!document.execCommand('copy')) return 'Select and copy the text shown below.';
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (!copied) return 'Copy the selected text to share it.';
     input.remove();
   }
   return message;
@@ -71,29 +75,37 @@ async function photoFile(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error('Use Save Photo to share this picture.');
   const blob = await response.blob();
-  const file = new File([blob], 'tye-dyed-hippie.jpg', { type: blob.type });
-  return blob.type === 'image/jpeg' ? file : (await preparedPhoto(file)).full;
+  if (blob.type === 'image/jpeg') return new File([blob], 'tye-dyed-hippie.jpg', { type: blob.type });
+  const { full } = await preparedPhoto(new File([blob], 'artwork', { type: blob.type }));
+  return new File([full], 'tye-dyed-hippie.jpg', { type: full.type });
+}
+function prepareSharePhoto(controls) {
+  if (!queuedPhotos.has(controls)) {
+    queuedPhotos.set(controls, photoFile(controls.dataset.shareImage).catch(error => {
+      queuedPhotos.delete(controls);
+      throw error;
+    }));
+  }
+  return queuedPhotos.get(controls);
 }
 export function activateSharing(scope = document) {
+  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   for (const controls of scope.querySelectorAll('[data-share-id]')) {
     const native = controls.querySelector('[data-share="native"]');
     const photo = controls.querySelector('[data-share="photo"]');
     if (!native || controls.dataset.shareBound) continue;
     controls.dataset.shareBound = 'true';
     native.hidden = !navigator.share;
-    if (!navigator.share && controls.querySelector('summary').textContent === 'More sharing options') controls.querySelector('summary').textContent = 'Share Product';
+    if (appleMobile) {
+      const text = controls.querySelector('[data-share="sms"]');
+      text?.setAttribute('href', text.getAttribute('href').replace('sms:?', 'sms:&'));
+    }
     if (controls.dataset.shareProduct) warmPricing();
-    if (photo) {
-      const details = controls.querySelector('details');
-      details.addEventListener('toggle', () => {
-        if (!details.open || !navigator.share || !navigator.canShare || queuedPhotos.has(controls)) return;
-        photoFile(controls.dataset.shareImage).then(file => {
-          if (navigator.canShare({ files: [file] })) {
-            queuedPhotos.set(controls, file);
-            photo.hidden = false;
-          }
-        }).catch(() => {});
-      });
+    if (photo && navigator.share && navigator.canShare) {
+      photo.hidden = false;
+      const warm = () => { prepareSharePhoto(controls).catch(() => {}); };
+      for (const event of ['pointerenter', 'pointerdown', 'focus']) photo.addEventListener(event, warm);
     }
   }
 }
@@ -103,18 +115,17 @@ document.addEventListener('click', async event => {
   const tools = control?.closest('[data-share-id]');
   if (!tools) return;
   const item = { ...tools.dataset };
-  const tag = tools.querySelector('[data-share-channel]')?.value;
-  if (channels.has(tag)) {
+  const kind = control.dataset.share;
+  if (channels.has(kind)) {
     const url = new URL(item.shareUrl);
-    url.searchParams.set('via', tag);
+    url.searchParams.set('via', kind);
     item.shareUrl = url.href;
   }
-  const kind = control.dataset.share;
   const status = tools.querySelector('[role="status"]');
   if (kind === 'save') {
     event.preventDefault();
     try {
-      const file = queuedPhotos.get(tools) || await photoFile(item.shareImage);
+      const file = await prepareSharePhoto(tools);
       const url = URL.createObjectURL(file);
       const download = document.createElement('a');
       download.href = url;
@@ -129,7 +140,9 @@ document.addEventListener('click', async event => {
       const original = document.createElement('a');
       original.href = item.shareImage;
       original.download = '';
+      document.body.append(original);
       original.click();
+      original.remove();
       status.textContent = 'Saved the original photo format.';
     }
     return;
@@ -142,22 +155,40 @@ document.addEventListener('click', async event => {
   try {
     if (book && item.shareProduct) price = priceLabel(book, item.shareProduct, item.shareDesign, item.shareVariant) || price;
     if (price?.includes('$') && !price.includes('shipping')) price += ' · USD, plus shipping';
-    if (kind === 'native') {
+    if (kind === 'link') {
+      status.textContent = await copy(item.shareUrl, 'Product link copied.', tools);
+    } else if (kind === 'ig' || kind === 'tt') {
+      const platform = kind === 'ig' ? 'Instagram' : 'TikTok';
+      const instruction = item.shareImage
+        ? `Caption copied. Tap Save Photo, then upload it and paste the caption in ${platform}.`
+        : `Caption copied. Paste it in ${platform}.`;
+      status.textContent = await copy(caption(item, price), instruction, tools);
+    } else if (kind === 'messenger') {
+      let shared = false;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: item.shareName, url: item.shareUrl });
+          shared = true;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
+      status.textContent = shared ? 'Opened your device’s share menu.'
+        : await copy(item.shareUrl, 'Link copied. Paste it into your Messenger chat.', tools);
+    } else if (kind === 'native') {
       await navigator.share({ title: item.shareName, text: caption(item, price).split('\n\n').slice(0, -1).join('\n\n'), url: item.shareUrl });
       status.textContent = 'Opened your share menu.';
     } else if (kind === 'photo') {
-      const file = queuedPhotos.get(tools);
-      if (!file) throw new Error('Use Save Photo on this device.');
-      await navigator.share({ title: item.shareName, files: [file] });
+      const file = await prepareSharePhoto(tools);
+      if (!navigator.canShare({ files: [file] })) throw new Error();
+      await navigator.share({ files: [file] });
       status.textContent = 'Opened your photo share menu.';
     } else {
-      status.textContent = kind === 'link'
-        ? await copy(item.shareUrl, 'Product link copied.', tools)
-        : await copy(caption(item, price), 'Caption copied.', tools);
+      status.textContent = await copy(caption(item, price), 'Caption copied.', tools);
     }
     log(item.shareId, 'share', kind);
   } catch (error) {
-    if (error.name !== 'AbortError') status.textContent = error.message || 'Try Copy Product Link or Save Photo.';
+    if (error.name !== 'AbortError') status.textContent = kind === 'photo' ? 'Use Save Photo to share this picture.' : 'Try Copy link to share on this device.';
   }
 });
 

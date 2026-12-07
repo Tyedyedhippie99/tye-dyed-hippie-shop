@@ -1,6 +1,6 @@
 import { handleOrderRequest } from './api.js';
 import { catalog } from './catalog.js';
-import { currentShareMetadata, listingPage } from './listings.js';
+import { currentShareMetadata, legacyOrderRedirect, listingPage } from './listings.js';
 import { listingShell } from './listing-shell.js';
 
 const sharePages = new Map(catalog.shares.map(item => [item.path, item]));
@@ -14,6 +14,8 @@ export default {
       return new Response('Invalid URL', { status: 400 });
     }
     if (path === '/_worker.js' || path.startsWith('/_worker.js/')) return new Response('Not found', { status: 404 });
+    const redirect = legacyOrderRedirect(request);
+    if (redirect) return redirect;
     // Route every owner and API request through the Worker, including direct /owner/index.html.
     if (path === '/owner' || path.startsWith('/owner/') || path.startsWith('/api/') || path.startsWith('/artwork-image/')) {
       return handleOrderRequest(request, { ...env, ORDER_CATALOG: catalog }, ctx);

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { priceLabel, defaultPricing } from '../assets/pricing.js';
 import { flagships, matchingHearts, photoSelection, storefrontOffers } from './storefront.mjs';
-import { listingPath } from '../assets/share-markup.js';
+import { customOrderPath, listingPath } from '../assets/share-markup.js';
 
 const photoSlugs = JSON.parse(readFileSync(new URL('./photo-share-slugs.json', import.meta.url), 'utf8'));
 const madeToOrder = 'Handcrafted to order';
@@ -79,5 +79,5 @@ export function shareCatalog(photos, designs, products) {
 }
 
 export function shareOrderLink(item, photo) {
-  return '/custom/?' + new URLSearchParams({ listing: item.id, ...((photo || item.photo) ? { photo: photo || item.photo } : {}) });
+  return customOrderPath + '?' + new URLSearchParams({ listing: item.id, ...((photo || item.photo) ? { photo: photo || item.photo } : {}) });
 }

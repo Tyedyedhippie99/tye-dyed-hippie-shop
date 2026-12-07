@@ -1,4 +1,4 @@
-import { html, listingPath, listingPhotoPath, shareTools, slugify, shopOrigin } from './share-markup.js';
+import { customOrderPath, html, listingPath, listingPhotoPath, shareTools, slugify, shopOrigin } from './share-markup.js';
 import { photoField } from './art-in-action.js';
 import { currentPricing } from './pricing-store.js';
 import { moneyUSD, priceLabel } from './pricing.js';
@@ -76,25 +76,36 @@ function priceOf(item, book) {
   return item.custom ? priceLabel(book, item.product, item.design, item.collection) || 'Personal quote' : '';
 }
 
-const orderUrl = (item, photo, intent = '') => '/custom/?' + new URLSearchParams({
+const orderUrl = (item, photo, intent = '') => customOrderPath + '?' + new URLSearchParams({
   listing: item.trackId, photo: photo.id, ...(intent ? { intent } : {}),
 });
 
-function listingBody(item, photo, price) {
-  const sharing = current => shareTools({
-    id: item.trackId, name: item.name, path: current ? item.path + current.id + '/' : item.path,
-    description: item.description, availability: item.availability, image: (current || photo).src,
+export function legacyOrderRedirect(request) {
+  if (!['GET', 'HEAD'].includes(request.method)) return null;
+  const url = new URL(request.url);
+  if (!['/custom', '/custom/', '/custom/index.html'].includes(url.pathname)) return null;
+  if (!['listing', 'photo', 'product', 'design', 'collection'].some(key => url.searchParams.get(key))) return null;
+  url.pathname = customOrderPath;
+  return Response.redirect(url.href, 302);
+}
+
+function listingBody(item, photo, price, path) {
+  const photoPath = entry => item.path + entry.id + '/';
+  const sharing = (image, url, compact = false) => shareTools({
+    id: item.trackId, name: item.name, path: url,
+    description: item.description, availability: item.availability, image: image.src,
     price, action: item.status === 'available' ? 'Ask about this piece' : item.custom ? 'Order this design' : 'Explore the shop',
-  }, Boolean(current));
+  }, compact);
   const picture = (entry, eager = false) => `<img src="${html(entry.src)}" width="${entry.width}" height="${entry.height}"
     alt="${html(entry.alt)}" ${eager ? '' : 'loading="lazy"'} decoding="async">`;
   return `<section class="shell inner-section detail-page" data-track-listing="${html(item.trackId)}">
     <a class="back-link" href="/shop/">‹ Available Now</a>
-    <div class="product-detail"><div class="product-photos"><figure>${picture(photo, true)}</figure>
+    <div class="product-detail"><div class="product-photos"><figure>${picture(photo, true)}
+      ${path === item.path ? `<figcaption><a class="text-link" href="${photoPath(photo)}">Open this photograph</a></figcaption>` : ''}</figure>
       ${item.photos.filter(entry => entry.id !== photo.id).map(entry => `<figure>${picture(entry)}
-        <figcaption><a href="${item.path + entry.id}/">View this photograph</a>
+        <figcaption><a href="${photoPath(entry)}">View this photograph</a>
         ${item.custom ? `<a class="text-link" href="${html(orderUrl(item, entry))}">Order from this photo</a>` : ''}
-        ${sharing(entry)}</figcaption></figure>`).join('')}</div>
+        ${sharing(entry, photoPath(entry), true)}</figcaption></figure>`).join('')}</div>
     <div><p class="eyebrow">${html(item.availability)}</p><h1>${html(item.name)}</h1><p>${html(item.description)}</p>
       ${price ? `<p class="product-price">${html(price)}</p>` : ''}
       ${item.size ? `<p>Size ${html(item.size)}</p>` : ''}
@@ -104,7 +115,7 @@ function listingBody(item, photo, price) {
         <a class="text-link" href="/shop/">See available creations</a>
       </div>
       ${item.custom ? `<p>${variations}</p>` : ''}
-      ${sharing()} ${sharing(photo)}
+      ${sharing(photo, path)}
     </div></div></section>`;
 }
 
@@ -130,7 +141,7 @@ export async function listingPage(request, env, pathname, shell) {
   const meta = { TDH_LISTING_TITLE: html(item.name), TDH_LISTING_DESCRIPTION: html(description), TDH_LISTING_PATH: html(path),
     TDH_LISTING_TRACK: html(item.trackId), TDH_LISTING_PHOTO: html(image), TDH_LISTING_ALT: html(photo.alt), TDH_LISTING_SOCIAL: item.status === 'available' && item.priceMinor != null
       ? `<meta property="product:price:amount" content="${(item.priceMinor / 100).toFixed(2)}"><meta property="product:price:currency" content="USD">` : '',
-    TDH_LISTING_BODY: listingBody(item, photo, price) };
+    TDH_LISTING_BODY: listingBody(item, photo, price, path) };
   const document = shell.replace(/TDH_LISTING_[A-Z]+/g, key => meta[key]);
   return new Response(request.method === 'HEAD' ? null : document, { headers: {
     'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache',

@@ -1,3 +1,5 @@
+import { customOrderPath } from '../assets/share-markup.js';
+
 export const artistChoice = { id: 'artist-choice', name: 'Leave the design to Andrew' };
 export const salesMessage = 'Your Colors. Your Style. Your Original Creation.';
 export const handcrafted = 'I make each piece by hand. Pick a design and colors you love, and I’ll make something with its own character. That’s one of my favorite things about TYE DYE.';
@@ -185,5 +187,5 @@ export function orderLink(selection = {}) {
   for (const key of ['product', 'design', 'photo', 'collection', 'listing']) {
     if (selection[key]) query.set(key, selection[key]);
   }
-  return query.size ? `/custom/?${query}` : '/custom/';
+  return query.size ? `${customOrderPath}?${query}` : '/custom/';
 }

@@ -1,6 +1,6 @@
 import { preparedPhoto, galleryRequest } from './action-upload.js';
-import { activateSharing } from './sharing.js';
-import { html, shareTools } from './share-markup.js';
+import { activateSharing } from './sharing.js?v=2';
+import { html, shareTools } from './share-markup.js?v=2';
 import { moneyUSD, priceLabel } from './pricing.js';
 
 const root = document.querySelector('#owner-listing-list');
@@ -30,8 +30,7 @@ function shareListing(item, photo) {
 function renderDirectory(matches = shares) {
   const existing = directory.querySelector('.owner-share-results');
   existing.innerHTML = matches.length ? matches.slice(0, 18).map(item => `<article class="share-directory-item">
-    ${item.image ? `<img loading="lazy" src="${html(item.image)}" alt="${html(item.alt)}">` : ''}
-    <div><a href="${html(item.path)}">${html(item.name)}</a><small>${html(item.availability)}</small>${shareTools(item)}</div></article>`).join('')
+    ${shareTools(item)}<a class="text-link" href="${html(item.path)}" aria-label="Open ${html(item.name)}">Open listing</a></article>`).join('')
     : '<p>No matching artwork.</p>';
   directory.querySelector('[role="status"]').textContent = matches.length > 18 ? `Showing 18 of ${matches.length}. Search to find a specific piece or design.` : '';
   activateSharing(existing);
