@@ -52,8 +52,9 @@ async function smoke() {
   const doc = await product.text();
   const image = doc.match(/<meta property="og:image" content="([^"]+)">/)?.[1];
   requireValue(image?.startsWith(production + '/assets/social/') && doc.includes('<meta property="og:image:width" content="1200">') &&
-    doc.includes('<meta property="og:image:height" content="630">') && doc.includes('Copy Product Link') && doc.includes('Heart Shirts'),
-    'The share page did not expose its padded artwork preview and sharing controls.');
+    doc.includes('<meta property="og:image:height" content="630">'), 'The share page metadata did not identify a padded image.');
+  requireValue(doc.includes('data-share="link"') && doc.includes('data-share="fb"') && doc.includes('Heart Shirts'),
+    'The approved product page did not include its copy and Facebook sharing controls.');
   const photo = await get(new URL(image).pathname);
   const order = await reference.json().catch(() => null);
   requireValue(photo.ok && photo.headers.get('Content-Type')?.startsWith('image/jpeg') && reference.ok && order?.enabled === true &&
