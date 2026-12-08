@@ -22,7 +22,7 @@ function shareListing(item, photo) {
   const image = photo || item.photos[0];
   const bargain = item.category === 'bargain-bin';
   return shareTools({ id: item.trackId, path: item.path + (photo ? photo.id + '/' : ''), name: item.name,
-    description: bargain && item.size ? `Size ${item.size}. ${item.description}` : item.description,
+    description: item.size ? `Size ${item.size}. ${item.description}` : item.description,
     availability: item.availability, image: image?.src,
     price: item.status === 'available' && item.priceMinor != null ? moneyUSD(item.priceMinor) + ' plus shipping'
       : bargain ? '' : priceLabel(book, item.product, item.design, item.collection),
@@ -134,8 +134,9 @@ function showEditor(item) {
       data.delete('files');
       data.set('editKey', editKey);
       for (let index = 0; index < selected.length; index++) {
-        const { full } = await preparedPhoto(selected[index]);
+        const { full, social } = await preparedPhoto(selected[index], { forListing: true });
         data.set('photo' + index, full);
+        data.set('social' + index, social);
       }
       const { listing } = await galleryRequest(endpoint, { method: 'POST', body: data });
       editor.replaceChildren();

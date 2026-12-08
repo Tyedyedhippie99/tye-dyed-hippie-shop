@@ -9,7 +9,8 @@ function signedUpEmail(order, kind, env) {
   const customer = JSON.parse(order.customer);
   const details = JSON.parse(order.details);
   const owner = kind === 'owner';
-  const subject = owner ? `New custom creation request ${order.id}` : `We received your TYE DYE request ${order.id}`;
+  const ready = details.originalListing?.intent === 'ready';
+  const subject = owner ? `New ${ready ? 'in-stock order' : 'custom creation'} request ${order.id}` : `We received your TYE DYE request ${order.id}`;
   const requester = [
     `Name: ${customer.name}`, `Email: ${customer.email}`, `Phone: ${customer.phone}`,
     `Preferred contact: ${customer.contact}`,
@@ -21,7 +22,7 @@ function signedUpEmail(order, kind, env) {
   const artwork = details.photo ? [details.photo.pair, details.photo.title || details.photo.alt,
     'Photo ID ' + details.photo.id, savedImage || new URL(details.photo.src, env.SITE_ORIGIN)].filter(Boolean).join('\n') : 'No photograph selected';
   const response = [
-    `Request: ${order.id}`, `Signature design: ${design}`, `Inspiration: ${artwork}`,
+    `Request: ${order.id}`, ...(ready ? [`Item photo: ${artwork}`] : [`Signature design: ${design}`, `Inspiration: ${artwork}`]),
     ...(details.originalListing ? [`Original listing: ${details.originalListing.name}`, `Listing ID: ${details.originalListing.id}`] : []),
     `Product: ${details.product}`,
     ...(details.collectionName ? [`Collection: ${details.collectionName}`] : []),
@@ -30,18 +31,21 @@ function signedUpEmail(order, kind, env) {
     ...(details.waist ? [`Waist: ${details.waist} in`] : []),
     ...(details.inseam ? [`Inseam: ${details.inseam} in`] : []),
     `Quantity: ${details.quantity}${estimate ? ' ' + estimate.unit + (details.quantity === 1 ? '' : 's') : ''}`,
-    ...(estimate?.subtotal != null ? [`Estimated product subtotal: ${dollars(estimate.subtotal)} before shipping and any tax`] : []),
+    ...(estimate?.subtotal != null ? [`${ready ? 'Product' : 'Estimated product'} subtotal: ${dollars(estimate.subtotal)} before shipping and any tax`] : []),
     ...(details.destination ? [`Shipping destination: ${details.destination}`] : []),
-    `Colors: ${details.colors || 'No preference'}`,
-    ...(details.placement ? [`Color placement: ${details.placement}`] : []), `Special requests: ${details.special || 'None'}`,
-    `Desired date: ${details.desiredDate || 'Flexible'}`, `Fulfillment: ${details.fulfillment}`,
-    `Preferred payment: ${details.payment}`,
+    ...(ready ? (details.special ? [`Order notes: ${details.special}`] : []) : [
+      `Colors: ${details.colors || 'No preference'}`, ...(details.placement ? [`Color placement: ${details.placement}`] : []),
+      `Special requests: ${details.special || 'None'}`, `Desired date: ${details.desiredDate || 'Flexible'}`, `Preferred payment: ${details.payment}`,
+    ]),
+    `Fulfillment: ${details.fulfillment}`,
   ];
+  const opening = ready ? 'Thanks for requesting this piece. I’ll confirm availability, shipping or pickup, applicable taxes, and payment arrangements.'
+    : 'Thanks for telling me what you’d like me to make! I’ll get in touch so we can talk about the design, the price and when it might be ready.';
   const text = owner
     ? [...requester, '', ...response, '', `Review the request and private reference photos: ${new URL('/owner/', env.SITE_ORIGIN)}?request=${order.id}`].join('\n')
-    : [`Hi ${customer.name},`, '', 'Thanks for telling me what you’d like me to make! I’ll get in touch so we can talk about the design, the price and when it might be ready.', '', ...response,
-       '', 'Keep this request number for your records. No upfront payments or deposits are accepted.',
-       'I’ll send you photos of your finished piece for your approval. Full payment is due after you approve the photos and before shipping.', '',
+    : [`Hi ${customer.name},`, '', opening, '', ...response,
+       '', 'Keep this request number for your records.', ...(ready ? ['No payment is due now.'] : ['No upfront payments or deposits are accepted.',
+         'I’ll send you photos of your finished piece for your approval. Full payment is due after you approve the photos and before shipping.']), '',
        'Peace and love,', 'Andrew'].join('\n');
   const html = savedImage ? `<p><strong>Original artwork reference</strong></p>
     <p><a href="${markup(savedImage)}"><img src="${markup(savedImage)}" width="320" style="max-width:100%;height:auto" alt="${markup(details.photo.alt || 'Original design photograph')}"></a></p>

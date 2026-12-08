@@ -116,6 +116,10 @@ CREATE TABLE IF NOT EXISTS shop_listing_photos (
   data BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS shop_listing_photo_parent ON shop_listing_photos(listing_id);
+CREATE TABLE IF NOT EXISTS shop_listing_social_images (
+  photo_id TEXT PRIMARY KEY REFERENCES shop_listing_photos(id) ON DELETE CASCADE,
+  data BLOB NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS design_reference_images (
   hash TEXT PRIMARY KEY,

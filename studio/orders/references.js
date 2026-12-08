@@ -29,9 +29,11 @@ export async function referenceStatements(env, orderId, photo, existingData, ext
   requireInput(data.byteLength <= limit && types.has(mime), 'The inspiration photo couldn’t be saved. Please try another photo.', 409);
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map(byte => byte.toString(16).padStart(2, '0')).join('');
   return [
-    db.prepare('INSERT INTO design_reference_images (hash, mime, data) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(hash, mime, data),
-    db.prepare('INSERT INTO order_design_references (order_id, token, image_hash) VALUES (?, ?, ?) ON CONFLICT (order_id) DO NOTHING')
-      .bind(orderId, crypto.randomUUID(), hash),
+    db.prepare(`INSERT INTO design_reference_images (hash, mime, data)
+      SELECT ?, ?, ? FROM orders WHERE id = ? ON CONFLICT DO NOTHING`).bind(hash, mime, data, orderId),
+    db.prepare(`INSERT INTO order_design_references (order_id, token, image_hash)
+      SELECT id, ?, ? FROM orders WHERE id = ? ON CONFLICT (order_id) DO NOTHING`)
+      .bind(crypto.randomUUID(), hash, orderId),
   ];
 }
 

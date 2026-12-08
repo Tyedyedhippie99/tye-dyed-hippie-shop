@@ -7,6 +7,8 @@ import { handleOrderRequest } from './api.js';
 import { legacyOrderRedirect, listingPage } from './listings.js';
 import { preserveLegacyReferences } from './references.js';
 import { previewDatabase } from './preview-db.mjs';
+import { paddedPhoto } from '../padded-photo.mjs';
+import { socialListingImage } from './listings.js';
 
 const origin = 'https://shop.example.test';
 const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAsICAoIBwsKCQoNDAsNERwSEQ8PESIZGhQcKSQrKigkJyctMkA3LTA9MCcnOEw5PUNFSElIKzZPVU5GVEBHSEX/2wBDAQwNDREPESESEiFFLicuRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUX/wAARCAAYABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAUG/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AmwGxUQAH/9k=', 'base64');
@@ -104,6 +106,47 @@ test('owner listings have stable links, public photo previews and separate draft
   assert.equal((await request('/api/owner/listings', draft)).status, 200);
   assert.equal(await listingPage(read, env, listing.path, shell), null);
   assert.equal((await request(oldPhoto.src, undefined, false)).status, 404);
+});
+
+test('in-stock requests use the listing price and only one owner confirmation can take the last unit', async t => {
+  const { request, env, jobs, mail } = await harness(t);
+  const upload = edit({ name: 'Youth T-Shirt #4', listedSize: 'Youth Large', price: '15.00' });
+  upload.set('social0', new File([await paddedPhoto(jpeg)], 'social.jpg', { type: 'image/jpeg' }));
+  const { listing } = await (await request('/api/owner/listings', upload)).json();
+  const photo = listing.photos[0];
+  const path = '/social-preview/v1/' + photo.id + '.jpg';
+  const padded = await socialListingImage(new Request(origin + path), env, path);
+  assert.equal(padded.headers.get('content-type'), 'image/jpeg');
+  const page = await listingPage(new Request(origin + listing.path), env, listing.path,
+    'TDH_LISTING_SOCIALTITLE TDH_LISTING_PHOTO TDH_LISTING_SOCIAL');
+  const markup = await page.text();
+  assert.match(markup, /Youth T-Shirt #4 · Size Youth Large · \$15/);
+  assert.ok(markup.includes(path));
+  assert.match(markup, /content="1200"/);
+
+  const stockRequest = values => inquiry({ listing: listing.trackId, inspiration: photo.id, intent: 'ready',
+    design: '', payment: '', desiredDate: 'ignored', special: 'Please text before pickup.', ...values });
+  assert.equal((await request('/api/custom/requests', stockRequest({ quantity: '2' }))).status, 400);
+  const ids = await Promise.all([0, 1].map(async () => {
+    const response = await request('/api/custom/requests', stockRequest({}));
+    assert.equal(response.status, 201, await response.clone().text());
+    return (await response.json()).requestNumber;
+  }));
+  await Promise.all(jobs);
+  assert.equal(mail.length, 4);
+  assert.ok(mail.every(message => message.text.includes('Product subtotal: $15.00') && !message.text.includes('Desired date:')));
+  const result = await Promise.all(ids.map(id => request(`/api/owner/orders/${id}/confirm-stock`, { version: 1 })));
+  assert.deepEqual(result.map(response => response.status).sort(), [200, 409]);
+  const accepted = '/api/owner/orders/' + ids[result.findIndex(response => response.status === 200)];
+  assert.equal((await request(accepted + '/confirm-stock', { version: 1 })).status, 200);
+  const { order } = await (await request(accepted)).json();
+  assert.equal(order.status, 'Order Confirmed');
+  assert.equal(order.details.originalListing.id, listing.id);
+  assert.equal(order.paymentAllowed, true);
+  assert.equal((await request('/api/custom/requests', stockRequest({}))).status, 409);
+  const info = await (await request('/api/owner/listings')).json();
+  assert.equal(info.listings[0].quantity, 0);
+  assert.equal(info.listings[0].status, 'sold');
 });
 
 test('orders retain the exact uploaded design in both email roles, detail and production after it is removed', async t => {

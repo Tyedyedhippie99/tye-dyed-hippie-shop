@@ -21,6 +21,7 @@ jobs:
           persist-credentials: false
       - name: Build and test the storefront
         run: |
+          npm ci --no-audit --no-fund
           npx --yes --package=node@24 -- node studio/build.mjs --public-gallery
           npx --yes --package=node@24 -- node --test studio/orders/*.test.mjs
       - name: Apply additive database changes and verify the live release

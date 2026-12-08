@@ -12,6 +12,9 @@ export { statuses } from './workflow.js';
 const methods = ['Zelle', 'Venmo', 'Cash App'];
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/;
 const photoLimit = 1_500_000;
+const isStockOrder = details => details.originalListing?.intent === 'ready';
+const canRecordPayment = (details, management) => isStockOrder(details)
+  ? Boolean(management.stockConfirmation) && management.outcome === 'Open' : management.approvalStatus === customerApproved;
 function choose(source, key, label, choices) {
   const string = value(source, key, label, 64);
   requireInput(choices.includes(string), `Select a valid ${label}.`);
@@ -64,7 +67,8 @@ function productInput(form, products) {
 }
 
 function orderInput(form, catalog, pricing, reference) {
-  const designId = value(form, 'design', 'signature design', 64);
+  const ready = reference?.intent === 'ready';
+  const designId = ready ? reference.design : value(form, 'design', 'signature design', 64);
   const design = catalog.designs.find(item => item.id === designId);
   requireInput(pricing || design, 'Select a signature design.');
   const photoId = value(form, 'inspiration', 'inspiration photograph', 64, false);
@@ -73,23 +77,23 @@ function orderInput(form, catalog, pricing, reference) {
 
   const email = value(form, 'email', 'email address', 254);
   const phone = value(form, 'phone', 'phone number', 35);
-  const desiredDate = value(form, 'desiredDate', 'desired completion date', 10, false);
+  const desiredDate = ready ? '' : value(form, 'desiredDate', 'desired completion date', 10, false);
   const quantity = Number(value(form, 'quantity', 'quantity', 3));
+  requireInput(Number.isInteger(quantity) && quantity >= 1 && quantity <= 999, 'Enter a quantity between 1 and 999.');
   const fulfillment = choose(form, 'fulfillment', 'fulfillment method', ['Shipping', 'Local pickup']);
   let product;
-  if (reference?.intent === 'ready') {
-    requireInput(quantity > 0 && quantity <= reference.quantity && reference.priceMinor > 0, 'Check the quantity available on this listing.');
+  if (ready) {
+    requireInput(quantity <= reference.quantity && reference.priceMinor > 0, 'Check the quantity available on this listing.');
     product = { productId: reference.product, product: reference.name, designId: reference.design,
       designName: pricing.book.designs[reference.design] || 'Original piece', size: reference.size || null,
       destination: value(form, 'destination', 'shipping ZIP code or destination', 120, fulfillment === 'Shipping'),
       pricing: { base: reference.priceMinor * quantity, subtotal: reference.priceMinor * quantity, unit: 'item',
         quantity, version: pricing.version, limited: [] } };
   } else product = pricing ? pricedOrder(form, pricing, quantity, fulfillment) : productInput(form, catalog.products);
-  if (pricing && product.productId === 'overalls') Object.assign(product, { waist: measurement(form, 'waist'), inseam: measurement(form, 'inseam') });
+  if (!ready && pricing && product.productId === 'overalls') Object.assign(product, { waist: measurement(form, 'waist'), inseam: measurement(form, 'inseam') });
   requireInput(emailPattern.test(email), 'Enter a valid email address.');
   requireInput(/^\+?[\d\s().-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 7, 'Enter a valid phone number.');
-  requireInput(Number.isInteger(quantity) && quantity >= 1 && quantity <= 999, 'Enter a quantity between 1 and 999.');
-  if (product.productId === 'two-hearts-become-one') {
+  if (!ready && product.productId === 'two-hearts-become-one') {
     if (!pricing) requireInput(quantity === 2 && designId === 'hearts', 'Choose two matching heart shirts.');
     requireInput(!photo || photo.pair || reference, 'Choose a photograph from the matching heart shirt examples.');
   }
@@ -111,10 +115,11 @@ function orderInput(form, catalog, pricing, reference) {
       contact: choose(form, 'contact', 'contact method', ['Email', 'Text', 'Phone call']) },
     details: { designId, designName: design?.name, photo: photo || null, ...product,
       quantity, originalListing: originListing, attribution: { listing: tracked, channel: orderChannel(form.get('referral')) },
-      colors: value(form, 'colors', 'preferred colors', 240, false), placement: value(form, 'placement', 'preferred color placement', 400, false),
+      colors: ready ? '' : value(form, 'colors', 'preferred colors', 240, false),
+      placement: ready ? '' : value(form, 'placement', 'preferred color placement', 400, false),
       special: value(form, 'special', 'special requests', 2000, false), desiredDate,
       fulfillment,
-      payment: choose(form, 'payment', 'payment method', methods) },
+      payment: ready ? null : choose(form, 'payment', 'payment method', methods) },
   };
 }
 
@@ -160,22 +165,27 @@ async function orderRoute(request, env, services) {
   const reference = await listingReference(env, value(form, 'listing', 'original listing', 120, false),
     value(form, 'inspiration', 'inspiration photograph', 64, false), value(form, 'intent', 'request type', 12, false));
   const { customer, details } = orderInput(form, env.ORDER_CATALOG, pricing, reference);
-  const files = await orderPhotos(form, 'references');
+  const inStock = isStockOrder(details);
+  const files = inStock ? [] : await orderPhotos(form, 'references');
   const id = 'TDH-' + crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();
   const now = Date.now();
   const image = await listingImageData(env, reference);
   const snapshot = details.photo && (image || env.ASSETS)
     ? await referenceStatements(env, id, details.photo, image) : [];
+  const stockGuard = inStock ? `WHERE EXISTS (SELECT 1 FROM shop_listings
+    WHERE id = ? AND status = 'available' AND quantity >= ? AND price = ?)` : '';
   try {
-    await db.batch([
-      db.prepare('INSERT INTO orders (id, request_key, created_at, customer, details) VALUES (?, ?, ?, ?, ?)')
-        .bind(id, key, now, JSON.stringify(customer), JSON.stringify(details)),
+    const [saved] = await db.batch([
+      db.prepare(`INSERT INTO orders (id, request_key, created_at, customer, details) SELECT ?, ?, ?, ?, ? ${stockGuard}`)
+        .bind(id, key, now, JSON.stringify(customer), JSON.stringify(details),
+          ...(inStock ? [reference.id, details.quantity, reference.priceMinor] : [])),
       ...snapshot,
       ...files.map(photo => db.prepare('INSERT INTO order_photos (id, order_id, mime, size, data) VALUES (?, ?, ?, ?, ?)')
         .bind(photo.id, id, photo.mime, photo.size, photo.data)),
       ...(env.EMAIL_CUSTOMER_CONFIRMATION === 'false' ? ['owner'] : ['owner', 'customer'])
-        .map(kind => db.prepare('INSERT INTO order_email (order_id, kind, due_at) VALUES (?, ?, ?)').bind(id, kind, now)),
+        .map(kind => db.prepare('INSERT INTO order_email (order_id, kind, due_at) SELECT id, ?, ? FROM orders WHERE id = ?').bind(kind, now, id)),
     ]);
+    requireInput(saved.meta.changes === 1, 'This item’s availability or price changed. Refresh the product page and try again.', 409);
   } catch (error) {
     const retry = await find();
     if (retry) return { requestNumber: retry.id, created: false };
@@ -206,10 +216,11 @@ async function orderDetails(db, order) {
     db.prepare('SELECT kind, attempt, sent_at, due_at FROM order_email WHERE order_id = ? ORDER BY kind').bind(id).all(),
   ]);
   const management = parseManagement(order);
+  const details = JSON.parse(order.details);
   const paid = payments.results.reduce((sum, payment) => sum + (payment.confirmed_at ? payment.amount : 0), 0);
   const balance = paymentBalance(management, paid, payments.results.some(payment => !payment.confirmed_at));
   return { id, createdAt: order.created_at, version: order.version, customer: JSON.parse(order.customer),
-    details: JSON.parse(order.details), reference: order.reference_token ? referenceUrl(order.reference_token) : null,
+    details, paymentAllowed: canRecordPayment(details, management), reference: order.reference_token ? referenceUrl(order.reference_token) : null,
     status: workflowStatus(management, balance), management, attachments: attachments.results,
     artwork: artwork.results, payments: payments.results, emails: emails.results, balance };
 }
@@ -233,11 +244,42 @@ function cents(data, key, optional = false) {
   return amount;
 }
 
+async function confirmStock(db, order, request) {
+  const details = JSON.parse(order.details);
+  const management = parseManagement(order);
+  requireInput(isStockOrder(details), 'This request does not reference in-stock inventory.', 409);
+  if (management.stockConfirmation) return;
+  const { version } = await readJson(request);
+  requireInput(version === order.version && management.outcome === 'Open', 'This request changed or is closed. Reload it before confirming stock.', 409);
+  const listing = details.originalListing.id;
+  const quantity = details.quantity;
+  requireInput(uuid.test(listing) && Number.isInteger(quantity) && quantity > 0, 'The original inventory details are unavailable.', 409);
+  const confirmation = crypto.randomUUID();
+  management.stockConfirmation = confirmation;
+  management.productionStatus = 'Details and Price Confirmed';
+  management.artwork ??= details.pricing?.subtotal ?? null;
+  const [confirmed, inventory] = await db.batch([
+    db.prepare(`UPDATE orders SET management = ?, version = version + 1 WHERE id = ? AND version = ?
+      AND EXISTS (SELECT 1 FROM shop_listings WHERE id = ? AND status = 'available' AND quantity >= ?)`)
+      .bind(JSON.stringify(management), order.id, version, listing, quantity),
+    db.prepare(`UPDATE shop_listings SET quantity = quantity - ?, status = CASE WHEN quantity = ? THEN 'sold' ELSE status END,
+      updated_at = ?, version = version + 1 WHERE id = ?
+      AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND json_extract(management, '$.stockConfirmation') = ?)`)
+      .bind(quantity, quantity, Date.now(), listing, order.id, confirmation),
+  ]);
+  requireInput(confirmed.meta.changes === 1 && inventory.meta.changes === 1,
+    'This item no longer has enough available stock, or the request changed. Reload before trying again.', 409);
+}
+
 async function updateOrder(db, order, request) {
   const data = await readJson(request);
   requireInput(Number.isInteger(data.version) && data.version === order.version,
     'This order changed. Reload it before saving updates.', 409);
   requireInput(!Object.hasOwn(data, 'status'), 'Update production, approval, or shipping separately.');
+  const details = JSON.parse(order.details);
+  const ready = isStockOrder(details);
+  requireInput(!ready || !['productionStatus', 'approvalStatus'].some(key => Object.hasOwn(data, key)),
+    'Use Confirm order and update stock for in-stock requests.', 409);
   const previous = parseManagement(order);
   const management = { ...previous };
   for (const key of ['artwork', 'tax', 'shipping']) {
@@ -256,7 +298,7 @@ async function updateOrder(db, order, request) {
   ]) {
     if (Object.hasOwn(data, key)) management[key] = choose(data, key, label, choices);
   }
-  if (management.approvalStatus !== approvalStages[0]) {
+  if (!ready && management.approvalStatus !== approvalStages[0]) {
     requireInput(management.productionStatus === 'Artwork Finished',
       'Mark the artwork finished before updating photo approval.', 409);
     if (management.approvalStatus !== previous.approvalStatus) {
@@ -265,21 +307,23 @@ async function updateOrder(db, order, request) {
     }
   }
 
-  const approved = management.approvalStatus === customerApproved;
+  const approved = canRecordPayment(details, management);
+  const approvalHint = ready ? 'Confirm this order and update its stock first.' : 'Record customer approval of the finished photographs first.';
   if (Object.hasOwn(data, 'paymentRequested')) {
     requireInput(typeof data.paymentRequested === 'boolean', 'Select a valid payment request status.');
-    requireInput(!data.paymentRequested || approved, 'Record customer approval of the finished photographs before requesting payment.', 409);
+    requireInput(!data.paymentRequested || approved, approvalHint, 409);
     management.paymentRequested = data.paymentRequested;
   }
   if (!approved) management.paymentRequested = false;
-  management.approvedAt = approved ? previous.approvedAt || Date.now() : null;
+  if (!ready) management.approvedAt = approved ? previous.approvedAt || Date.now() : null;
 
   const total = quoteTotal(management);
   const shippingChanged = management.shippingStatus !== previous.shippingStatus;
+  const approvalChanged = approved !== canRecordPayment(details, previous) && (!ready || management.outcome === 'Open');
   const requiresPayment = management.shippingStatus !== shippingStages[0] &&
-    (shippingChanged || total !== quoteTotal(previous) || approved !== (previous.approvalStatus === customerApproved));
+    (shippingChanged || total !== quoteTotal(previous) || approvalChanged);
   if (requiresPayment) {
-    requireInput(approved, 'Record customer approval of the finished photographs before shipping.', 409);
+    requireInput(approved, approvalHint, 409);
     requireInput(total > 0, 'Enter the agreed price and confirm full payment before shipping.', 409);
   }
   // Check the confirmed ledger in the same statement that changes the shipping stage.
@@ -334,7 +378,7 @@ async function ownerApi(request, env, pathname, ctx, services) {
       next: results.length > 25 ? Number(offset) + 25 : null, demo: Boolean(env.DEMO_MARKER) });
   }
 
-  const path = pathname.match(/^\/api\/owner\/orders\/(TDH-[A-F\d]{16})(?:\/(payments|photos|artwork-photos|retry-email)(?:\/([a-f\d-]{36})(\/confirm)?)?)?$/);
+  const path = pathname.match(/^\/api\/owner\/orders\/(TDH-[A-F\d]{16})(?:\/(payments|photos|artwork-photos|retry-email|confirm-stock)(?:\/([a-f\d-]{36})(\/confirm)?)?)?$/);
   requireInput(path, 'Order page not found.', 404);
   const [, id, action, item, confirm] = path;
   const order = await db.prepare(`SELECT *, (SELECT token FROM order_design_references WHERE order_id = orders.id) AS reference_token
@@ -356,12 +400,17 @@ async function ownerApi(request, env, pathname, ctx, services) {
       } catch {}
     }
     const detail = await orderDetails(db, order);
-    const paymentDetails = detail.management.approvalStatus === customerApproved ? verifiedDetails(env) : {};
+    const paymentDetails = detail.paymentAllowed ? verifiedDetails(env) : {};
     return json({ order: detail, paymentDetails, productionStages, approvalStages, shippingStages, outcomes, methods,
       demo: Boolean(services.demo) });
   }
   requireInput(request.method === 'POST', 'Method not allowed.', 405);
+  const ready = isStockOrder(JSON.parse(order.details));
+  const paymentGuard = ready ? "json_extract(management, '$.stockConfirmation') IS NOT NULL AND json_extract(management, '$.outcome') = 'Open'"
+    : "json_extract(management, '$.approvalStatus') = 'Customer Approved'";
+  const paymentHint = ready ? 'Confirm the in-stock order before recording payment.' : 'Record customer approval of the finished photographs before recording payment.';
   if (!action) await updateOrder(db, order, request);
+  else if (action === 'confirm-stock' && !item) await confirmStock(db, order, request);
   else if (action === 'artwork-photos' && !item) await uploadArtwork(db, id, request);
   else if (action === 'retry-email' && !item) {
     requireInput(services.demo || isEnabled(env), 'Email delivery hasn’t been configured.', 503);
@@ -376,19 +425,19 @@ async function ownerApi(request, env, pathname, ctx, services) {
     const method = choose(data, 'method', 'payment method', methods);
     requireInput(amount > 0 && typeof data.paymentKey === 'string' && uuid.test(data.paymentKey), 'Enter a payment amount greater than zero.');
     const recorded = await db.prepare(`INSERT INTO payments (id, order_id, method, amount, recorded_at)
-      SELECT ?, id, ?, ?, ? FROM orders WHERE id = ? AND json_extract(management, '$.approvalStatus') = ?
-      ON CONFLICT(id) DO NOTHING`).bind(data.paymentKey, method, amount, Date.now(), id, customerApproved).run();
+      SELECT ?, id, ?, ?, ? FROM orders WHERE id = ? AND ${paymentGuard}
+      ON CONFLICT(id) DO NOTHING`).bind(data.paymentKey, method, amount, Date.now(), id).run();
     if (!recorded.meta.changes) {
       const previous = await db.prepare('SELECT amount, method FROM payments WHERE id = ? AND order_id = ?')
         .bind(data.paymentKey, id).first();
-      requireInput(previous?.amount === amount && previous.method === method,
-        'Record customer approval of the finished photographs before recording payment.', 409);
+      requireInput(previous?.amount === amount && previous.method === method, paymentHint, 409);
     }
   } else if (action === 'payments' && confirm) {
     const updated = await db.prepare(`UPDATE payments SET confirmed_at = COALESCE(confirmed_at, ?) WHERE id = ? AND order_id = ?
-      AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND json_extract(management, '$.approvalStatus') = ?)`)
-      .bind(Date.now(), item, id, id, customerApproved).run();
-    requireInput(updated.meta.changes === 1, 'Confirm an existing payment after recording the customer’s photo approval.', 409);
+      AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND ${paymentGuard})`)
+      .bind(Date.now(), item, id, id).run();
+    requireInput(updated.meta.changes === 1, ready ? 'Confirm an existing payment for an open, confirmed in-stock order.'
+      : 'Confirm an existing payment after recording the customer’s photo approval.', 409);
   } else throw new RequestError('Order page not found.', 404);
   return json({ ok: true });
 }

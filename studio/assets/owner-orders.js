@@ -8,6 +8,7 @@ const money = cents => cents == null ? 'Quote pending' : new Intl.NumberFormat('
 const date = value => new Date(value).toLocaleString();
 const methodOptions = (methods, chosen) => methods.map(method =>
   `<option${method === chosen ? ' selected' : ''}>${escape(method)}</option>`).join('');
+const inStock = details => details.originalListing?.intent === 'ready';
 
 async function api(path, data) {
   const options = data === undefined ? {} : { method: 'POST' };
@@ -39,7 +40,7 @@ async function loadList(offset = 0) {
         ${order.placement ? `<span>Color placement: ${escape(order.placement)}</span>` : ''}
         ${order.instructions ? `<span>Instructions: ${escape(order.instructions)}</span>` : ''}
         <span>${escape(order.status)}</span></div></a></li>`).join('')}</ul>`
-    : `<p>${productionView ? 'No confirmed orders in production.' : 'No custom requests yet.'}</p>`}
+    : `<p>${productionView ? 'No confirmed orders in production.' : 'No order requests yet.'}</p>`}
     <div class="owner-paging">
       ${offset > 0 ? `<button class="button secondary" data-offset="${Math.max(offset - 25, 0)}">Previous requests</button>` : ''}
       ${result.next === null ? '' : `<button class="button secondary" data-offset="${result.next}">Next requests</button>`}</div>`;
@@ -54,6 +55,12 @@ async function loadList(offset = 0) {
 
 function fields(details) {
   const estimate = details.pricing;
+  if (inStock(details)) {
+    const rows = [['Product', details.product], ['Listing ID', details.originalListing.id], ['Size', details.size],
+      ['Quantity', details.quantity], ['Product subtotal', money(estimate?.subtotal)], ['Fulfillment', details.fulfillment],
+      ...(details.destination ? [['Shipping destination', details.destination]] : []), ...(details.special ? [['Order notes', details.special]] : [])];
+    return summary(rows);
+  }
   const pricing = estimate ? [
     ['Product subtotal before upgrades', estimate.base == null ? 'Personal quote' : money(estimate.base)],
     ...(estimate.designUpgrade ? [['Design upgrade', money(estimate.designUpgrade)]] : []),
@@ -75,8 +82,10 @@ function fields(details) {
     ['Color placement', details.placement], ['Special requests', details.special], ['Desired date', details.desiredDate],
     ['Fulfillment', details.fulfillment], ...(details.destination ? [['Shipping destination', details.destination]] : []), ['Preferred payment', details.payment],
   ];
-  return `<dl class="order-summary">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value || '—')}</dd></div>`).join('')}</dl>`;
+  return summary(rows);
 }
+
+const summary = rows => `<dl class="order-summary">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value || '—')}</dd></div>`).join('')}</dl>`;
 
 function priceField(name, label, value) {
   return `<label>${label} (USD) <input type="number" name="${name}" min="0" max="1000000" step="0.01" inputmode="decimal" value="${value == null ? '' : (value / 100).toFixed(2)}"></label>`;
@@ -84,16 +93,28 @@ function priceField(name, label, value) {
 
 function quoteForm(order, productionStages, methods) {
   const management = order.management;
+  const ready = inStock(order.details);
   return `<form class="custom-form" id="owner-quote">
-    <div class="form-row"><label>Production stage <select name="productionStatus">${methodOptions(productionStages, management.productionStatus)}</select></label>
+    <div class="form-row">${ready ? '' : `<label>Production stage <select name="productionStatus">${methodOptions(productionStages, management.productionStatus)}</select></label>`}
     <label>Agreed payment method <select name="agreedPayment"><option value="">Not selected</option>${methodOptions(methods, management.agreedPayment)}</select></label>
-    ${priceField('artwork', 'Agreed artwork price', management.artwork)}
+    ${priceField('artwork', ready ? 'Agreed product price' : 'Agreed artwork price', management.artwork ?? (ready ? order.details.pricing?.subtotal : null))}
     ${priceField('tax', 'Applicable tax', management.tax)}
     ${priceField('shipping', 'Shipping charge', management.shipping)}</div>
     <p>Agreed total including shipping and tax ${order.balance.total == null ? 'awaiting quote' : money(order.balance.total)}</p>
-    <label>Production notes <textarea name="notes" rows="4" maxlength="4000">${escape(management.notes)}</textarea></label>
-    <button class="button" type="submit">Save quote and production</button>
+    <label>${ready ? 'Private notes' : 'Production notes'} <textarea name="notes" rows="4" maxlength="4000">${escape(management.notes)}</textarea></label>
+    <button class="button" type="submit">${ready ? 'Save quote' : 'Save quote and production'}</button>
   </form>`;
+}
+
+function stockSection(order) {
+  const confirmed = Boolean(order.management.stockConfirmation);
+  const closed = order.management.outcome !== 'Open';
+  return `<section class="owner-block" aria-labelledby="stock-heading"><h3 id="stock-heading">In-stock order</h3>
+    ${confirmed ? '<p>Order confirmed. The requested quantity was deducted from available stock.</p>' : closed ? '<p>This request is closed.</p>'
+      : '<p>Confirm after agreeing on availability, the total and delivery with the customer. Confirmation deducts the requested quantity from stock.</p><button class="button" id="confirm-order-stock" type="button">Confirm order and update stock</button>'}
+    <p><a class="text-link" href="/owner/listings/">Manage listing inventory</a></p>
+    ${confirmed && order.management.outcome === 'Cancelled' ? '<p>If the item is available again, return it to stock in Listings.</p>' : ''}
+  </section>`;
 }
 
 function artworkSection(order, approvalStages, base) {
@@ -149,10 +170,12 @@ async function prepareArtworkPhoto(file) {
 
 function paySection(order, methods, instructions) {
   const defaultMethod = order.management.agreedPayment || order.details.payment;
-  const approved = order.management.approvalStatus === 'Customer Approved';
+  const approved = order.paymentAllowed;
+  const approvalHint = inStock(order.details) ? 'Confirm the in-stock order before requesting or recording payment.'
+    : 'Record the customer’s approval of the finished photos before requesting or recording payment. No upfront payments or deposits.';
   return `<section class="owner-block" aria-labelledby="payments-heading"><h3 id="payments-heading">Payments</h3>
     <p><strong>${escape(order.balance.state)}</strong> · Quote total: ${money(order.balance.total)} · Confirmed: ${money(order.balance.paid)}</p>
-    ${approved ? '' : '<p>Record the customer’s approval of the finished photos before requesting or recording payment. No upfront payments or deposits.</p>'}
+    ${approved ? '' : `<p>${approvalHint}</p>`}
     ${approved && !order.management.paymentRequested && !order.balance.full ? '<button class="button secondary" id="payment-requested">Mark awaiting payment</button>' : ''}
     ${order.balance.pending ? '<p>One or more recorded payments are awaiting confirmation.</p>' : ''}
     ${order.payments.length ? `<ul class="owner-payment-list">${order.payments.map(payment =>
@@ -171,11 +194,13 @@ function paySection(order, methods, instructions) {
 
 function shippingSection(order, shippingStages, outcomes) {
   const management = order.management;
-  const canShip = order.balance.full && management.approvalStatus === 'Customer Approved';
+  const canShip = order.balance.full && order.paymentAllowed;
+  const shippingHint = inStock(order.details) ? 'Confirm the in-stock order and full payment to unlock Ready to Ship and Shipped.'
+    : 'Record customer photo approval and confirm full payment to unlock Ready to Ship and Shipped.';
   const options = shippingStages.map((stage, index) => `<option${stage === management.shippingStatus ? ' selected'
     : index > 0 && !canShip ? ' disabled' : ''}>${escape(stage)}</option>`).join('');
   return `<section class="owner-block" aria-labelledby="shipping-heading"><h3 id="shipping-heading">Shipping & Completion</h3>
-    ${canShip ? '' : '<p>Record customer photo approval and confirm full payment to unlock Ready to Ship and Shipped.</p>'}
+    ${canShip ? '' : `<p>${shippingHint}</p>`}
     <form class="custom-form" id="owner-shipping"><div class="form-row">
       <label>Shipping stage <select name="shippingStatus">${options}</select></label>
       <label>Order outcome <select name="outcome">${methodOptions(outcomes, management.outcome)}</select></label>
@@ -193,6 +218,7 @@ async function showOrder(id, notice = '') {
   const base = `/api/owner/orders/${encodeURIComponent(id)}`;
   const { order, productionStages, approvalStages, shippingStages, outcomes, methods, paymentDetails, demo } = await api(base);
   const { customer, details } = order;
+  const ready = inStock(details);
   const tel = customer.phone.replace(/[^\d+]/g, '');
   const picture = details.photo ? `<figure class="selected-inspiration"><img src="${escape(order.reference || details.photo.src)}"
     alt="${escape(details.photo.alt)}"><figcaption>Original reference · ${escape([details.photo.pair, details.photo.title || details.photo.alt, details.photo.id].filter(Boolean).join(' · '))}</figcaption></figure>` : '';
@@ -215,8 +241,8 @@ async function showOrder(id, notice = '') {
       }).join('')}</ul>
       ${order.emails.some(email => !email.sent_at && email.attempt >= 5) ? '<button class="button secondary" id="retry-order-email">Retry unsent email</button>' : ''}
     </section>
-    <section class="owner-block" aria-labelledby="quote-heading"><h3 id="quote-heading">Quote & Production</h3>${quoteForm(order, productionStages, methods)}</section>
-    ${artworkSection(order, approvalStages, base)}
+    <section class="owner-block" aria-labelledby="quote-heading"><h3 id="quote-heading">${ready ? 'Quote' : 'Quote & Production'}</h3>${quoteForm(order, productionStages, methods)}</section>
+    ${ready ? stockSection(order) : artworkSection(order, approvalStages, base)}
     ${paySection(order, methods, paymentDetails)}
     ${shippingSection(order, shippingStages, outcomes)}`;
   panel.hidden = false;
@@ -245,18 +271,22 @@ async function showOrder(id, notice = '') {
     const data = Object.fromEntries(new FormData(quote));
     return api(base, { ...data, version: order.version, artwork: data.artwork ? Math.round(Number(data.artwork) * 100) : null,
       tax: Math.round(Number(data.tax) * 100), shipping: Math.round(Number(data.shipping) * 100) });
-  }, 'Quote and production saved.');
+  }, ready ? 'Quote saved.' : 'Quote and production saved.');
+
+  const confirmStock = panel.querySelector('#confirm-order-stock');
+  if (confirmStock) bindAction(confirmStock, 'click', () => api(base + '/confirm-stock', { version: order.version }),
+    'Order confirmed and available stock updated.');
 
   for (const [selector, message] of [
     ['#owner-approval', 'Customer photo approval saved.'], ['#owner-shipping', 'Shipping and completion saved.'],
   ]) {
     const form = panel.querySelector(selector);
-    bindAction(form, 'submit', () => api(base, { ...Object.fromEntries(new FormData(form)), version: order.version }), message);
+    if (form) bindAction(form, 'submit', () => api(base, { ...Object.fromEntries(new FormData(form)), version: order.version }), message);
   }
 
   const artwork = panel.querySelector('#owner-artwork');
   const uploadKey = crypto.randomUUID();
-  bindAction(artwork, 'submit', async () => {
+  if (artwork) bindAction(artwork, 'submit', async () => {
     const photos = artwork.elements.artwork.files;
     if (photos.length > 3) throw new Error('Upload up to three photos at a time.');
     const data = new FormData();

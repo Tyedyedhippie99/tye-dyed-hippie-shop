@@ -1,4 +1,5 @@
 import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, join, relative } from 'node:path';
 import { studio, categories, products, gallery } from './content/store.mjs';
 import { designsWithPhotos, signatureDesigns, storefrontPhotos } from './content/designs.mjs';
@@ -6,6 +7,10 @@ import { approvedStorefrontPhotos, artistChoice, customProducts, flagships, hear
 import { shareCatalog, stockPhotos } from './content/sharing.mjs';
 import { portfolioCategories } from './portfolio.mjs';
 import { layout, pages } from './site.mjs';
+import { paddedPhoto } from './padded-photo.mjs';
+import { productShareTitle } from './assets/social-preview.js';
+import { moneyUSD } from './assets/pricing.js';
+import { html } from './assets/share-markup.js';
 
 const root = import.meta.dirname;
 const privatePreview = process.argv.includes('--private-gallery');
@@ -187,7 +192,27 @@ for (const [assetPath, source] of archiveAssets) {
   await mkdir(dirname(file), { recursive: true });
   await cp(source, file);
 }
+const socialPreviews = new Map();
+const stockByPath = new Map(products.map(item => [`/shop/piece/${item.slug}/`, item]));
+await mkdir(join(output, 'assets/social'), { recursive: true });
 for (const page of documents) {
+  if (page.sharing && page.image) {
+    let socialImage = socialPreviews.get(page.image);
+    if (!socialImage) {
+      const original = await readFile(join(output, page.image));
+      const hash = createHash('sha256').update(original).digest('hex').slice(0, 20);
+      socialImage = `/assets/social/v1-${hash}.jpg`;
+      await writeFile(join(output, socialImage), await paddedPhoto(original));
+      socialPreviews.set(page.image, socialImage);
+    }
+    page.socialPreview = socialImage;
+    const item = stockByPath.get(page.path);
+    if (item) {
+      page.socialTitle = productShareTitle(item.name, item.size, item.priceMinor == null ? '' : moneyUSD(item.priceMinor));
+      page.socialProduct = `<meta property="product:retailer_item_id" content="${html(item.id)}">` +
+        (item.priceMinor == null ? '' : `<meta property="product:price:amount" content="${(item.priceMinor / 100).toFixed(2)}"><meta property="product:price:currency" content="USD">`);
+    }
+  }
   const file = join(output, page.path, page.path.endsWith('/') ? 'index.html' : '');
   await mkdir(join(file, '..'), { recursive: true });
   await writeFile(file, layout(page, { launch: publicGallery }));
@@ -200,9 +225,10 @@ for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'work
 }
 await cp(join(assets, 'pricing.js'), join(worker, 'pricing.js'));
 await cp(join(assets, 'share-markup.js'), join(worker, 'share-markup.js'));
+await cp(join(assets, 'social-preview.js'), join(worker, 'social-preview.js'));
 const template = layout({ title: 'TDH_LISTING_TITLE', description: 'TDH_LISTING_DESCRIPTION', path: '/TDH_LISTING_PATH',
   body: 'TDH_LISTING_BODY', image: '/TDH_LISTING_PHOTO', imageAlt: 'TDH_LISTING_ALT',
-  socialProduct: 'TDH_LISTING_SOCIAL', sharing: 'TDH_LISTING_TRACK', active: 'shop' }, { launch: publicGallery });
+  socialTitle: 'TDH_LISTING_SOCIALTITLE', socialProduct: 'TDH_LISTING_SOCIAL', sharing: 'TDH_LISTING_TRACK', active: 'shop' }, { launch: publicGallery });
 await writeFile(join(worker, 'listing-shell.js'), `export const listingShell = ${JSON.stringify(template
   .replaceAll('https://shop.tyedyedhippie.com/TDH_LISTING_PATH', 'https://shop.tyedyedhippie.comTDH_LISTING_PATH')
   .replaceAll('https://shop.tyedyedhippie.com/TDH_LISTING_PHOTO', 'TDH_LISTING_PHOTO'))};\n`);

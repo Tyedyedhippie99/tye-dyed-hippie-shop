@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { api, environments, mask, name, projectPath, query, requireValue, retryScript, wrangler } from './cloudflare-orders.mjs';
+import { paddedPhoto } from '../../studio/padded-photo.mjs';
 
 const production = 'https://' + environments.production.host;
 const accessTeam = 'https://odd-forest-282c.cloudflareaccess.com';
@@ -64,6 +65,25 @@ async function smoke() {
   console.log('Production share metadata, approved photo, live order references, inventory and owner sign-in verified.');
 }
 
+async function backfillSocialPreviews(databaseId) {
+  const photos = await query(databaseId, `SELECT id, length(data) AS bytes FROM shop_listing_photos
+    WHERE NOT EXISTS (SELECT 1 FROM shop_listing_social_images WHERE photo_id = shop_listing_photos.id)`);
+  for (const { id, bytes } of photos) {
+    const parts = [];
+    for (let start = 1; start <= bytes; start += 240_000) {
+      const [part] = await query(databaseId, 'SELECT hex(substr(data, ?, 240000)) AS hex FROM shop_listing_photos WHERE id = ?', [start, id]);
+      requireValue(part?.hex, 'An existing shop photograph could not be read for its sharing preview.');
+      parts.push(part.hex);
+    }
+    const source = Buffer.from(parts.join(''), 'hex');
+    requireValue(source.length === bytes, 'An existing shop photograph did not match its recorded size.');
+    const jpeg = await paddedPhoto(source);
+    await query(databaseId, `INSERT INTO shop_listing_social_images (photo_id, data) VALUES (?, unhex(?))
+      ON CONFLICT DO NOTHING`, [id, jpeg.toString('hex')]);
+  }
+  console.log(`Created padded sharing previews for ${photos.length} existing shop photographs.`);
+}
+
 async function deploy() {
   requireValue(process.env.GITHUB_REF === 'refs/heads/main' && /^[a-f\d]{40}$/i.test(revision || ''), 'Use the production branch.');
   const before = await api(projectPath, 'Read the current live storefront');
@@ -83,10 +103,11 @@ async function deploy() {
     for (const statement of schema) await query(id, statement);
   }));
   console.log('Additive schema applied to the existing order databases.');
+  await backfillSocialPreviews(prod.d1_databases.ORDERS_DB.id);
   await upgradeRetry(before, prod.d1_databases.ORDERS_DB.id);
   try {
     await wrangler(process.cwd(), ['pages', 'deploy', output, '--project-name', name, '--branch', 'main',
-      '--commit-hash', revision, '--commit-message', 'Publish permanent product sharing and saved design references'], 'Storefront update deployment');
+      '--commit-hash', revision, '--commit-message', 'Publish the approved storefront update'], 'Storefront update deployment');
     let error;
     for (let attempt = 0; attempt < 12; attempt++) {
       try { await smoke(); error = null; break; }

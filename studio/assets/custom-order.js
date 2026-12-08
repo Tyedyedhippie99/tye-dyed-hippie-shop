@@ -126,6 +126,7 @@ function selectOptions(requestedDesign) {
 }
 
 function getSelection() {
+  if (reference?.intent === 'ready') return { quantity: Number(quantity.value) };
   const size = form.elements.listedSize.disabled
     ? (form.elements.customSize.disabled ? '' : form.elements.customSize.value) : form.elements.listedSize.value;
   const mixedCounts = mixed ? [...counts.querySelectorAll('input')].map(input => [input.name.slice(6), Number(input.value)]).filter(([, count]) => count) : undefined;
@@ -157,7 +158,7 @@ function showEstimate() {
       lines.push(`Typical range ${moneyUSD(price.quote.min)}–${moneyUSD(price.quote.max)}. I’ll confirm the final price personally.`);
     } else lines.push('I’ll confirm your product price personally.');
   } else {
-    lines.push(`Estimated product subtotal ${moneyUSD(price.subtotal)}`);
+    lines.push(`${reference?.intent === 'ready' ? 'Product subtotal' : 'Estimated product subtotal'} ${moneyUSD(price.subtotal)}`);
     lines.push(`Product price ${moneyUSD(price.base)} for ${price.quantity} ${price.unit}${price.quantity === 1 ? '' : 's'}`);
     if (price.designUpgrade) lines.push(`Design upgrade +${moneyUSD(price.designUpgrade)}`);
     if (price.sizeSurcharge) lines.push(`Size surcharge +${moneyUSD(price.sizeSurcharge)}`);
@@ -166,7 +167,9 @@ function showEstimate() {
   }
   if (price.limited?.length) lines.push(selected.product === 'tank-top' ? 'I’ll confirm 4XL tank top availability personally.'
     : `${price.limited.join(', ')} has limited availability and is subject to my personal confirmation.`);
-  lines.push('I’ll confirm shipping and any applicable taxes personally. No payment is due now.');
+  lines.push(reference?.intent === 'ready'
+    ? 'I’ll confirm availability, shipping or pickup, any applicable taxes, and payment arrangements. No payment is due now.'
+    : 'I’ll confirm shipping and any applicable taxes personally. No payment is due now.');
   estimate.replaceChildren(...lines.map((line, index) => {
     const item = document.createElement(index === 0 ? 'strong' : 'p');
     item.textContent = line;
@@ -190,7 +193,8 @@ function loadChallenge(sitekey) {
     window.renderOrderChallenge = () => {
       delete window.renderOrderChallenge;
       try {
-        widget = window.turnstile.render('#order-challenge', { sitekey, action: 'custom_order' });
+        const width = document.querySelector('#order-challenge').clientWidth;
+        widget = window.turnstile.render('#order-challenge', { sitekey, action: 'custom_order', size: width < 300 ? 'compact' : 'flexible' });
         resolve();
       } catch { challengeFailed(); }
     };
@@ -220,29 +224,29 @@ async function prepareForm() {
   form.elements.intent.value = reference?.intent || '';
   const linkedPhoto = catalog.photos.find(photo => photo.id === query.get('photo'));
   fixedPhoto = reference?.photo || linkedPhoto;
-  const initialDesign = query.get('design') || reference?.design || linkedPhoto?.design;
-  const initialProduct = query.get('product') || reference?.product || linkedPhoto?.product;
-  options(product, Object.entries(pricing.book.products).filter(([, item]) => item.available !== false)
-    .map(([id, { name }]) => [id, name]), initialProduct, 'Choose a product');
-  selectProduct(query.get('collection') || reference?.collection || '', initialDesign);
   if (reference?.intent === 'ready') {
-    for (const field of [product, design, collection, form.elements.listedSize, form.elements.customSize,
-      form.elements.otherProduct, form.elements.firstShirtSize, form.elements.secondShirtSize, form.elements.colors,
-      form.elements.placement, form.elements.extraPairs, form.elements.waist, form.elements.inseam]) {
-      field.disabled = true;
-      field.closest('label').hidden = true;
+    for (const section of form.querySelectorAll('[data-custom-only]')) {
+      section.hidden = true;
+      for (const input of section.querySelectorAll('input, select, textarea')) input.disabled = true;
     }
-    counts.hidden = true;
-    document.querySelector('#custom-overalls-sizing').hidden = true;
-    mixed = false;
-    quantity.readOnly = false;
+    document.querySelector('#custom-order-heading').textContent = 'Request This In-Stock Item';
+    document.querySelector('#order-notes-label').textContent = 'Order notes (optional)';
+    document.querySelector('#order-contact-help').textContent = 'I’ll use your contact details to follow up about this item.';
+    quantity.readOnly = reference.quantity === 1;
     quantity.max = String(reference.quantity);
-    submit.firstChild.textContent = 'Send inquiry ';
+    submit.firstChild.textContent = 'Send order request ';
     document.querySelector('#listing-inspiration-note').textContent = reference.size
-      ? `You’re asking about this finished piece in size ${reference.size}. I’ll confirm availability personally.`
-      : 'You’re asking about this finished piece. I’ll confirm availability personally.';
+      ? `Size ${reference.size} · ${moneyUSD(reference.priceMinor)} each`
+      : `${moneyUSD(reference.priceMinor)} each`;
     showEstimate();
-  } else if (reference && initialProduct === 'other') form.elements.otherProduct.value = reference.name;
+  } else {
+    const initialDesign = query.get('design') || reference?.design || linkedPhoto?.design;
+    const initialProduct = query.get('product') || reference?.product || linkedPhoto?.product;
+    options(product, Object.entries(pricing.book.products).filter(([, item]) => item.available !== false)
+      .map(([id, { name }]) => [id, name]), initialProduct, 'Choose a product');
+    selectProduct(query.get('collection') || reference?.collection || '', initialDesign);
+    if (reference && initialProduct === 'other') form.elements.otherProduct.value = reference.name;
+  }
   orderPhotos(query.get('photo'));
   setDestination();
   availability.textContent = demo ? 'Private test preview. Use sample information only. Email is captured locally.' : '';
@@ -284,12 +288,11 @@ form.addEventListener('submit', async event => {
     return;
   }
   const data = new FormData(form);
-  data.set('size', selection.size);
+  if (reference?.intent !== 'ready') data.set('size', selection.size);
   data.set('pricingVersion', String(pricing.version));
   data.set('requestKey', requestKey);
   data.set('referral', orderReferral());
   if (fixedPhoto) data.set('inspiration', fixedPhoto.id);
-  if (reference?.intent === 'ready') data.set('design', reference.design || 'artist-choice');
   submit.disabled = true;
   status.textContent = 'Saving your request…';
   try {
@@ -299,7 +302,9 @@ form.addEventListener('submit', async event => {
     if (!result.requestNumber) throw new Error('The request could not be confirmed. Try again.');
     confirmation.textContent = demo
       ? `Test request saved. Your request number is ${result.requestNumber}. Notification emails are captured in this preview.`
-      : `Thanks for sending me your idea! Your request number is ${result.requestNumber}. I’ll be in touch about your design and pricing. No payment or deposit is due.`;
+      : reference?.intent === 'ready'
+        ? `I received your order request ${result.requestNumber}. I’ll confirm availability, delivery, any applicable taxes, and payment arrangements. No payment is due now.`
+        : `Thanks for sending me your idea! Your request number is ${result.requestNumber}. I’ll be in touch about your design and pricing. No payment or deposit is due.`;
     confirmation.hidden = false;
     form.reset();
     form.hidden = true;

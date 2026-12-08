@@ -21,6 +21,7 @@ jobs:
           persist-credentials: false
       - name: Build and validate the public storefront
         run: |
+          npm ci --no-audit --no-fund
           npx --yes --package=node@24 -- node studio/build.mjs --public-gallery
           npx --yes --package=node@24 -- node --test studio/orders/*.test.mjs
       - name: Publish and verify the production Pages deployment

@@ -5,6 +5,7 @@ import { designsWithPhotos, paymentMessage, storefrontPhotos } from './content/d
 import { portfolioCopy } from './content/portfolio-copy.mjs';
 import { artistChoice, flagships, handcrafted, heartPairName, matchingHearts, orderLink, overallsSizes, paymentTiming, photoSelection, salesMessage, sizingConfirmation, storefrontOffers } from './content/storefront.mjs';
 import { customOrderPath, shareTools } from './assets/share-markup.js';
+import { socialHeight, socialWidth } from './assets/social-preview.js';
 import { coverOf as designCover, offerId, offerPath, photoSharePath, shareCatalog, shareOrderLink } from './content/sharing.mjs';
 import { groupPhotos, portfolioCategories } from './portfolio.mjs';
 
@@ -71,10 +72,11 @@ function audioControl() {
     <audio id="studio-audio" controls preload="none" src="${escape(src)}"></audio></aside>`;
 }
 
-export function layout({ title, description, path, active, body, image, structuredData, script, module, sharing, imageAlt, socialProduct, noIndex, canonicalPath = path }, { launch = false } = {}) {
+export function layout({ title, description, path, active, body, image, structuredData, script, module, sharing, imageAlt, socialProduct,
+  socialPreview, socialTitle, noIndex, canonicalPath = path }, { launch = false } = {}) {
   const fullTitle = title === studio.name ? `${title} | Handmade TYE DYE & Wearable Art` : `${title} | ${studio.name}`;
   const canonical = new URL(canonicalPath, studio.origin).href;
-  const socialImage = image ? new URL(image, studio.origin).href : '';
+  const socialImage = socialPreview || image ? new URL(socialPreview || image, studio.origin).href : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -86,19 +88,20 @@ export function layout({ title, description, path, active, body, image, structur
   <meta name="description" content="${escape(description)}">
   <link rel="canonical" href="${escape(canonical)}">
   <meta property="og:site_name" content="${studio.name}">
-  <meta property="og:title" content="${escape(fullTitle)}">
+  <meta property="og:title" content="${escape(socialTitle || fullTitle)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${escape(canonical)}">
   <meta property="og:type" content="${structuredData || socialProduct ? 'product' : 'website'}">
   ${socialImage ? `<meta property="og:image" content="${escape(socialImage)}">` : ''}
+  ${socialPreview ? `<meta property="og:image:width" content="${socialWidth}"><meta property="og:image:height" content="${socialHeight}"><meta property="og:image:type" content="image/jpeg">` : ''}
   ${socialImage && imageAlt ? `<meta property="og:image:alt" content="${escape(imageAlt)}">` : ''}
   ${socialProduct || ''}
   <meta name="twitter:card" content="${socialImage ? 'summary_large_image' : 'summary'}">
-  <meta name="twitter:title" content="${escape(fullTitle)}">
+  <meta name="twitter:title" content="${escape(socialTitle || fullTitle)}">
   <meta name="twitter:description" content="${escape(description)}">
   ${socialImage ? `<meta name="twitter:image" content="${escape(socialImage)}">` : ''}
   ${socialImage && imageAlt ? `<meta name="twitter:image:alt" content="${escape(imageAlt)}">` : ''}
-  <link rel="stylesheet" href="/assets/styles.css?v=2">
+  <link rel="stylesheet" href="/assets/styles.css?v=3">
   <script src="/assets/site.js" defer></script>
   ${sharing || body.includes('data-share-id') || body.includes('data-live-listings') ? '<script type="module" src="/assets/sharing.js?v=2"></script>' : ''}
   ${body.includes('data-price-') || body.includes('data-signature-pricing') ? '<script type="module" src="/assets/pricing-display.js"></script>' : ''}
@@ -828,7 +831,7 @@ function custom(inspiration, photos, direct = false) {
               <figure class="selected-inspiration" id="selected-inspiration"><img alt="" width="480" height="360"><figcaption></figcaption></figure>
               <p id="listing-inspiration-note" class="form-help" hidden>I’ll work from this photo. Every piece I dye by hand will have its own variations.</p>
             </div>
-            <div class="form-row">
+            <div class="form-row" data-custom-only>
               <label>Product type <select name="product" required><option value="">Choose a product</option></select></label>
               <label id="collection-field" hidden>Product option <select name="collection" disabled></select></label>
               <label id="other-product-field" hidden>Garment or product type <input name="otherProduct" maxlength="120" disabled></label>
@@ -850,7 +853,7 @@ function custom(inspiration, photos, direct = false) {
             <label><span id="quantity-label">Quantity</span> <input name="quantity" type="number" min="1" max="999" value="1" required></label>
           </div>
           <fieldset class="size-options" id="overall-matching-sizes" hidden><legend>How many pairs of each size?</legend></fieldset>
-          ${direct ? `<div class="form-help"><p><strong>${paymentHeadline}</strong></p><p>${paymentTiming}</p></div>` : ''}
+          ${direct ? `<div class="form-help" data-custom-only><p><strong>${paymentHeadline}</strong></p><p>${paymentTiming}</p></div>` : ''}
           <div class="order-estimate" id="order-estimate" aria-live="polite"></div>
           <div class="form-row">
             <label>Customer name <input name="name" required maxlength="100" autocomplete="name"></label>
@@ -859,21 +862,21 @@ function custom(inspiration, photos, direct = false) {
             <label>Preferred contact method <select name="contact" required>
               <option>Email</option><option>Text</option><option>Phone call</option>
             </select></label>
-            <label>Desired completion date <input name="desiredDate" type="date"></label>
+            <label data-custom-only>Desired completion date <input name="desiredDate" type="date"></label>
             <label>Fulfillment preference <select name="fulfillment" required>
               <option>Shipping</option><option>Local pickup</option>
             </select></label>
             <label id="destination-field">Shipping ZIP code or destination <input name="destination" maxlength="120" autocomplete="postal-code" required></label>
-            <label>Preferred payment method <select name="payment" required>
+            <label data-custom-only>Preferred payment method <select name="payment" required>
               <option value="">Choose a method</option><option>Zelle</option><option>Venmo</option><option>Cash App</option>
             </select></label>
           </div>
-          <label>Special requests <textarea name="special" rows="4" maxlength="2000" placeholder="Any details or questions for me?"></textarea></label>
-          <label>Reference photographs (optional) <input name="references" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help"></label>
-          <p class="form-help" id="photo-help">You can include up to three JPEG, PNG or WebP photos, each 1.5 MB or smaller.</p>
+          <label><span id="order-notes-label">Special requests</span> <textarea name="special" rows="4" maxlength="2000" placeholder="Any details or questions for me?"></textarea></label>
+          <label data-custom-only>Reference photographs (optional) <input name="references" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help"></label>
+          <p class="form-help" id="photo-help" data-custom-only>You can include up to three JPEG, PNG or WebP photos, each 1.5 MB or smaller.</p>
           <div hidden><label>Leave empty <input name="companyWebsite" tabindex="-1" autocomplete="off"></label></div>
           <div id="order-challenge"></div>
-          <p class="form-help">I use your contact details and reference photos to review your request and get back to you.</p>
+          <p class="form-help" id="order-contact-help">I use your contact details and reference photos to review your request and get back to you.</p>
           <button class="button" type="submit" disabled>Send custom request ${icon('arrow', 18)}</button>
           <p class="form-status" role="alert"></p>
         </form>
@@ -890,7 +893,7 @@ function custom(inspiration, photos, direct = false) {
 }
 
 function ownerPage() {
-  return `${pageIntro('Owner Dashboard', 'Custom Orders', 'Review requests, quotes, payments and fulfillment.', 'bag')}
+  return `${pageIntro('Owner Dashboard', 'Order Requests', 'Review in-stock and custom requests, quotes, payments and fulfillment.', 'bag')}
     <section class="shell inner-section owner-layout">
       <div class="storefront-actions">${textLink('List or share artwork', '/owner/listings/')}
         ${textLink('Manage My Art in Action photos', '/owner/gallery/')}
@@ -1089,11 +1092,11 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
       sharing: item.id, body: shareListingPage(item, byId.get(item.photo)),
     })),
     { path: '/pricing/', title: 'Custom Pricing', description: 'See my custom TYE DYE prices by product, design and size.', body: pricingPage(byId) },
-    { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', module: 'custom-order.js?v=3', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), byId) },
-    { path: customOrderPath, title: 'Customize Your Creation', description: 'Choose your garment, size and colors for your original TYE DYE creation.', module: 'custom-order.js?v=3',
+    { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', module: 'custom-order.js?v=4', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), byId) },
+    { path: customOrderPath, title: 'Customize Your Creation', description: 'Choose your garment, size and colors for your original TYE DYE creation.', module: 'custom-order.js?v=4',
       canonicalPath: '/custom/', noIndex: true, body: custom([], byId, true) },
-    { path: '/owner/', title: 'Custom Orders', description: 'Manage custom creation requests.', script: 'owner-orders.js', body: ownerPage() },
-    { path: '/owner/listings/', title: 'Listings & Sharing', description: 'List and share TYE DYE artwork.', module: 'owner-listings.js?v=2', body: ownerListingsPage() },
+    { path: '/owner/', title: 'Order Requests', description: 'Manage in-stock and custom creation requests.', script: 'owner-orders.js?v=2', body: ownerPage() },
+    { path: '/owner/listings/', title: 'Listings & Sharing', description: 'List and share TYE DYE artwork.', module: 'owner-listings.js?v=3', body: ownerListingsPage() },
     { path: '/owner/pricing/', title: 'Manage Product Pricing', description: 'Edit the current storefront prices.', module: 'owner-pricing.js', body: ownerPricingPage() },
     { path: '/owner/gallery/', title: 'Manage My Art in Action', description: 'Review customer photo submissions and approve publication.', module: 'owner-art-in-action.js', body: ownerGalleryPage(privatePreview ? actionEntries : []) },
     { path: '/404.html', title: 'Page Not Found', description: 'Return to the TYE DYED HIPPIE storefront.', body: `${pageIntro('Page Not Found', 'Out of the Swirl', 'Looks like this page wandered off. Come on back to my shop.', 'spiral')}<div class="shell inner-section">${button('Return to the studio', '/')}</div>` },

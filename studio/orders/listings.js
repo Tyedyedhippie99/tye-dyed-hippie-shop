@@ -3,6 +3,7 @@ import { photoField } from './art-in-action.js';
 import { currentPricing } from './pricing-store.js';
 import { moneyUSD, priceLabel } from './pricing.js';
 import { imageType } from './references.js';
+import { productShareTitle, socialHeight, socialPhotoPath, socialWidth } from './social-preview.js';
 import { json, privateHeaders, readForm, RequestError, requireInput, value } from './request.js';
 
 const slug = /^[a-z\d]+(?:-[a-z\d]+)*$/;
@@ -81,7 +82,7 @@ function priceOf(item, book) {
 const orderUrl = (item, photo, intent = '') => customOrderPath + '?' + new URLSearchParams({
   listing: item.trackId, photo: photo.id, ...(intent ? { intent } : {}),
 });
-const shareDescription = item => item.category === 'bargain-bin' && item.size
+const shareDescription = item => item.size
   ? `Size ${item.size}. ${item.description}` : item.description;
 
 export function legacyOrderRedirect(request) {
@@ -140,11 +141,19 @@ export async function listingPage(request, env, pathname, shell) {
   const { book } = await currentPricing(env);
   const price = priceOf(item, book);
   const path = photoId ? item.path + photo.id + '/' : item.path;
-  const image = new URL(photo.src, shopOrigin).href;
-  const description = [shareDescription(item), price, item.availability].filter(Boolean).join(' · ');
+  const socialPhoto = await env.ORDERS_DB.prepare('SELECT photo_id FROM shop_listing_social_images WHERE photo_id = ?').bind(photo.id).first();
+  const image = new URL(socialPhoto ? socialPhotoPath(photo.id) : photo.src, shopOrigin).href;
+  const displayPrice = item.priceMinor == null ? price : moneyUSD(item.priceMinor);
+  const description = [shareDescription(item), price || displayPrice, item.availability].filter(Boolean).join(' · ');
+  const number = item.name.match(/#\s*([a-z\d-]+)/i)?.[1] || item.slug;
+  const social = [
+    socialPhoto ? `<meta property="og:image:width" content="${socialWidth}"><meta property="og:image:height" content="${socialHeight}"><meta property="og:image:type" content="image/jpeg">` : '',
+    `<meta property="product:retailer_item_id" content="${html(number)}">`,
+    item.priceMinor == null ? '' : `<meta property="product:price:amount" content="${(item.priceMinor / 100).toFixed(2)}"><meta property="product:price:currency" content="USD">`,
+  ].join('');
   const meta = { TDH_LISTING_TITLE: html(item.name), TDH_LISTING_DESCRIPTION: html(description), TDH_LISTING_PATH: html(path),
-    TDH_LISTING_TRACK: html(item.trackId), TDH_LISTING_PHOTO: html(image), TDH_LISTING_ALT: html(photo.alt), TDH_LISTING_SOCIAL: item.status === 'available' && item.priceMinor != null
-      ? `<meta property="product:price:amount" content="${(item.priceMinor / 100).toFixed(2)}"><meta property="product:price:currency" content="USD">` : '',
+    TDH_LISTING_TRACK: html(item.trackId), TDH_LISTING_PHOTO: html(image), TDH_LISTING_ALT: html(photo.alt), TDH_LISTING_SOCIAL: social,
+    TDH_LISTING_SOCIALTITLE: html(productShareTitle(item.name, item.size, displayPrice)),
     TDH_LISTING_BODY: listingBody(item, photo, price, path) };
   const document = shell.replace(/TDH_LISTING_[A-Z]+/g, key => meta[key]);
   return new Response(request.method === 'HEAD' ? null : document, { headers: {
@@ -222,10 +231,12 @@ async function editListing(request, env) {
     const field = 'photo' + index;
     if (!form.get(field)?.size) continue;
     const image = await photoField(form, field, 550_000, 1600);
+    const preview = form.get(`social${index}`)?.size ? await photoField(form, `social${index}`, 450_000, socialWidth) : null;
+    requireInput(!preview || preview.width === socialWidth && preview.height === socialHeight, 'The social preview dimensions are invalid.');
     const photo = { id: crypto.randomUUID(), alt: value(form, 'alt' + index, 'photo description', 200, false) || name,
       width: image.width, height: image.height };
     photos.push(photo);
-    uploads.push({ ...photo, data: image.data });
+    uploads.push({ ...photo, data: image.data, social: preview?.data });
   }
   requireInput(photos.length <= 6 && (photos.length > 0 || status === 'draft'), 'Published listings need one to six photos.');
   const now = Date.now();
@@ -248,12 +259,26 @@ async function editListing(request, env) {
     `INSERT INTO shop_listing_photos (id, listing_id, alt, width, height, data, published)
       SELECT ?, id, ?, ?, ?, ?, ? FROM shop_listings WHERE id = ? AND edit_key = ?`)
     .bind(photo.id, photo.alt, photo.width, photo.height, photo.data, Number(isPublic), id, key)),
+    ...uploads.filter(photo => photo.social).map(photo => db.prepare(`INSERT INTO shop_listing_social_images (photo_id, data)
+      SELECT id, ? FROM shop_listing_photos WHERE id = ?`).bind(photo.social, photo.id)),
     ...(isPublic ? photos.filter(photo => retained.has(photo.id)).map(photo => db.prepare(
       `UPDATE shop_listing_photos SET published = 1 WHERE id = ? AND EXISTS (
         SELECT 1 FROM shop_listings WHERE id = ? AND edit_key = ?)`).bind(photo.id, id, key)) : []),
   ]);
   requireInput(saved.meta.changes === 1, 'This listing changed. Reload it before saving.', 409);
   return json({ listing: await readListing(db, permanent) }, existing ? 200 : 201);
+}
+
+export async function socialListingImage(request, env, path) {
+  const id = path.match(/^\/social-preview\/v1\/([a-f\d-]{36})\.jpg$/)?.[1];
+  if (!id || !uuid.test(id) || !['GET', 'HEAD'].includes(request.method)) return new Response('Photograph not found.', { status: 404 });
+  const data = await env.ORDERS_DB?.prepare(`SELECT s.data FROM shop_listing_social_images s
+    JOIN shop_listing_photos p ON p.id = s.photo_id JOIN shop_listings l ON l.id = p.listing_id
+    WHERE s.photo_id = ? AND p.published = 1 AND l.status <> 'draft'`).bind(id).first();
+  if (!data) return new Response('Photograph not found.', { status: 404 });
+  return new Response(request.method === 'HEAD' ? null : new Uint8Array(data.data), { headers: {
+    'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300',
+  } });
 }
 
 export async function listingApi(request, env, path, owner) {

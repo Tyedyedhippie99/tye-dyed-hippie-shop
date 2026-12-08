@@ -1,3 +1,5 @@
+import { socialArtSize, socialBackground, socialHeight, socialWidth } from './social-preview.js';
+
 export async function galleryRequest(path, options) {
   const response = await fetch(path, options);
   const data = await response.json();
@@ -41,12 +43,31 @@ async function jpegCopy(image, sizes, limit, filename) {
   throw new Error('This photo is too large. Choose a smaller copy and try again.');
 }
 
-export async function preparedPhoto(file) {
+async function paddedListingPhoto(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = socialWidth;
+  canvas.height = socialHeight;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  const scale = Math.min(1, socialArtSize / Math.max(width, height));
+  const w = Math.max(1, Math.round(width * scale));
+  const h = Math.max(1, Math.round(height * scale));
+  ctx.fillStyle = socialBackground;
+  ctx.fillRect(0, 0, socialWidth, socialHeight);
+  ctx.drawImage(image, Math.floor((socialWidth - w) / 2), Math.floor((socialHeight - h) / 2), w, h);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .90));
+  if (!blob || blob.type !== 'image/jpeg' || blob.size > 450_000) throw new Error('The sharing preview couldn’t be prepared.');
+  return new File([blob], 'social-preview.jpg', { type: blob.type });
+}
+
+export async function preparedPhoto(file, { forListing = false } = {}) {
   if (!file?.size) throw new Error('Choose a photo to upload.');
   if (file.size > 25_000_000) throw new Error('Choose a photo smaller than 25 MB.');
   const image = await openPhoto(file);
   try {
     const full = await jpegCopy(image, [[1600, .86], [1350, .78], [1000, .68]], 550_000, 'photo.jpg');
+    if (forListing) return { full, social: await paddedListingPhoto(image) };
     const thumbnail = await jpegCopy(image, [[480, .76], [400, .66]], 100_000, 'thumbnail.jpg');
     return { full, thumbnail };
   } finally {

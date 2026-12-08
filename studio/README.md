@@ -1,12 +1,13 @@
 # TYE DYED HIPPIE Shop · Stage 1
 
-The storefront preview lives in this directory. The repository's root `index.html` is the established Coming Soon page. Stage 1 uses static HTML, CSS, and JavaScript with no third-party runtime services or build dependencies.
+The storefront preview lives in this directory. The repository's root `index.html` is the established Coming Soon page. The build uses Sharp to create padded social previews without modifying the original photos.
 
 ## Build and preview
 
 With Node.js 22 or later, run these commands from the repository root.
 
 ```sh
+npm ci
 node studio/build.mjs
 node studio/preview.mjs
 ```

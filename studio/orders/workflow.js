@@ -42,9 +42,10 @@ export function paymentBalance(management, paid, pending) {
 export function workflowStatus(management, balance) {
   if (management.outcome !== 'Open') return management.outcome;
   if (management.shippingStatus !== shippingStages[0]) return management.shippingStatus;
-  if (management.approvalStatus === customerApproved) {
+  if (management.approvalStatus === customerApproved || management.stockConfirmation) {
     if (balance.full) return 'Full Payment Received';
     if (management.paymentRequested) return 'Awaiting Payment';
   }
+  if (management.stockConfirmation) return 'Order Confirmed';
   return management.approvalStatus === approvalStages[0] ? management.productionStatus : management.approvalStatus;
 }
