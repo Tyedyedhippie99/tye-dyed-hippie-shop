@@ -7,7 +7,7 @@ import { api, environments, mask, name, projectPath, requireValue, wrangler } fr
 
 const revision = process.env.GITHUB_SHA;
 const { dbName, host } = environments.production;
-const inventoryPath = '/shop/bargain-bin/';
+const inventoryPath = '/shop/?stock=bargain-bin';
 
 async function liveStorefront() {
   for (let attempt = 0; attempt < 18; attempt++) {
@@ -31,7 +31,7 @@ async function publish() {
   const database = await api(`/d1/database/${id}`, 'Verify the existing shop database');
   requireValue(database.name === dbName && database.uuid === id, 'The production binding does not match the existing shop database.');
   const category = await fetch(`https://${host}${inventoryPath}`, { signal: AbortSignal.timeout(12_000) });
-  requireValue(category.ok && (await category.text()).includes('data-category="bargain-bin"'), 'The public Bargain Bin page is unavailable.');
+  requireValue(category.ok && (await category.text()).includes('data-stock-filter="bargain-bin"'), 'The public Bargain Bin filter is unavailable.');
 
   const work = await mkdtemp(join(tmpdir(), 'tdh-bargain-release-'));
   try {

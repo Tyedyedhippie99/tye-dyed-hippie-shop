@@ -4,6 +4,7 @@ import { currentPricing } from './pricing-store.js';
 import { moneyUSD, priceLabel } from './pricing.js';
 import { imageType } from './references.js';
 import { productShareTitle, socialHeight, socialPhotoPath, socialWidth } from './social-preview.js';
+import { bargainStock, shopPath, stockFrom, stockPath, stockTypes } from './shop-stock.js';
 import { json, privateHeaders, readForm, RequestError, requireInput, value } from './request.js';
 
 const slug = /^[a-z\d]+(?:-[a-z\d]+)*$/;
@@ -14,6 +15,7 @@ const statuses = {
   reference: 'Past creation · Made to order', archived: 'Archived creation', draft: 'Draft',
 };
 const variations = 'Every piece is dyed by hand. I can use this photo for inspiration and work in the colors you choose. Your finished piece will have its own variations.';
+const listingRows = 'SELECT l.*, s.stock_type FROM shop_listings l LEFT JOIN shop_listing_stock s ON l.id = s.listing_id';
 
 function listRecord(row) {
   const photos = JSON.parse(row.photo_ids).map(photo => ({
@@ -22,13 +24,13 @@ function listRecord(row) {
   }));
   return { id: row.id, trackId: 'piece:' + row.slug, slug: row.slug, path: listingPath(row.slug), photos, name: row.name,
     version: row.version, description: row.description, status: row.status, availability: statuses[row.status],
-    product: row.product, design: row.design, category: row.category, collection: row.option_id, size: row.size,
+    product: row.product, design: row.design, category: row.category, stockType: row.stock_type ?? stockFrom(row.category), collection: row.option_id, size: row.size,
     quantity: row.quantity, priceMinor: row.price, custom: Boolean(row.custom) };
 }
 
 async function readListing(db, key) {
   if (!db || !slug.test(key) || key.length > 80) return null;
-  const row = await db.prepare('SELECT * FROM shop_listings WHERE slug = ?').bind(key).first();
+  const row = await db.prepare(`${listingRows} WHERE l.slug = ?`).bind(key).first();
   return row ? listRecord(row) : null;
 }
 
@@ -103,8 +105,10 @@ function listingBody(item, photo, price, path) {
   }, compact);
   const picture = (entry, eager = false) => `<img src="${html(entry.src)}" width="${entry.width}" height="${entry.height}"
     alt="${html(entry.alt)}" ${eager ? '' : 'loading="lazy"'} decoding="async">`;
-  return `<section class="shell inner-section detail-page${item.category === 'bargain-bin' ? ' bargain-bin-listing' : ''}" data-track-listing="${html(item.trackId)}">
-    <a class="back-link" href="/shop/">‹ Available Now</a>
+  return `<section class="shell inner-section detail-page${item.stockType === bargainStock ? ' bargain-bin-listing' : ''}" data-track-listing="${html(item.trackId)}">
+    <nav class="product-shop-links" aria-label="Continue shopping">
+      <a class="back-link" href="${shopPath}">Available Now</a><a class="back-link" href="${stockPath(bargainStock)}">Bargain Bin</a>
+    </nav>
     <div class="product-detail"><div class="product-photos"><figure>${picture(photo, true)}
       ${path === item.path ? `<figcaption><a class="text-link" href="${photoPath(photo)}">Open this photograph</a></figcaption>` : ''}</figure>
       ${item.photos.filter(entry => entry.id !== photo.id).map(entry => `<figure>${picture(entry)}
@@ -179,14 +183,19 @@ export async function catalogListings(request, env) {
   const db = env.ORDERS_DB;
   if (!db) return json({ listings: [] });
   const params = new URL(request.url).searchParams;
-  const category = params.get('category') || '';
+  const requestedCategory = params.get('category') || '';
+  const category = requestedCategory === bargainStock ? '' : requestedCategory;
+  const requestedStock = params.get('stock');
+  const stock = stockTypes.some(([type]) => type === requestedStock) ? requestedStock : requestedCategory === bargainStock ? bargainStock : '';
   const references = params.get('collection') === 'references';
-  const { results } = await db.prepare(`SELECT * FROM shop_listings WHERE ${references ? "status IN ('reference','sold') AND custom = 1" : "status = 'available' AND quantity > 0"}
-    AND (? = '' OR category = ?) ORDER BY created_at DESC LIMIT 48`).bind(category, category).all();
+  const status = references ? "l.status IN ('reference','sold') AND l.custom = 1" : "l.status = 'available' AND l.quantity > 0";
+  const { results } = await db.prepare(`${listingRows} WHERE ${status} AND (? = '' OR l.category = ?)
+    AND (? = '' OR COALESCE(s.stock_type, CASE l.category WHEN 'bargain-bin' THEN 'bargain-bin' ELSE 'regular' END) = ?)
+    ORDER BY l.created_at DESC, l.id DESC ${references ? 'LIMIT 48' : ''}`).bind(category, category, stock, stock).all();
   return json({ listings: results.map(row => {
     const item = listRecord(row);
     return { path: item.path, name: item.name, image: item.photos[0]?.src, alt: item.photos[0]?.alt,
-      ...(item.category === 'bargain-bin' && { size: item.size, description: item.description }),
+      ...(item.stockType === bargainStock && { size: item.size, description: item.description }),
       price: item.status === 'available' && item.priceMinor != null ? moneyUSD(item.priceMinor) : item.availability };
   }) });
 }
@@ -198,7 +207,7 @@ async function editListing(request, env) {
   requireInput(uuid.test(key), 'Reload this page before saving.');
   const listingId = value(form, 'id', 'listing ID', 36, false);
   requireInput(!listingId || uuid.test(listingId), 'This listing is unavailable.', 404);
-  const existing = await db.prepare('SELECT * FROM shop_listings WHERE id = ?').bind(listingId || key).first();
+  const existing = await db.prepare(`${listingRows} WHERE l.id = ?`).bind(listingId || key).first();
   if (existing?.edit_key === key) return json({ listing: listRecord(existing) });
   requireInput(!listingId || existing, 'This listing is unavailable.', 404);
   requireInput(!existing || Number(form.get('version')) === existing.version, 'This listing changed. Reload it before saving.', 409);
@@ -208,6 +217,8 @@ async function editListing(request, env) {
   const product = value(form, 'product', 'product type', 60);
   const design = value(form, 'design', 'design', 60);
   const category = value(form, 'category', 'category', 64, false);
+  const stockType = value(form, 'stockType', 'stock type', 16, false) || existing?.stock_type || stockFrom(existing?.category ?? category);
+  requireInput(stockTypes.some(([type]) => type === stockType), 'Choose Regular Stock or Bargain Bin.');
   const option = value(form, 'option', 'product option', 60, false);
   const size = value(form, 'listedSize', 'size', 90, false);
   const custom = form.get('custom') === 'on' || status === 'reference';
@@ -255,7 +266,10 @@ async function editListing(request, env) {
       category, option_id, size, quantity, price, custom, photo_ids) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, permanent, now, ...values);
   const isPublic = status !== 'draft';
-  const [saved] = await db.batch([row, ...uploads.map(photo => db.prepare(
+  const stock = db.prepare(`INSERT INTO shop_listing_stock (listing_id, stock_type)
+    SELECT id, ? FROM shop_listings WHERE id = ? AND edit_key = ? ON CONFLICT(listing_id) DO UPDATE SET stock_type = excluded.stock_type`)
+    .bind(stockType, id, key);
+  const [saved] = await db.batch([row, stock, ...uploads.map(photo => db.prepare(
     `INSERT INTO shop_listing_photos (id, listing_id, alt, width, height, data, published)
       SELECT ?, id, ?, ?, ?, ?, ? FROM shop_listings WHERE id = ? AND edit_key = ?`)
     .bind(photo.id, photo.alt, photo.width, photo.height, photo.data, Number(isPublic), id, key)),
@@ -290,7 +304,7 @@ export async function listingApi(request, env, path, owner) {
   if (owner && path === '/api/owner/listings' && method === 'GET') {
     const offset = new URL(request.url).searchParams.get('offset') || '0';
     requireInput(/^\d{1,6}$/.test(offset), 'Invalid page.');
-    const { results } = await db.prepare('SELECT * FROM shop_listings ORDER BY created_at DESC, id DESC LIMIT 31 OFFSET ?').bind(Number(offset)).all();
+    const { results } = await db.prepare(`${listingRows} ORDER BY l.created_at DESC, l.id DESC LIMIT 31 OFFSET ?`).bind(Number(offset)).all();
     return json({ listings: results.slice(0, 30).map(listRecord), next: results.length > 30 ? Number(offset) + 30 : null,
       shares: env.ORDER_CATALOG.shares || [], categories: env.ORDER_CATALOG.categories || [], ...(await currentPricing(env)) });
   }

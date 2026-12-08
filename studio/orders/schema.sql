@@ -106,6 +106,10 @@ CREATE TABLE IF NOT EXISTS shop_listings (
   photo_ids TEXT NOT NULL DEFAULT '[]'
 );
 CREATE INDEX IF NOT EXISTS shop_listing_status ON shop_listings(status, created_at DESC);
+CREATE TABLE IF NOT EXISTS shop_listing_stock (
+  listing_id TEXT PRIMARY KEY REFERENCES shop_listings(id) ON DELETE CASCADE,
+  stock_type TEXT NOT NULL CHECK (stock_type IN ('regular', 'bargain-bin'))
+);
 CREATE TABLE IF NOT EXISTS shop_listing_photos (
   id TEXT PRIMARY KEY,
   listing_id TEXT NOT NULL REFERENCES shop_listings(id),

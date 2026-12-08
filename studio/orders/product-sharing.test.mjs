@@ -9,6 +9,7 @@ import { preserveLegacyReferences } from './references.js';
 import { previewDatabase } from './preview-db.mjs';
 import { paddedPhoto } from '../padded-photo.mjs';
 import { socialListingImage } from './listings.js';
+import { legacyBargainRedirect } from './shop-stock.js';
 
 const origin = 'https://shop.example.test';
 const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAsICAoIBwsKCQoNDAsNERwSEQ8PESIZGhQcKSQrKigkJyctMkA3LTA9MCcnOEw5PUNFSElIKzZPVU5GVEBHSEX/2wBDAQwNDREPESESEiFFLicuRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUX/wAARCAAYABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAUG/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AmwGxUQAH/9k=', 'base64');
@@ -27,6 +28,16 @@ test('older shared order URLs keep their selections when redirected to the direc
   assert.equal(redirect.headers.get('location'), origin + '/custom/order/?' + query);
   assert.equal(legacyOrderRedirect(new Request(origin + '/custom/')), null);
   assert.equal(legacyOrderRedirect(new Request(redirect.headers.get('location'))), null);
+});
+
+test('the old Bargain Bin URL opens its stock filter without losing attribution', () => {
+  const redirect = legacyBargainRedirect(new Request(origin + '/shop/bargain-bin/?via=fb'));
+  assert.equal(redirect.status, 301);
+  const url = new URL(redirect.headers.get('location'));
+  assert.equal(url.pathname, '/shop/');
+  assert.equal(url.searchParams.get('stock'), 'bargain-bin');
+  assert.equal(url.searchParams.get('via'), 'fb');
+  assert.equal(legacyBargainRedirect(new Request(origin + '/shop/piece/bargain-bin-item-04/')), null);
 });
 
 function inquiry(values) {
@@ -68,6 +79,31 @@ function edit(values = {}, upload = true) {
   }
   return form;
 }
+
+test('stock filters use one existing listing and keep its product category, photo, price and link', async t => {
+  const { database, env, request } = await harness(t);
+  env.ORDER_CATALOG.categories = [{ slug: 't-shirts' }, { slug: 'bargain-bin' }];
+  const regular = await (await request('/api/owner/listings', edit({ name: 'Regular shirt', category: 't-shirts', quantity: '2' }))).json();
+  const bargain = await (await request('/api/owner/listings', edit({ name: 'Archive discount', category: 'bargain-bin' }))).json();
+  await database.prepare('DELETE FROM shop_listing_stock WHERE listing_id = ?').bind(bargain.listing.id).run();
+  const paths = async (filter = '') => (await (await request('/api/listings' + filter)).json()).listings.map(item => item.path).sort();
+  const both = [bargain.listing.path, regular.listing.path].sort();
+  assert.deepEqual(await paths(), both);
+  assert.deepEqual(await paths('?stock=regular'), [regular.listing.path]);
+  assert.deepEqual(await paths('?stock=bargain-bin'), [bargain.listing.path]);
+  const change = edit({ id: regular.listing.id, version: String(regular.listing.version), name: regular.listing.name,
+    category: 't-shirts', quantity: '2', keepPhoto: regular.listing.photos[0].id, stockType: 'bargain-bin' }, false);
+  const saved = await request('/api/owner/listings', change);
+  assert.equal(saved.status, 200, await saved.clone().text());
+  const { listing } = await saved.json();
+  assert.equal(listing.stockType, 'bargain-bin');
+  for (const key of ['id', 'path', 'category', 'quantity', 'priceMinor', 'size', 'photos']) assert.deepEqual(listing[key], regular.listing[key]);
+  assert.deepEqual(await paths('?stock=regular'), []);
+  assert.deepEqual(await paths('?stock=bargain-bin'), both);
+  assert.deepEqual(await paths('?category=bargain-bin'), both);
+  assert.deepEqual(await paths('?category=t-shirts'), [regular.listing.path]);
+  assert.deepEqual(await paths(), both);
+});
 
 test('owner listings have stable links, public photo previews and separate draft access', async t => {
   const { request, env } = await harness(t);

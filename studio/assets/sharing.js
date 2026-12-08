@@ -1,6 +1,7 @@
 import { caption, html } from './share-markup.js?v=2';
 import { priceLabel } from './pricing.js';
 import { preparedPhoto } from './action-upload.js';
+import { bargainStock, stockTypes } from './shop-stock.js';
 
 const channels = new Map([['fb','fb'], ['ig','ig'], ['tt','tt'], ['sms','sms'], ['email','email'], ['messenger','messenger']]);
 const params = new URLSearchParams(location.search);
@@ -196,12 +197,40 @@ for (const element of document.querySelectorAll('[data-live-listings]')) {
   const options = new URLSearchParams();
   if (element.dataset.category) options.set('category', element.dataset.category);
   if (element.dataset.liveListings) options.set('collection', element.dataset.liveListings);
-  fetch('/api/listings?' + options).then(response => response.json()).then(({ listings }) => {
-    if (!listings?.length) return;
-    element.querySelector('[data-empty-listings]')?.remove();
+  const links = element.parentElement.querySelectorAll('[data-stock-filter]');
+  const requested = params.get('stock');
+  const stock = links.length && stockTypes.some(([type]) => type === requested) ? requested : '';
+  if (stock) options.set('stock', stock);
+  for (const link of links) {
+    if (link.dataset.stockFilter === stock) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  const bargainDescription = element.parentElement.querySelector('[data-bargain-description]');
+  if (bargainDescription) bargainDescription.hidden = stock !== bargainStock;
+  const cards = [...element.querySelectorAll('[data-listing-stock]')];
+  for (const card of cards) card.hidden = Boolean(stock && card.dataset.listingStock !== stock);
+  const message = element.querySelector('[data-empty-listings]');
+  const hasStaticItems = cards.some(card => !card.hidden);
+  if (message) message.hidden = hasStaticItems;
+
+  fetch('/api/listings?' + options).then(response => {
+    if (!response.ok) throw new Error('Available items could not be loaded.');
+    return response.json();
+  }).then(({ listings }) => {
+    if (message) {
+      message.hidden = hasStaticItems || listings.length > 0;
+      message.textContent = stock === 'regular' ? 'There’s no regular stock available right now. Browse All Items to see what’s in the shop.'
+        : stock === bargainStock ? 'There are no Bargain Bin pieces available right now.' : 'There are no finished pieces listed here right now.';
+    }
+    if (!listings.length) return;
     element.insertAdjacentHTML('afterbegin', `<div class="product-grid">${listings.map(item => `<article class="product-card"><a href="${html(item.path)}">
       <img src="${html(item.image)}" alt="${html(item.alt)}" loading="lazy" decoding="async">
       <div class="product-card-copy"><h3>${html(item.name)}</h3><p>${html(item.price)}${item.size ? ` · Size ${html(item.size)}` : ''}</p>
         ${item.description ? `<p>${html(item.description)}</p>` : ''}</div></a></article>`).join('')}</div>`);
-  }).catch(() => {});
+  }).catch(() => {
+    if (message) {
+      message.hidden = false;
+      message.textContent = 'Available items couldn’t be loaded. Please refresh the page to try again.';
+    }
+  });
 }

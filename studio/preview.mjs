@@ -5,6 +5,7 @@ import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { handleOrderRequest } from './orders/api.js';
 import { legacyOrderRedirect, listingPage, socialListingImage } from './orders/listings.js';
+import { legacyBargainRedirect } from './assets/shop-stock.js';
 
 const privateGallery = process.argv.includes('--private-gallery');
 const demoOrders = process.argv.includes('--orders-preview');
@@ -81,7 +82,8 @@ createServer(async (input, output) => {
     const request = new Request(url, { method: input.method, headers: input.headers, body: stream, duplex: stream && 'half' });
     const result = isApi ? await handleOrderRequest(request, env, { waitUntil: job => job.catch(() => {}) }, services)
       : path.startsWith('/social-preview/') ? await socialListingImage(request, env, path)
-      : legacyOrderRedirect(request) || (path.startsWith('/shop/piece/') && await listingPage(request, env, path, listingShell)) || await assets(request);
+      : legacyBargainRedirect(request) || legacyOrderRedirect(request) ||
+        (path.startsWith('/shop/piece/') && await listingPage(request, env, path, listingShell)) || await assets(request);
     output.writeHead(result.status, Object.fromEntries(result.headers));
     if (result.body) Readable.fromWeb(result.body).pipe(output);
     else output.end();

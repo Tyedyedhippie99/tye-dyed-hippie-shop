@@ -1,4 +1,4 @@
-import { orderReferral } from './sharing.js?v=2';
+import { orderReferral } from './sharing.js?v=3';
 import { moneyUSD, priceEstimate, priceLabel, priceRule } from './pricing.js';
 
 const form = document.querySelector('#custom-order');

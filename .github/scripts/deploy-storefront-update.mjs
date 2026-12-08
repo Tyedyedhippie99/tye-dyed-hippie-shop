@@ -44,9 +44,10 @@ async function upgradeRetry(project, databaseId) {
 }
 
 async function smoke() {
-  const [product, reference, catalog, owner, sitemap] = await Promise.all([
+  const [product, reference, catalog, owner, sitemap, home, shop, oldShop] = await Promise.all([
     get('/custom-creations/shirt-hearts/'), get('/api/custom/config?listing=design%3Ahearts'),
     get('/api/listings'), get('/owner/listings/'), get('/sitemap.xml'),
+    get('/'), get('/shop/?stock=bargain-bin'), get('/shop/bargain-bin/?via=fb'),
   ]);
   requireValue(product.ok && catalog.ok && sitemap.ok, 'Public sharing routes, listings, or sitemap did not load.');
   const doc = await product.text();
@@ -65,6 +66,12 @@ async function smoke() {
     'The live owner listing dashboard did not require sign-in.');
   const sales = await catalog.json();
   requireValue(Array.isArray(sales.listings), 'Public listing inventory is unavailable.');
+  requireValue(home.ok && (await home.text()).includes('class="hero-actions home-shop-links"') && shop.ok &&
+    (await shop.text()).includes('data-stock-filter="bargain-bin"'), 'The new homepage shopping links or stock filters are unavailable.');
+  const redirect = new URL(oldShop.headers.get('location') || '/', production);
+  requireValue(oldShop.status === 301 && redirect.origin === production && redirect.pathname === '/shop/' &&
+    redirect.searchParams.get('stock') === 'bargain-bin' && redirect.searchParams.get('via') === 'fb',
+  'The original Bargain Bin link did not redirect to the shop filter with its attribution intact.');
   console.log('Production share metadata, approved photo, live order references, inventory and owner sign-in verified.');
 }
 

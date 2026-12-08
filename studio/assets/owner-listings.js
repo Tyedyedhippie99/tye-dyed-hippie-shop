@@ -1,7 +1,8 @@
 import { preparedPhoto, galleryRequest } from './action-upload.js';
-import { activateSharing } from './sharing.js?v=2';
+import { activateSharing } from './sharing.js?v=3';
 import { html, shareTools } from './share-markup.js?v=2';
 import { moneyUSD, priceLabel } from './pricing.js';
+import { bargainStock, stockFrom, stockTypes } from './shop-stock.js';
 
 const root = document.querySelector('#owner-listing-list');
 const editor = document.querySelector('#owner-listing-editor');
@@ -20,7 +21,7 @@ const options = (pairs, selected) => pairs.map(([id, name]) => `<option value="$
 
 function shareListing(item, photo) {
   const image = photo || item.photos[0];
-  const bargain = item.category === 'bargain-bin';
+  const bargain = (item.stockType ?? stockFrom(item.category)) === bargainStock;
   return shareTools({ id: item.trackId, path: item.path + (photo ? photo.id + '/' : ''), name: item.name,
     description: item.size ? `Size ${item.size}. ${item.description}` : item.description,
     availability: item.availability, image: image?.src,
@@ -56,7 +57,7 @@ async function load() {
   root.innerHTML = `<button class="button" type="button" data-edit="">Add Artwork</button>
     ${items.length ? `<ul class="owner-listing-list">${items.map(item => `<li>
       ${item.photos[0] ? `<img loading="lazy" src="/api/owner/listing-photo/${item.photos[0].id}" alt="${html(item.photos[0].alt)}">` : ''}
-      <div><h3>${html(item.name)}</h3><p>${html(item.availability)}</p>
+      <div><h3>${html(item.name)}</h3><p>${html(item.availability)} · ${html(stockTypes.find(([type]) => type === (item.stockType ?? stockFrom(item.category)))?.[1])}</p>
         <button class="button secondary" type="button" data-edit="${item.id}">Edit listing</button>
         ${item.status === 'draft' ? '' : ` <a class="text-link" href="${html(item.path)}">Open listing</a>
           ${shareListing(item)}`}</div></li>`).join('')}</ul>` : '<p>Listings you publish here will appear on the shop or gallery.</p>'}
@@ -68,6 +69,7 @@ async function load() {
 
 function showEditor(item) {
   const id = item?.id || '';
+  const productCategories = categories.filter(category => category.slug !== bargainStock || item?.category === bargainStock);
   editor.innerHTML = `<section class="owner-block"><h2>${id ? 'Edit Artwork' : 'Add Artwork'}</h2>
     <form class="custom-form" id="listing-form">
       <input name="id" type="hidden" value="${id}"><input name="version" type="hidden" value="${item?.version || 0}">
@@ -77,7 +79,8 @@ function showEditor(item) {
         <label>Product type <select name="product">${options(Object.entries(book.products).map(([key, value]) => [key, value.name]), item?.product || 'shirt')}</select></label>
         <label>Design <select name="design">${options(Object.entries(book.designs), item?.design || 'artist-choice')}</select></label>
         <label id="listing-option">Product option <select name="option"></select></label>
-        <label>Shop category <select name="category">${options([['', 'Uncategorized'], ...categories.map(category => [category.slug, category.name])], item?.category || '')}</select></label>
+        <label>Shop category <select name="category">${options([['', 'Uncategorized'], ...productCategories.map(category => [category.slug, category.name])], item?.category || '')}</select></label>
+        <label>Stock type <select name="stockType">${options(stockTypes, item?.stockType ?? stockFrom(item?.category))}</select></label>
         <label>Size on the finished piece <input name="listedSize" maxlength="90" value="${html(item?.size)}"></label>
         <label id="listing-price">Asking price (USD) <input name="price" type="number" inputmode="decimal" min="0.01" max="99999.99" step="0.01" value="${item?.priceMinor == null ? '' : (item.priceMinor / 100).toFixed(2)}"></label>
         <label id="listing-quantity">Available quantity <input name="quantity" type="number" min="1" max="999" value="${item?.quantity || 1}"></label>

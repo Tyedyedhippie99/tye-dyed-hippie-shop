@@ -100,6 +100,8 @@ h1 em { color: var(--purple); font: italic 400 1.15em/.9 var(--serif); letter-sp
 .hero-copy > p.hero-slogan { color: var(--purple-deep); margin-top: .72rem; font: italic clamp(1.4rem, 2.2vw, 1.9rem)/1.12 var(--serif); }
 .hero-copy > p.welcome-signoff { color: var(--purple-deep); font-weight: 700; }
 .hero-actions, .storefront-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.06rem; margin-top: 1rem; }
+.home-shop-links { gap: .5rem; margin-block: .8rem 1rem; }
+.home-shop-links .button { min-height: 48px; padding-inline: .8rem; }
 .hero-collage { display: grid; min-width: 0; align-items: stretch; }
 .hero-collage.with-details { aspect-ratio: 1.41; grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); gap: clamp(6px, 1.05vw, 14px); }
 .hero-portrait { position: relative; min-height: 0; }
@@ -233,6 +235,9 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
 .filters a { display: inline-flex; align-items: center; min-height: 44px; padding: .38rem .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 28px; color: var(--purple); font-weight: 700; font-size: .83rem; }
 .filters a:hover { border-color: var(--purple); }
 .filters a[aria-current="page"] { background: var(--purple); color: #fff; border-color: var(--purple); }
+[data-bargain-description] { margin-bottom: 1rem; }
+.shop-categories { margin-block: 1rem; }
+.shop-categories summary { display: list-item; width: fit-content; min-height: 44px; padding-block: .65rem; color: var(--purple); cursor: pointer; font-weight: 700; }
 .archive-notice { color: var(--quiet); margin-bottom: .55rem; }
 .archive-subheading, .related-gallery { margin-top: 1.1rem; }
 .archive-subheading { margin-bottom: .85rem; }
@@ -268,6 +273,7 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
 .product-photos > * + * { margin-top: .8rem; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: .7rem; color: var(--purple); }
 .back-link:hover { text-decoration: underline; }
+.product-shop-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .product-detail .price { margin-top: .7rem; font-weight: 700; }
 .product-detail dl > div { display: grid; grid-template-columns: 35% 1fr; gap: .5rem; border-bottom: 1px solid var(--line); padding: .42rem 0; }
 .product-detail dd { margin: 0; }

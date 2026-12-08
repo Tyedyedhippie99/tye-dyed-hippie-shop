@@ -226,6 +226,7 @@ for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'work
 await cp(join(assets, 'pricing.js'), join(worker, 'pricing.js'));
 await cp(join(assets, 'share-markup.js'), join(worker, 'share-markup.js'));
 await cp(join(assets, 'social-preview.js'), join(worker, 'social-preview.js'));
+await cp(join(assets, 'shop-stock.js'), join(worker, 'shop-stock.js'));
 const template = layout({ title: 'TDH_LISTING_TITLE', description: 'TDH_LISTING_DESCRIPTION', path: '/TDH_LISTING_PATH',
   body: 'TDH_LISTING_BODY', image: '/TDH_LISTING_PHOTO', imageAlt: 'TDH_LISTING_ALT',
   socialTitle: 'TDH_LISTING_SOCIALTITLE', socialProduct: 'TDH_LISTING_SOCIAL', sharing: 'TDH_LISTING_TRACK', active: 'shop' }, { launch: publicGallery });

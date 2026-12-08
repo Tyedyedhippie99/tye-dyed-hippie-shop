@@ -1,0 +1,1 @@
+../assets/shop-stock.js

@@ -6,6 +6,7 @@ import { portfolioCopy } from './content/portfolio-copy.mjs';
 import { artistChoice, flagships, handcrafted, heartPairName, matchingHearts, orderLink, overallsSizes, paymentTiming, photoSelection, salesMessage, sizingConfirmation, storefrontOffers } from './content/storefront.mjs';
 import { customOrderPath, shareTools } from './assets/share-markup.js';
 import { socialHeight, socialWidth } from './assets/social-preview.js';
+import { bargainStock, shopPath, stockFrom, stockPath, stockTypes } from './assets/shop-stock.js';
 import { coverOf as designCover, offerId, offerPath, photoSharePath, shareCatalog, shareOrderLink } from './content/sharing.mjs';
 import { groupPhotos, portfolioCategories } from './portfolio.mjs';
 
@@ -30,6 +31,9 @@ const label = (text, symbol = 'sparkle') => `<p class="eyebrow">${icon(symbol, 1
 const button = (text, url, variant = '', symbol = 'arrow', accessibleName) =>
   `<a class="button ${variant}" href="${escape(url)}"${accessibleName ? ` aria-label="${escape(accessibleName)}"` : ''}>${escape(text)}${icon(symbol, 18)}</a>`;
 const textLink = (text, url, accessibleName) => `<a class="text-link" href="${escape(url)}"${accessibleName ? ` aria-label="${escape(accessibleName)}"` : ''}>${escape(text)}${icon('arrow', 17)}</a>`;
+const shopBrowseLinks = (extra = '') => `<nav class="product-shop-links" aria-label="Continue shopping">
+  <a class="back-link" href="${shopPath}">Available Now</a><a class="back-link" href="${stockPath(bargainStock)}">Bargain Bin</a>${extra}
+</nav>`;
 
 const nav = [
   ['Bedding', 'bedding'], ['Overalls', 'overalls'], ['Signature Designs', 'designs'], ['Available Now', 'shop'], ['Gallery', 'gallery'], ['My Art in Action', 'my-art-in-action'], ['Meet the Hippie', 'artist'], ['Giving', 'giving'],
@@ -57,7 +61,7 @@ function footer() {
   return `<footer class="site-footer">
     <div class="shell">
       <div class="footer-main"><div>${wordmark()}<p>${studio.slogan}</p><span class="footer-signoff">Peace and love, Andrew</span></div>
-      <nav aria-label="Footer navigation">${navLinks('')}<a href="/custom/">Custom Creations</a></nav>
+      <nav aria-label="Footer navigation">${navLinks('')}<a href="${stockPath(bargainStock)}">Bargain Bin</a><a href="/custom/">Custom Creations</a></nav>
       ${studio.socialLinks.length ? `<nav aria-label="Social media">${studio.socialLinks.map(link =>
         `<a href="${escape(link.url)}">${escape(link.name)}</a>`).join('')}</nav>` : ''}</div>
       <div class="footer-note">${icon('heart', 16)} <span>${studio.message}</span></div>
@@ -101,9 +105,9 @@ export function layout({ title, description, path, active, body, image, structur
   <meta name="twitter:description" content="${escape(description)}">
   ${socialImage ? `<meta name="twitter:image" content="${escape(socialImage)}">` : ''}
   ${socialImage && imageAlt ? `<meta name="twitter:image:alt" content="${escape(imageAlt)}">` : ''}
-  <link rel="stylesheet" href="/assets/styles.css?v=3">
+  <link rel="stylesheet" href="/assets/styles.css?v=4">
   <script src="/assets/site.js" defer></script>
-  ${sharing || body.includes('data-share-id') || body.includes('data-live-listings') ? '<script type="module" src="/assets/sharing.js?v=2"></script>' : ''}
+  ${sharing || body.includes('data-share-id') || body.includes('data-live-listings') ? '<script type="module" src="/assets/sharing.js?v=3"></script>' : ''}
   ${body.includes('data-price-') || body.includes('data-signature-pricing') ? '<script type="module" src="/assets/pricing-display.js"></script>' : ''}
   ${script ? `<script src="/assets/${script}" defer></script>` : ''}
   ${module ? `<script type="module" src="/assets/${module}"></script>` : ''}
@@ -150,7 +154,7 @@ const productPrice = product => new Intl.NumberFormat('en-US', {
 }).format(product.priceMinor / 100);
 
 function productCards(items) {
-  return `<div class="product-grid">${items.map(product => `<article class="product-card">
+  return `<div class="product-grid">${items.map(product => `<article class="product-card" data-listing-stock="${stockFrom(product.categories.includes(bargainStock) ? bargainStock : '')}">
     <a href="${productPath(product)}">${mediaAsset(product.photos[0])}<div class="product-card-copy">
     <h3>${escape(product.name)}</h3><p>${product.status === 'sold' ? 'Sold' : productPrice(product)}</p></div></a>
   </article>`).join('')}</div>`;
@@ -362,11 +366,14 @@ function home(photos, process, actionPhotos) {
       <div class="hero-copy">
         ${label('ORIGINAL HANDCRAFTED TYE DYE ART')}
         <h1 id="hero-title">${escape(welcome.heading)}</h1>
+        <nav class="hero-actions home-shop-links" id="available" aria-label="Shop TYE DYED HIPPIE">
+          ${button('Available Now', shopPath, '', 'bag')}${button('Bargain Bin', stockPath(bargainStock), '', 'bag')}${button('Custom Creations', '/custom/', 'secondary', 'sparkles')}
+        </nav>
         <p class="welcome-lead">${escape(welcome.greeting)}</p>
         ${paragraphs(welcome.paragraphs)}
         <p class="hero-slogan">${studio.slogan}</p>
         <p class="welcome-signoff">${escape(welcome.signoff)}<br>${escape(welcome.signature)}</p>
-        <div class="hero-actions">${button('Explore Custom Creations', '#order')}${textLink('See My Signature Designs', '/designs/')}</div>
+        <div class="hero-actions">${textLink('See My Signature Designs', '/designs/')}</div>
         ${audioControl()}
       </div>
       ${portrait ? `<div class="hero-collage${hearts && ripple ? ' with-details' : ''}">
@@ -392,12 +399,9 @@ function home(photos, process, actionPhotos) {
       <div class="order-grid">${storefrontOffers.map(offer => offerCard(offer, photos.get(offer.expansionPhoto) || photos.get(offer.photo))).join('')}</div>
     </section>
   </section>
-  <section class="shell home-section home-stock" id="available" aria-labelledby="available-title">
-    <div class="section-heading"><div><h2 id="available-title">Available Now</h2>
-      <p>${available.length ? 'Here’s what I have ready to go.' : 'I’m making pieces to order right now. When I have finished pieces ready to go, I’ll share them here.'}</p></div>
-      ${available.length ? textLink('Browse completed pieces', '/shop/') : textLink('Start a custom request', '/custom/')}</div>
-    ${featuredStock.length ? productCards(featuredStock) : ''}
-  </section>
+  ${featuredStock.length ? `<section class="shell home-section home-stock" aria-labelledby="featured-stock-title">
+    <div class="section-heading"><h2 id="featured-stock-title">Featured finished pieces</h2>${textLink('Shop all available items', shopPath)}</div>
+    ${productCards(featuredStock)}</section>` : ''}
   <section class="shell story-grid" aria-label="The studio and its purpose">
     ${storyCard('artist', 'Meet the Hippie', 'Pull up a chair. I’ll tell you what TYE DYE, faith and bringing a little more color into the world mean to me.', 'A little about me', '/artist/', photos.get('gallery-001'))}
     ${storyCard('giving', 'Color With a Purpose', 'I want the color I put into the world to reach a little further, through Christian ministry and community outreach.', 'Here’s why I give', '/giving/', photos.get('gallery-067'))}
@@ -438,16 +442,22 @@ function catalog(category, archiveAvailable, photos) {
     'christian-inspired-creations': 'faith',
   }[category.slug] : undefined;
   const stockHeading = category ? `${category.name} · Available Now` : 'Available Now';
+  const categoryLinks = `<nav class="filters" aria-label="Product categories">
+    <a href="${shopPath}"${category ? '' : ' aria-current="page"'}>All product categories</a>
+    ${categories.filter(item => item.slug !== bargainStock).map(item => `<a href="${route(`shop/${item.slug}`)}"${item === category ? ' aria-current="page"' : ''}>${escape(item.name)}</a>`).join('')}
+  </nav>`;
   return `${pageIntro('', stockHeading,
-    category?.description || 'When I have a piece ready to go, I’ll put it right here. If you’ve got something in mind, I’d love to make it for you.', 'bag')}
+    category?.description || 'Shop finished TYE DYE pieces ready for purchase.', 'bag')}
     <section class="shell inner-section" aria-labelledby="browse-heading">
-      <h2 id="browse-heading" class="small-heading">Browse by category</h2>
-      <nav class="filters" aria-label="Product categories">
-        <a href="/shop/"${category ? '' : ' aria-current="page"'}>All creations</a>
-        ${categories.map(item => `<a href="${route(`shop/${item.slug}`)}"${item === category ? ' aria-current="page"' : ''}>${escape(item.name)}</a>`).join('')}
+      <h2 id="browse-heading" class="small-heading">${category ? 'Browse by category' : 'Browse available items'}</h2>
+      ${category ? categoryLinks : `<nav class="filters stock-filters" aria-label="Available stock">
+        ${[['', 'All Items'], ...stockTypes].map(([type, title]) => `<a href="${stockPath(type)}" data-stock-filter="${type}"${type ? '' : ' aria-current="page"'}>${title}</a>`).join('')}
       </nav>
+      <p class="form-help" data-bargain-description hidden>Shop discounted pieces, experiments, and past custom creations whose colors or designs differed from the request.</p>`}
       <div data-live-listings="" data-category="${escape(category?.slug || '')}">
-        ${items.length ? productCards(items) : '<p class="archive-notice" data-empty-listings>I don’t have finished pieces listed here right now, and I’d be happy to make something in your colors.</p>'}</div>
+        ${items.length ? productCards(items) : ''}<p class="archive-notice" data-empty-listings role="status"${items.length ? ' hidden' : ''}>Loading available items…</p>
+      </div>
+      ${category ? '' : `<details class="shop-categories"><summary>Browse product categories</summary>${categoryLinks}</details>`}
       ${featuredCollection ? flagshipCard(category.slug === 'pillowcases' ? { ...featuredCollection, option: 'pillowcases' } : featuredCollection,
         photos.get(category.slug === 'pillowcases' ? 'gallery-049' : featuredCollection.photoIds[0]))
         : offer ? `<div class="category-offer">${offerCard(offer, offerPhoto)}</div>`
@@ -464,7 +474,7 @@ function productDetail(product, share) {
   const details = [['Item number', id], ['Size', size], ['Measurements', measurements],
     ['Material', material], ['Colors', colors], ['Pattern', pattern], ['Care', care]];
   return `<section class="shell inner-section detail-page">
-    <a class="back-link" href="${status === 'sold' ? '/gallery/#past-creations' : '/shop/'}">${status === 'sold' ? '‹ Back to the gallery' : '‹ Back to the shop'}</a>
+    ${shopBrowseLinks(status === 'sold' ? '<a class="back-link" href="/gallery/#past-creations">Past creations</a>' : '')}
     <div class="product-detail"><div class="product-photos">${photos.map((item, index) =>
       `<figure>${mediaAsset(item, { eager: index === 0 })}${item.caption ? `<figcaption>${escape(item.caption)}</figcaption>` : ''}</figure>`).join('')}
     ${video ? mediaGallery([video]) : ''}</div>
@@ -986,6 +996,7 @@ function shareListingPage(item, photo) {
   return `${pageIntro(item.availability, item.name, item.description, 'sparkles', {
     photo, action: button('Order This Design', shareOrderLink(item)),
   })}<section class="shell inner-section">
+    ${shopBrowseLinks()}
     ${item.product ? priceBadge(item.product, item.design, item.collection) : ''}
     <p>${handcrafted} The finished piece will have natural variations from the photograph.</p>
     ${shareTools(item)}
@@ -1061,7 +1072,7 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
       image: byId.get('gallery-add-122')?.src || byId.get('gallery-036')?.src, imageAlt: shares.get('collection:matching-couples').alt, sharing: 'collection:matching-couples',
       body: matchingCouples(byId, shares.get('collection:matching-couples')) },
     { path: '/shop/', active: 'shop', title: 'Available Now', description: 'Browse completed TYE DYED artwork or order one-of-a-kind bedding, overalls and apparel made for you.', body: catalog(undefined, archiveOptions.hasPortfolio, byId) },
-    ...categories.map(category => ({ path: route(`shop/${category.slug}`), active: 'shop', title: category.name,
+    ...categories.filter(category => category.slug !== bargainStock).map(category => ({ path: route(`shop/${category.slug}`), active: 'shop', title: category.name,
       description: category.description || `Browse ${category.name.toLowerCase()} from Andrew’s independent handmade TYE DYE studio.`, body: catalog(category, archiveOptions.hasPortfolio, byId) })),
     ...[...available, ...sold].map(product => ({ path: productPath(product), active: product.status === 'sold' ? 'gallery' : 'shop', title: product.seoTitle || product.name,
       description: product.seoDescription || product.description, image: product.photos[0].src, body: productDetail(product, shares.get('stock:' + product.slug)), imageAlt: product.photos[0].alt, sharing: 'stock:' + product.slug, structuredData: productSchema(product) })),
@@ -1092,11 +1103,11 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
       sharing: item.id, body: shareListingPage(item, byId.get(item.photo)),
     })),
     { path: '/pricing/', title: 'Custom Pricing', description: 'See my custom TYE DYE prices by product, design and size.', body: pricingPage(byId) },
-    { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', module: 'custom-order.js?v=4', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), byId) },
-    { path: customOrderPath, title: 'Customize Your Creation', description: 'Choose your garment, size and colors for your original TYE DYE creation.', module: 'custom-order.js?v=4',
+    { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', module: 'custom-order.js?v=5', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), byId) },
+    { path: customOrderPath, title: 'Customize Your Creation', description: 'Choose your garment, size and colors for your original TYE DYE creation.', module: 'custom-order.js?v=5',
       canonicalPath: '/custom/', noIndex: true, body: custom([], byId, true) },
     { path: '/owner/', title: 'Order Requests', description: 'Manage in-stock and custom creation requests.', script: 'owner-orders.js?v=2', body: ownerPage() },
-    { path: '/owner/listings/', title: 'Listings & Sharing', description: 'List and share TYE DYE artwork.', module: 'owner-listings.js?v=3', body: ownerListingsPage() },
+    { path: '/owner/listings/', title: 'Listings & Sharing', description: 'List and share TYE DYE artwork.', module: 'owner-listings.js?v=4', body: ownerListingsPage() },
     { path: '/owner/pricing/', title: 'Manage Product Pricing', description: 'Edit the current storefront prices.', module: 'owner-pricing.js', body: ownerPricingPage() },
     { path: '/owner/gallery/', title: 'Manage My Art in Action', description: 'Review customer photo submissions and approve publication.', module: 'owner-art-in-action.js', body: ownerGalleryPage(privatePreview ? actionEntries : []) },
     { path: '/404.html', title: 'Page Not Found', description: 'Return to the TYE DYED HIPPIE storefront.', body: `${pageIntro('Page Not Found', 'Out of the Swirl', 'Looks like this page wandered off. Come on back to my shop.', 'spiral')}<div class="shell inner-section">${button('Return to the studio', '/')}</div>` },

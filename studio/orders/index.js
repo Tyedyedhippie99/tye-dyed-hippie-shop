@@ -2,6 +2,7 @@ import { handleOrderRequest } from './api.js';
 import { catalog } from './catalog.js';
 import { currentShareMetadata, legacyOrderRedirect, listingPage, socialListingImage } from './listings.js';
 import { listingShell } from './listing-shell.js';
+import { legacyBargainRedirect } from './shop-stock.js';
 
 const sharePages = new Map(catalog.shares.map(item => [item.path, item]));
 
@@ -14,7 +15,7 @@ export default {
       return new Response('Invalid URL', { status: 400 });
     }
     if (path === '/_worker.js' || path.startsWith('/_worker.js/')) return new Response('Not found', { status: 404 });
-    const redirect = legacyOrderRedirect(request);
+    const redirect = legacyBargainRedirect(request) || legacyOrderRedirect(request);
     if (redirect) return redirect;
     if (path.startsWith('/social-preview/')) return socialListingImage(request, env, path);
     // Route every owner and API request through the Worker, including direct /owner/index.html.
