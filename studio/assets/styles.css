@@ -100,8 +100,13 @@ h1 em { color: var(--purple); font: italic 400 1.15em/.9 var(--serif); letter-sp
 .hero-copy > p.hero-slogan { color: var(--purple-deep); margin-top: .72rem; font: italic clamp(1.4rem, 2.2vw, 1.9rem)/1.12 var(--serif); }
 .hero-copy > p.welcome-signoff { color: var(--purple-deep); font-weight: 700; }
 .hero-actions, .storefront-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.06rem; margin-top: 1rem; }
-.home-shop-links { gap: .5rem; margin-block: .8rem 1rem; }
-.home-shop-links .button { min-height: 48px; padding-inline: .8rem; }
+.home-shop-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; max-width: 28rem; margin-block: .8rem 1rem; }
+.home-shop-links .button { grid-column: 1 / -1; justify-self: start; min-height: 48px; padding-inline: .8rem; }
+.home-shop-card { display: block; overflow: hidden; border: 1px solid var(--purple); border-radius: 12px; background: #fff; }
+.home-shop-card img { display: block; width: 100%; height: auto; aspect-ratio: 1.15; object-fit: contain; }
+.home-shop-card span { display: flex; justify-content: center; align-items: center; gap: .35rem; min-height: 44px; padding: .35rem; background: var(--purple); color: #fff; font-weight: 700; font-size: .88rem; }
+.home-shop-card:hover span { background: var(--purple-deep); }
+.home-shop-card svg { flex: none; }
 .hero-collage { display: grid; min-width: 0; align-items: stretch; }
 .hero-collage.with-details { aspect-ratio: 1.41; grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); gap: clamp(6px, 1.05vw, 14px); }
 .hero-portrait { position: relative; min-height: 0; }

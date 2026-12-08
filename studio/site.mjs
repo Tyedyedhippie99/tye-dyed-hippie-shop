@@ -105,7 +105,7 @@ export function layout({ title, description, path, active, body, image, structur
   <meta name="twitter:description" content="${escape(description)}">
   ${socialImage ? `<meta name="twitter:image" content="${escape(socialImage)}">` : ''}
   ${socialImage && imageAlt ? `<meta name="twitter:image:alt" content="${escape(imageAlt)}">` : ''}
-  <link rel="stylesheet" href="/assets/styles.css?v=4">
+  <link rel="stylesheet" href="/assets/styles.css?v=5">
   <script src="/assets/site.js" defer></script>
   ${sharing || body.includes('data-share-id') || body.includes('data-live-listings') ? '<script type="module" src="/assets/sharing.js?v=3"></script>' : ''}
   ${body.includes('data-price-') || body.includes('data-signature-pricing') ? '<script type="module" src="/assets/pricing-display.js"></script>' : ''}
@@ -355,6 +355,13 @@ function paymentGuidance() {
   return `<div class="order-guidance"><p><strong>${paymentHeadline}</strong></p><p>${paymentTiming}</p><p>${shippingMessage}</p></div>`;
 }
 
+function homeShopPhoto(id, title, path, image, alt, height) {
+  return `<a class="home-shop-card" href="${escape(path)}" aria-labelledby="${id}">
+    <img src="${image}" alt="${escape(alt)}" width="520" height="${height}" decoding="async">
+    <span id="${id}">${title}${icon('bag', 18)}</span>
+  </a>`;
+}
+
 function home(photos, process, actionPhotos) {
   const { welcome } = studio;
   const portrait = photos.get('gallery-add-046') || photos.get('gallery-001');
@@ -367,7 +374,11 @@ function home(photos, process, actionPhotos) {
         ${label('ORIGINAL HANDCRAFTED TYE DYE ART')}
         <h1 id="hero-title">${escape(welcome.heading)}</h1>
         <nav class="hero-actions home-shop-links" id="available" aria-label="Shop TYE DYED HIPPIE">
-          ${button('Available Now', shopPath, '', 'bag')}${button('Bargain Bin', stockPath(bargainStock), '', 'bag')}${button('Custom Creations', '/custom/', 'secondary', 'sparkles')}
+          ${homeShopPhoto('home-stock-title', 'Available Now', shopPath, '/assets/shop/available-now-item-05.webp',
+            'Orange, yellow and turquoise double-spiral T-shirt', 568)}
+          ${homeShopPhoto('home-bargain-title', 'Bargain Bin', stockPath(bargainStock), '/assets/shop/bargain-bin-item-08.webp',
+            'Blue, purple and lime green spiral long-sleeve shirt', 456)}
+          ${button('Custom Creations', '/custom/', 'secondary', 'sparkles')}
         </nav>
         <p class="welcome-lead">${escape(welcome.greeting)}</p>
         ${paragraphs(welcome.paragraphs)}
