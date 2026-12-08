@@ -51,11 +51,13 @@ async function smoke() {
   requireValue(product.ok && catalog.ok && sitemap.ok, 'Public sharing routes, listings, or sitemap did not load.');
   const doc = await product.text();
   const image = doc.match(/<meta property="og:image" content="([^"]+)">/)?.[1];
-  requireValue(image?.startsWith(production + '/assets/portfolio/') && doc.includes('Copy Product Link') && doc.includes('Heart Shirts'),
-    'The share page did not expose its own approved artwork and sharing controls.');
+  requireValue(image?.startsWith(production + '/assets/social/') && doc.includes('<meta property="og:image:width" content="1200">') &&
+    doc.includes('<meta property="og:image:height" content="630">') && doc.includes('Copy Product Link') && doc.includes('Heart Shirts'),
+    'The share page did not expose its padded artwork preview and sharing controls.');
   const photo = await get(new URL(image).pathname);
   const order = await reference.json().catch(() => null);
-  requireValue(photo.ok && reference.ok && order?.enabled === true && order.reference?.photo?.id && order.reference.design === 'hearts',
+  requireValue(photo.ok && photo.headers.get('Content-Type')?.startsWith('image/jpeg') && reference.ok && order?.enabled === true &&
+    order.reference?.photo?.id && order.reference.design === 'hearts',
     'Design-specific order configuration or its artwork did not load.');
   const ownerRedirect = owner.headers.get('location');
   requireValue(owner.status === 302 && ownerRedirect && new URL(ownerRedirect).origin === accessTeam,
