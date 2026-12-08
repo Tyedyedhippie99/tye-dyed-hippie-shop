@@ -49,6 +49,20 @@ Use **TYE DYE** and **TYE DYED** in storefront copy and page metadata. Keep conv
 - **Community and giving** — Add approved public social links as `{name, url}` and testimonials as `{quote, name}`. Giving stories use `{title, paragraphs}` and should contain approved, confirmed information. Keep drafts, customer information, and operational records out of this public repository.
 - **Audio** — Set `soundtrack` to `{title, src}` when a track is approved and its commercial-use rights are documented. Native playback, pause, and sound controls then appear on the homepage. Playback starts only on visitor interaction.
 
+## Preview the Bargain Bin inventory
+
+Run these commands from the repository root with Node.js 24 or later. Use a separate local database for the preview.
+
+```sh
+node studio/build.mjs --public-gallery
+node studio/orders/import-bargain-bin.mjs --preview-db /tmp/tdh-bargain-preview
+STOREFRONT_PREVIEW_DB=/tmp/tdh-bargain-preview node studio/preview.mjs --public-gallery --orders-preview
+```
+
+Open `/shop/bargain-bin/`. The import uses the supplied item prices and original photos. Manage availability and mark pieces sold in `/owner/listings/`. The existing order-request flow records inquiries. An inquiry does not reserve the item, and payments are recorded by the owner.
+
+After the owner approves publication, deploy the storefront update and generate the inventory import with `node studio/orders/import-bargain-bin.mjs --sql /tmp/tdh-bargain-bin.sql`. Execute the SQL file against the production D1 database bound as `ORDERS_DB`. A repeat import preserves current listings and sold statuses. Keep the generated SQL file out of Git.
+
 ## Operational status
 
 The catalog, gallery, Signature Designs, and custom request workflow are usable in the owner-only preview. With `--orders-preview`, custom requests use an isolated database and capture email locally. See the [orders setup guide](orders/SETUP.md) for preview commands, provider configuration and launch verification.

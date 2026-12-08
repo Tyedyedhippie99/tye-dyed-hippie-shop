@@ -1,0 +1,156 @@
+[
+  {
+    "number": 1,
+    "name": "T-Shirt Hoodie #1",
+    "product": "hoodie",
+    "size": "Large",
+    "priceMinor": 3500,
+    "description": "Blue and earthy brown spiral.",
+    "photo": {
+      "file": "item-01.jpeg",
+      "width": 1170,
+      "height": 1549,
+      "sha256": "fb627f70f0553e5fb2d2bb463df95276ec20e43bee812c0e048aae62a521e30e"
+    }
+  },
+  {
+    "number": 2,
+    "name": "Celtic Cross Long Sleeve #2",
+    "product": "long-sleeve",
+    "size": "2XL",
+    "priceMinor": 3000,
+    "description": "Discounted because the black Celtic-style cross is slightly off center.",
+    "photo": {
+      "file": "item-02.jpeg",
+      "width": 1170,
+      "height": 1046,
+      "sha256": "34d8024faa953f50dc9285a18666643122815adf7ed83b2fb347eaa53b41b1b5"
+    }
+  },
+  {
+    "number": 3,
+    "name": "Short-Sleeve Tye Dye #3",
+    "product": "shirt",
+    "size": "XL",
+    "priceMinor": 3000,
+    "description": "Multicolor rainbow design.",
+    "photo": {
+      "file": "item-03.jpeg",
+      "width": 1170,
+      "height": 1062,
+      "sha256": "eb64992f789a88582de0390322b0859d96252783b1f2af89f39753848541352c"
+    }
+  },
+  {
+    "number": 4,
+    "name": "Tye Dye T-Shirt #4",
+    "product": "kids-shirt",
+    "size": "Youth Large",
+    "priceMinor": 1500,
+    "description": "Green, purple and blue spiral.",
+    "photo": {
+      "file": "item-04.png",
+      "width": 1080,
+      "height": 1470,
+      "sha256": "930d681e830478845e07102a3eb24250bbe66fae46921802eeefbbbb6ca56c6f"
+    }
+  },
+  {
+    "number": 5,
+    "name": "Double Spiral T-Shirt #5",
+    "product": "shirt",
+    "size": "5XL",
+    "priceMinor": 4500,
+    "description": "Earth tones, orange, yellow and turquoise.",
+    "photo": {
+      "file": "item-05.jpeg",
+      "width": 1170,
+      "height": 1277,
+      "sha256": "460de44e6f891ea63105682ae8ffc846d133309b48ca50f3f91b547e818635ab"
+    }
+  },
+  {
+    "number": 6,
+    "name": "Tye Dye T-Shirt #6",
+    "product": "shirt",
+    "size": "Medium",
+    "priceMinor": 3000,
+    "description": "Orange, yellow, black and blue design.",
+    "photo": {
+      "file": "item-06.jpeg",
+      "width": 1170,
+      "height": 1780,
+      "sha256": "e00820e8abe051f9ee27bacf0acaa9e783380b4fec12000874749fba0b2db5df"
+    }
+  },
+  {
+    "number": 7,
+    "name": "Spiral Tye Dye T-Shirt #7",
+    "product": "shirt",
+    "size": "Medium",
+    "priceMinor": 3000,
+    "description": "Multicolor spiral with lime green.",
+    "photo": {
+      "file": "item-07.jpeg",
+      "width": 1170,
+      "height": 1730,
+      "sha256": "e542ba395040ec5ff49b397f933796ccee48c87b50262282ed408b87707ba659"
+    }
+  },
+  {
+    "number": 8,
+    "name": "Long-Sleeve Tye Dye #8",
+    "product": "long-sleeve",
+    "size": "XL",
+    "priceMinor": 3500,
+    "description": "Blue, purple and lime green spiral.",
+    "photo": {
+      "file": "item-08.jpeg",
+      "width": 1170,
+      "height": 1027,
+      "sha256": "0cd778694eaccb37a0cf5b0aaca81da5a31e4521cfa7e365336427e5035fb714"
+    }
+  },
+  {
+    "number": 9,
+    "name": "Long-Sleeve Tye Dye #9",
+    "product": "long-sleeve",
+    "size": "XL",
+    "priceMinor": 4000,
+    "description": "Blue, burgundy and lime green design.",
+    "photo": {
+      "file": "item-09.jpeg",
+      "width": 1170,
+      "height": 1007,
+      "sha256": "9bd7c7e6787f6102504983a4a543d117cce40bdfbba1a65f75b57cd9f65b3de2"
+    }
+  },
+  {
+    "number": 10,
+    "name": "Pocket T-Shirt Hoodie #10",
+    "product": "hoodie",
+    "size": "2XL",
+    "priceMinor": 4000,
+    "description": "Multicolor hoodie with front pocket.",
+    "photo": {
+      "file": "item-10.jpeg",
+      "width": 1170,
+      "height": 1016,
+      "sha256": "cad5331ca5e62ed46b34cb2693a398112c4f3185c3557ad858a9661b9e8a99b7"
+    }
+  },
+  {
+    "number": 11,
+    "name": "Ladies Tye Dye Bib Overalls #11",
+    "product": "overalls",
+    "size": "2XL",
+    "priceMinor": 7500,
+    "description": "Blue, lime green and purple bib overalls.",
+    "photo": {
+      "file": "item-11.jpeg",
+      "width": 872,
+      "height": 2229,
+      "sha256": "556ba8ea7372a4d77a3506b2e40680e534dea364f6ea11ec9a08f69eb4fcefe1"
+    }
+  }
+]

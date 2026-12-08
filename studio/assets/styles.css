@@ -263,6 +263,7 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
 
 .product-card > a { display: block; }
 .product-photos img, .product-photos video { width: 100%; height: auto; border-radius: 10px; }
+.bargain-bin-listing .product-photos img { max-height: min(66svh, 680px); object-fit: contain; background: var(--mat); }
 .product-photos .media-grid { grid-template-columns: 1fr; }
 .product-photos > * + * { margin-top: .8rem; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: .7rem; color: var(--purple); }

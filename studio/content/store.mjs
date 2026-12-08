@@ -62,6 +62,7 @@ export const categories = [
   { slug: 'christian-inspired-creations', name: 'Christian-inspired creations' },
   { slug: 'custom-artwork', name: 'Custom artwork' },
   { slug: 'limited-edition-collections', name: 'Limited-edition collections' },
+  { slug: 'bargain-bin', name: 'Bargain Bin', description: 'One-of-a-kind finished pieces, each priced individually.' },
 ];
 
 export const products = [];

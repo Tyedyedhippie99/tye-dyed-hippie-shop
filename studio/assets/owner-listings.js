@@ -20,9 +20,12 @@ const options = (pairs, selected) => pairs.map(([id, name]) => `<option value="$
 
 function shareListing(item, photo) {
   const image = photo || item.photos[0];
+  const bargain = item.category === 'bargain-bin';
   return shareTools({ id: item.trackId, path: item.path + (photo ? photo.id + '/' : ''), name: item.name,
-    description: item.description, availability: item.availability, image: image?.src,
-    price: item.status === 'available' && item.priceMinor != null ? moneyUSD(item.priceMinor) + ' plus shipping' : priceLabel(book, item.product, item.design, item.collection),
+    description: bargain && item.size ? `Size ${item.size}. ${item.description}` : item.description,
+    availability: item.availability, image: image?.src,
+    price: item.status === 'available' && item.priceMinor != null ? moneyUSD(item.priceMinor) + ' plus shipping'
+      : bargain ? '' : priceLabel(book, item.product, item.design, item.collection),
     action: item.status === 'available' ? 'Ask about this piece' : item.custom ? 'Order this design' : 'Explore the shop',
   }, Boolean(photo));
 }

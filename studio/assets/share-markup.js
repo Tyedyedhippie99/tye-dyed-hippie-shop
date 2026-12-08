@@ -6,7 +6,7 @@ export const shopOrigin = 'https://shop.tyedyedhippie.com';
 export const customOrderPath = '/custom/order/';
 
 export const listingPath = slug => `/shop/piece/${slug}/`;
-export const listingPhotoPath = id => `/artwork-image/${id}.jpg`;
+export const listingPhotoPath = (id, mime) => `/artwork-image/${id}.${mime === 'image/png' ? 'png' : 'jpg'}`;
 export const slugify = text => text.normalize('NFKD').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-')
   .slice(0, 62).replace(/^-+|-+$/g, '') || 'tye-dye';
 

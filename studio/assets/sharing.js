@@ -201,6 +201,7 @@ for (const element of document.querySelectorAll('[data-live-listings]')) {
     element.querySelector('[data-empty-listings]')?.remove();
     element.insertAdjacentHTML('afterbegin', `<div class="product-grid">${listings.map(item => `<article class="product-card"><a href="${html(item.path)}">
       <img src="${html(item.image)}" alt="${html(item.alt)}" loading="lazy" decoding="async">
-      <div class="product-card-copy"><h3>${html(item.name)}</h3><p>${html(item.price)}</p></div></a></article>`).join('')}</div>`);
+      <div class="product-card-copy"><h3>${html(item.name)}</h3><p>${html(item.price)}${item.size ? ` · Size ${html(item.size)}` : ''}</p>
+        ${item.description ? `<p>${html(item.description)}</p>` : ''}</div></a></article>`).join('')}</div>`);
   }).catch(() => {});
 }

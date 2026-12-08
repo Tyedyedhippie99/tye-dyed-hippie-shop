@@ -2,6 +2,7 @@ import { customOrderPath, html, listingPath, listingPhotoPath, shareTools, slugi
 import { photoField } from './art-in-action.js';
 import { currentPricing } from './pricing-store.js';
 import { moneyUSD, priceLabel } from './pricing.js';
+import { imageType } from './references.js';
 import { json, privateHeaders, readForm, RequestError, requireInput, value } from './request.js';
 
 const slug = /^[a-z\d]+(?:-[a-z\d]+)*$/;
@@ -15,7 +16,7 @@ const variations = 'Every piece is dyed by hand. I can use this photo for inspir
 
 function listRecord(row) {
   const photos = JSON.parse(row.photo_ids).map(photo => ({
-    ...photo, src: listingPhotoPath(photo.id), thumb: listingPhotoPath(photo.id), title: row.name,
+    ...photo, src: listingPhotoPath(photo.id, photo.mime), thumb: listingPhotoPath(photo.id, photo.mime), title: row.name,
     product: row.product, design: row.design, collection: row.option_id,
   }));
   return { id: row.id, trackId: 'piece:' + row.slug, slug: row.slug, path: listingPath(row.slug), photos, name: row.name,
@@ -48,7 +49,8 @@ export async function listingReference(env, requested, photoId = '', intent = ''
     if (photoId && uuid.test(photoId) && !photo) {
       image = await env.ORDERS_DB.prepare('SELECT id, alt, width, height, data FROM shop_listing_photos WHERE id = ? AND listing_id = ? AND published = 1')
         .bind(photoId, item.id).first();
-      if (image) photo = { id: image.id, alt: image.alt, width: image.width, height: image.height, src: listingPhotoPath(image.id) };
+      if (image) photo = { id: image.id, alt: image.alt, width: image.width, height: image.height,
+        src: listingPhotoPath(image.id, imageType(new Uint8Array(image.data))) };
     }
     requireInput(validPhoto(photo), 'The selected listing photograph is unavailable.', 404);
     return { id: item.id, trackId: item.trackId, name: item.name, path: item.path, photo: referencePhoto(item, photo),
@@ -79,6 +81,8 @@ function priceOf(item, book) {
 const orderUrl = (item, photo, intent = '') => customOrderPath + '?' + new URLSearchParams({
   listing: item.trackId, photo: photo.id, ...(intent ? { intent } : {}),
 });
+const shareDescription = item => item.category === 'bargain-bin' && item.size
+  ? `Size ${item.size}. ${item.description}` : item.description;
 
 export function legacyOrderRedirect(request) {
   if (!['GET', 'HEAD'].includes(request.method)) return null;
@@ -93,12 +97,12 @@ function listingBody(item, photo, price, path) {
   const photoPath = entry => item.path + entry.id + '/';
   const sharing = (image, url, compact = false) => shareTools({
     id: item.trackId, name: item.name, path: url,
-    description: item.description, availability: item.availability, image: image.src,
+    description: shareDescription(item), availability: item.availability, image: image.src,
     price, action: item.status === 'available' ? 'Ask about this piece' : item.custom ? 'Order this design' : 'Explore the shop',
   }, compact);
   const picture = (entry, eager = false) => `<img src="${html(entry.src)}" width="${entry.width}" height="${entry.height}"
     alt="${html(entry.alt)}" ${eager ? '' : 'loading="lazy"'} decoding="async">`;
-  return `<section class="shell inner-section detail-page" data-track-listing="${html(item.trackId)}">
+  return `<section class="shell inner-section detail-page${item.category === 'bargain-bin' ? ' bargain-bin-listing' : ''}" data-track-listing="${html(item.trackId)}">
     <a class="back-link" href="/shop/">‹ Available Now</a>
     <div class="product-detail"><div class="product-photos"><figure>${picture(photo, true)}
       ${path === item.path ? `<figcaption><a class="text-link" href="${photoPath(photo)}">Open this photograph</a></figcaption>` : ''}</figure>
@@ -127,9 +131,9 @@ export async function listingPage(request, env, pathname, shell) {
   const photoId = match[2];
   let photo = photoId ? item.photos.find(entry => entry.id === photoId) : item.photos[0];
   if (!photo && photoId) {
-    const old = await env.ORDERS_DB.prepare('SELECT id, alt, width, height FROM shop_listing_photos WHERE id = ? AND listing_id = ? AND published = 1')
+    const old = await env.ORDERS_DB.prepare('SELECT id, alt, width, height, substr(data, 1, 12) AS signature FROM shop_listing_photos WHERE id = ? AND listing_id = ? AND published = 1')
       .bind(photoId, item.id).first();
-    if (old) photo = { ...old, src: listingPhotoPath(old.id) };
+    if (old) photo = { ...old, src: listingPhotoPath(old.id, imageType(new Uint8Array(old.signature))) };
   }
   if (!photo) return null;
   if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 });
@@ -137,7 +141,7 @@ export async function listingPage(request, env, pathname, shell) {
   const price = priceOf(item, book);
   const path = photoId ? item.path + photo.id + '/' : item.path;
   const image = new URL(photo.src, shopOrigin).href;
-  const description = [item.description, price, item.availability].filter(Boolean).join(' · ');
+  const description = [shareDescription(item), price, item.availability].filter(Boolean).join(' · ');
   const meta = { TDH_LISTING_TITLE: html(item.name), TDH_LISTING_DESCRIPTION: html(description), TDH_LISTING_PATH: html(path),
     TDH_LISTING_TRACK: html(item.trackId), TDH_LISTING_PHOTO: html(image), TDH_LISTING_ALT: html(photo.alt), TDH_LISTING_SOCIAL: item.status === 'available' && item.priceMinor != null
       ? `<meta property="product:price:amount" content="${(item.priceMinor / 100).toFixed(2)}"><meta property="product:price:currency" content="USD">` : '',
@@ -173,6 +177,7 @@ export async function catalogListings(request, env) {
   return json({ listings: results.map(row => {
     const item = listRecord(row);
     return { path: item.path, name: item.name, image: item.photos[0]?.src, alt: item.photos[0]?.alt,
+      ...(item.category === 'bargain-bin' && { size: item.size, description: item.description }),
       price: item.status === 'available' && item.priceMinor != null ? moneyUSD(item.priceMinor) : item.availability };
   }) });
 }
@@ -203,6 +208,8 @@ async function editListing(request, env) {
   const qty = status === 'available' ? Number(form.get('quantity')) : 0;
   requireInput(states.includes(status) && Number.isInteger(qty) && qty >= 0 && qty <= 999 &&
     (status !== 'available' || qty > 0 && price > 0), 'Available pieces need a price and quantity.');
+  requireInput(category !== 'bargain-bin' || status !== 'available' || qty === 1,
+    'Set the available quantity to one for a Bargain Bin piece.');
   const { book } = await currentPricing(env);
   requireInput(Object.hasOwn(book.products, product) && Object.hasOwn(book.designs, design) &&
     (!category || env.ORDER_CATALOG.categories?.some(item => item.slug === category)) &&
@@ -263,13 +270,16 @@ export async function listingApi(request, env, path, owner) {
       shares: env.ORDER_CATALOG.shares || [], categories: env.ORDER_CATALOG.categories || [], ...(await currentPricing(env)) });
   }
   const photo = (owner ? path.match(/^\/api\/owner\/listing-photo\/([a-f\d-]{36})$/) :
-    path.match(/^\/artwork-image\/([a-f\d-]{36})\.jpg$/))?.[1];
+    path.match(/^\/artwork-image\/([a-f\d-]{36})\.(?:jpg|png)$/))?.[1];
   if (!photo || !uuid.test(photo) || !['GET', 'HEAD'].includes(method)) throw new RequestError('Photograph not found.', 404);
   const result = await db.prepare(`SELECT p.data FROM shop_listing_photos p JOIN shop_listings l ON l.id = p.listing_id
     WHERE p.id = ? ${owner ? '' : "AND p.published = 1 AND l.status <> 'draft'"}`).bind(photo).first();
   requireInput(result, 'Photograph not found.', 404);
-  return new Response(method === 'HEAD' ? null : new Uint8Array(result.data), { headers: {
-    ...privateHeaders, 'Content-Type': 'image/jpeg', 'Content-Security-Policy': "default-src 'none'; sandbox",
+  const data = new Uint8Array(result.data);
+  const mime = imageType(data);
+  requireInput(mime && (owner || path === listingPhotoPath(photo, mime)), 'Photograph not found.', 404);
+  return new Response(method === 'HEAD' ? null : data, { headers: {
+    ...privateHeaders, 'Content-Type': mime, 'Content-Security-Policy': "default-src 'none'; sandbox",
     ...(owner ? {} : { 'Cache-Control': 'public, max-age=300', 'X-Robots-Tag': 'index' }),
   } });
 }
