@@ -61,7 +61,7 @@ STOREFRONT_PREVIEW_DB=/tmp/tdh-bargain-preview node studio/preview.mjs --public-
 
 Open `/shop/bargain-bin/`. The import uses the supplied item prices and original photos. Manage availability and mark pieces sold in `/owner/listings/`. The existing order-request flow records inquiries. An inquiry does not reserve the item, and payments are recorded by the owner.
 
-After the owner approves publication, deploy the storefront update and generate the inventory import with `node studio/orders/import-bargain-bin.mjs --sql /tmp/tdh-bargain-bin.sql`. Execute the SQL file against the production D1 database bound as `ORDERS_DB`. A repeat import preserves current listings and sold statuses. Keep the generated SQL file out of Git.
+After the owner approves publication, let Cloudflare Pages deploy the storefront update from `main`, then run **Publish Bargain Bin inventory** in GitHub Actions on `main`. The workflow checks the live revision and imports into the existing production shop database. A repeat import preserves current listings and sold statuses. Keep generated SQL files out of Git.
 
 ## Operational status
 
