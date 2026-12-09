@@ -87,6 +87,7 @@ function showEditor(item) {
       </div>
       <label>Description <textarea name="description" required maxlength="1600" rows="4">${html(item?.description)}</textarea></label>
       <label class="editor-toggle"><input name="custom" type="checkbox"${item?.custom !== false ? ' checked' : ''}> Offer a custom version of this design</label>
+      <label class="editor-toggle"><input name="oneOfAKind" type="checkbox" value="true"${item?.oneOfAKind ? ' checked' : ''}> One-of-a-kind</label>
       ${item?.photos.length ? `<fieldset><legend>Listing photos</legend><p class="form-help">Uncheck a photo to remove it from the listing. The earliest kept photo appears first.</p>
       <div class="listing-photo-editor">${item.photos.map(photo => `<div><img src="/api/owner/listing-photo/${photo.id}" alt="${html(photo.alt)}">
         <label class="editor-toggle"><input name="keepPhoto" type="checkbox" value="${photo.id}" checked> Keep photo</label>
@@ -134,6 +135,7 @@ function showEditor(item) {
     messages.textContent = 'Preparing your listing…';
     try {
       const data = new FormData(form);
+      data.set('oneOfAKind', String(form.elements.oneOfAKind.checked));
       data.delete('files');
       data.set('editKey', editKey);
       for (let index = 0; index < selected.length; index++) {

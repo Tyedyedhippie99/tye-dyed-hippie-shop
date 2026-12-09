@@ -15,7 +15,11 @@ const statuses = {
   reference: 'Past creation · Made to order', archived: 'Archived creation', draft: 'Draft',
 };
 const variations = 'Every piece is dyed by hand. I can use this photo for inspiration and work in the colors you choose. Your finished piece will have its own variations.';
-const listingRows = 'SELECT l.*, s.stock_type FROM shop_listings l LEFT JOIN shop_listing_stock s ON l.id = s.listing_id';
+const listingRows = `SELECT l.*, s.stock_type, p.one_of_a_kind FROM shop_listings l
+  LEFT JOIN shop_listing_stock s ON l.id = s.listing_id LEFT JOIN shop_tracker_policy p ON l.id = p.listing_id`;
+const shirtProducts = ['shirt', 'long-sleeve', 'tank-top', 'two-hearts-become-one', 'hoodie', 'sweatshirt', 'kids-shirt', 'button-up', 'polo'];
+const shirtProduct = product => shirtProducts.includes(product);
+
 
 function listRecord(row) {
   const photos = JSON.parse(row.photo_ids).map(photo => ({
@@ -25,7 +29,8 @@ function listRecord(row) {
   return { id: row.id, trackId: 'piece:' + row.slug, slug: row.slug, path: listingPath(row.slug), photos, name: row.name,
     version: row.version, description: row.description, status: row.status, availability: statuses[row.status],
     product: row.product, design: row.design, category: row.category, stockType: row.stock_type ?? stockFrom(row.category), collection: row.option_id, size: row.size,
-    quantity: row.quantity, priceMinor: row.price, custom: Boolean(row.custom) };
+    quantity: row.quantity, priceMinor: row.price, oneOfAKind: row.one_of_a_kind === 1,
+    custom: row.one_of_a_kind !== 1 && (shirtProduct(row.product) || Boolean(row.custom)) };
 }
 
 async function readListing(db, key) {
@@ -43,7 +48,7 @@ export async function listingReference(env, requested, photoId = '', intent = ''
   if (!requested) return null;
   if (requested.startsWith('piece:')) {
     const item = await readListing(env.ORDERS_DB, requested.slice(6));
-    requireInput(item && item.status !== 'draft', 'This listing is unavailable.', 404);
+    requireInput(item && !['draft', 'archived'].includes(item.status), 'This listing is unavailable.', 404);
     const finished = intent === 'ready';
     requireInput(finished ? item.status === 'available' && item.quantity > 0 : item.custom,
       finished ? 'This finished piece is no longer available. You can check the listing for custom options.' : 'This artwork isn’t open for custom requests.', 409);
@@ -58,7 +63,7 @@ export async function listingReference(env, requested, photoId = '', intent = ''
     requireInput(validPhoto(photo), 'The selected listing photograph is unavailable.', 404);
     return { id: item.id, trackId: item.trackId, name: item.name, path: item.path, photo: referencePhoto(item, photo),
       design: item.design, referenceDesign: item.design, product: item.product, collection: item.collection, size: item.size, quantity: item.quantity,
-      priceMinor: item.priceMinor, availability: item.availability, intent: finished ? 'ready' : 'custom', data: image?.data };
+      priceMinor: item.priceMinor, availability: item.availability, oneOfAKind: item.oneOfAKind, intent: finished ? 'ready' : 'custom', data: image?.data };
   }
   const item = env.ORDER_CATALOG?.shares?.find(entry => entry.id === requested);
   requireInput(item, 'This artwork link is unavailable.', 404);
@@ -119,7 +124,7 @@ function listingBody(item, photo, price, path) {
       ${price ? `<p class="product-price">${html(price)}</p>` : ''}
       ${item.size ? `<p>Size ${html(item.size)}</p>` : ''}
       <div class="storefront-actions">
-        ${item.status === 'available' ? `<a class="button" href="${html(orderUrl(item, photo, 'ready'))}">Ask About This Piece</a>` : ''}
+        ${item.status === 'available' && item.quantity > 0 ? `<a class="button" href="${html(orderUrl(item, photo, 'ready'))}">Ask About This Piece</a>` : ''}
         ${item.custom ? `<a class="button secondary" href="${html(orderUrl(item, photo))}">Order This Design</a>` : ''}
         <a class="text-link" href="/shop/">See available creations</a>
       </div>
@@ -188,7 +193,9 @@ export async function catalogListings(request, env) {
   const requestedStock = params.get('stock');
   const stock = stockTypes.some(([type]) => type === requestedStock) ? requestedStock : requestedCategory === bargainStock ? bargainStock : '';
   const references = params.get('collection') === 'references';
-  const status = references ? "l.status IN ('reference','sold') AND l.custom = 1" : "l.status = 'available' AND l.quantity > 0";
+  const shirtIds = shirtProducts.map(id => "'" + id + "'").join(',');
+  const status = references ? `l.status IN ('reference','sold') AND COALESCE(p.one_of_a_kind, 0) = 0
+    AND (l.custom = 1 OR l.product IN (${shirtIds}))` : "l.status = 'available' AND l.quantity > 0";
   const { results } = await db.prepare(`${listingRows} WHERE ${status} AND (? = '' OR l.category = ?)
     AND (? = '' OR COALESCE(s.stock_type, CASE l.category WHEN 'bargain-bin' THEN 'bargain-bin' ELSE 'regular' END) = ?)
     ORDER BY l.created_at DESC, l.id DESC ${references ? 'LIMIT 48' : ''}`).bind(category, category, stock, stock).all();
@@ -221,13 +228,15 @@ async function editListing(request, env) {
   requireInput(stockTypes.some(([type]) => type === stockType), 'Choose Regular Stock or Bargain Bin.');
   const option = value(form, 'option', 'product option', 60, false);
   const size = value(form, 'listedSize', 'size', 90, false);
-  const custom = form.get('custom') === 'on' || status === 'reference';
+  const oneOfAKind = form.has('oneOfAKind') ? form.get('oneOfAKind') === 'true' : existing?.one_of_a_kind === 1;
+  const custom = !oneOfAKind && (form.get('custom') === 'on' || status === 'reference');
   const priceText = value(form, 'price', 'listing price', 8, false);
   requireInput(!priceText || /^\d{1,5}(?:\.\d\d?)?$/.test(priceText), 'Enter a valid US dollar price.');
   const price = priceText ? Math.round(Number(priceText) * 100) : null;
   const qty = status === 'available' ? Number(form.get('quantity')) : 0;
   requireInput(states.includes(status) && Number.isInteger(qty) && qty >= 0 && qty <= 999 &&
     (status !== 'available' || qty > 0 && price > 0), 'Available pieces need a price and quantity.');
+  requireInput(!oneOfAKind || qty <= 1, 'A one-of-a-kind listing can have at most one available garment.');
   requireInput(category !== 'bargain-bin' || status !== 'available' || qty === 1,
     'Set the available quantity to one for a Bargain Bin piece.');
   const { book } = await currentPricing(env);
@@ -269,7 +278,11 @@ async function editListing(request, env) {
   const stock = db.prepare(`INSERT INTO shop_listing_stock (listing_id, stock_type)
     SELECT id, ? FROM shop_listings WHERE id = ? AND edit_key = ? ON CONFLICT(listing_id) DO UPDATE SET stock_type = excluded.stock_type`)
     .bind(stockType, id, key);
-  const [saved] = await db.batch([row, stock, ...uploads.map(photo => db.prepare(
+  const policy = db.prepare(`INSERT INTO shop_tracker_policy (listing_id, one_of_a_kind)
+    SELECT id, ? FROM shop_listings WHERE id = ? AND edit_key = ?
+    ON CONFLICT(listing_id) DO UPDATE SET one_of_a_kind = excluded.one_of_a_kind`)
+    .bind(Number(oneOfAKind), id, key);
+  const [saved] = await db.batch([row, stock, policy, ...uploads.map(photo => db.prepare(
     `INSERT INTO shop_listing_photos (id, listing_id, alt, width, height, data, published)
       SELECT ?, id, ?, ?, ?, ?, ? FROM shop_listings WHERE id = ? AND edit_key = ?`)
     .bind(photo.id, photo.alt, photo.width, photo.height, photo.data, Number(isPublic), id, key)),
@@ -293,6 +306,13 @@ export async function socialListingImage(request, env, path) {
   return new Response(request.method === 'HEAD' ? null : new Uint8Array(data.data), { headers: {
     'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300',
   } });
+}
+
+export async function trackerListings(env, after) {
+  const { results } = await env.ORDERS_DB.prepare(`${listingRows} WHERE l.id > ? ORDER BY l.id LIMIT 31`).bind(after).all();
+  return { listings: results.slice(0, 30).map(listRecord), next: results.length > 30 ? results[29].id : null,
+    ...(after ? {} : { shares: env.ORDER_CATALOG.shares || [], photos: env.ORDER_CATALOG.photos || [],
+      categories: env.ORDER_CATALOG.categories || [], ...(await currentPricing(env)) }) };
 }
 
 export async function listingApi(request, env, path, owner) {

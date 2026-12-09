@@ -1,3 +1,4 @@
+import { apparelSync } from './tracker.js';
 import { checkOwner, checkTurnstile } from './access.js';
 import { currentPricing, pricedOrder, pricingRoute } from './pricing-store.js';
 import { handleArtInAction } from './art-in-action.js';
@@ -447,6 +448,7 @@ export async function handleOrderRequest(request, env, ctx, services = {}) {
   const ownerPage = pathname === '/owner' || pathname.startsWith('/owner/');
   const ownerApiPath = pathname === '/api/owner' || pathname.startsWith('/api/owner/');
   try {
+    if (pathname.startsWith('/api/apparel-sync/v1/')) return await apparelSync(request, env, pathname);
     if (ownerPage || ownerApiPath) {
       const allowed = services.owner ? await services.owner(request) : await checkOwner(request, env);
       requireInput(allowed, 'Owner sign-in required.', 403);
