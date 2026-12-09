@@ -14,7 +14,8 @@ export function imageType(bytes) {
 
 async function approvedImage(photo, env, external) {
   requireInput(assetPath.test(photo.src), 'The inspiration photo couldn’t be saved. Please refresh and try again.', 409);
-  const request = new Request(new URL(photo.src, env.SITE_ORIGIN), { redirect: 'error', signal: AbortSignal.timeout(6500) });
+  // Cloudflare's current compatibility settings reject the "error" mode. A manual redirect is rejected by the status check below.
+  const request = new Request(new URL(photo.src, env.SITE_ORIGIN), { redirect: 'manual', signal: AbortSignal.timeout(6500) });
   const response = external ? await fetch(request) : await env.ASSETS.fetch(request);
   requireInput(response.ok && Number(response.headers.get('Content-Length')) <= limit,
     'The inspiration photo couldn’t be saved. Please refresh and try again.', 409);

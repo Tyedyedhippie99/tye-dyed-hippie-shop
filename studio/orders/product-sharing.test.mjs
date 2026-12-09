@@ -227,6 +227,11 @@ test('orders retain the exact uploaded design in both email roles, detail and pr
 
 test('static design requests use their exact catalog photo and support referral and historical backfill', async t => {
   const { request, database, env, jobs } = await harness(t);
+  const fetchAsset = env.ASSETS.fetch;
+  env.ASSETS.fetch = asset => {
+    assert.equal(asset.redirect, 'manual');
+    return fetchAsset(asset);
+  };
   assert.equal((await request('/api/custom/config?listing=design:hearts&photo=made-up')).status, 404);
   const order = await request('/api/custom/requests', inquiry({ listing: share.id, inspiration: photo.id, referral: 'fb' }));
   assert.equal(order.status, 201, await order.clone().text());
@@ -245,4 +250,12 @@ test('static design requests use their exact catalog photo and support referral 
     .bind(crypto.randomUUID(), requestNumber, 'Venmo', 4000, Date.now(), Date.now()).run();
   const report = await (await request('/api/owner/shop-referrals')).json();
   assert.deepEqual(report.items[0], { id: share.id, channel: 'fb', title: 'Hearts', visits: 1, shares: 1, inquiries: 1, completed: 1, confirmedCents: 4000 });
+});
+
+test('the order handler rejects a redirected reference photograph without saving an order', async t => {
+  const { request, database, env } = await harness(t);
+  env.ASSETS.fetch = async () => Response.redirect(origin + '/unexpected.webp', 302);
+  const result = await request('/api/custom/requests', inquiry({ listing: share.id, inspiration: photo.id }));
+  assert.equal(result.status, 409);
+  assert.equal(await database.prepare('SELECT id FROM orders').first(), null);
 });
