@@ -62,7 +62,7 @@ STOREFRONT_PREVIEW_DB=/tmp/tdh-bargain-preview node studio/preview.mjs --public-
 
 Open `/shop/?stock=bargain-bin`. The import uses the supplied item prices and original photos. Manage availability, mark pieces sold, and select **Stock type** in `/owner/listings/`. The stock type controls whether a listing appears under Regular Stock or Bargain Bin. The Shop category field continues to determine its product category. The existing order-request flow records inquiries. An inquiry does not reserve the item, and payments are recorded by the owner.
 
-After the owner approves publication, let Cloudflare Pages deploy the storefront update from `main`, then run **Publish Bargain Bin inventory** in GitHub Actions on `main`. The workflow checks the live revision and imports into the existing production shop database. A repeat import preserves current listings and sold statuses. Keep generated SQL files out of Git.
+After the owner approves publication, let Cloudflare Pages deploy the storefront update from `main`, then select `bargain-bin` in **Publish storefront inventory** in GitHub Actions on `main`. The workflow checks the live revision and imports into the existing production shop database. For the five December 9 inventory additions, select `december-2026`. A repeat import preserves current listings and sold statuses. Keep generated SQL files out of Git.
 
 ## Operational status
 

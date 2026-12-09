@@ -1,0 +1,117 @@
+[
+  {
+    "number": 12,
+    "slug": "handmade-tie-dye-fringe-poncho-12",
+    "name": "Handmade Tie-Dye Fringe Poncho",
+    "size": "One size fits most",
+    "product": "other",
+    "design": "spiral",
+    "category": "accessories",
+    "stock": "regular",
+    "priceMinor": 4500,
+    "description": "A 100% rayon Dharma Trading Co. poncho hand-dyed in a blue, lavender, purple and dark brown spiral, with fringe along the hem.",
+    "photos": [
+      {
+        "file": "12-poncho.jpeg",
+        "alt": "Blue, lavender, purple and dark brown spiral poncho with fringe",
+        "sha256": "d2f1c9a3734f83ab477428d4bd8dbb0c626fab77061b12543dd395fca319578d"
+      },
+      {
+        "file": "12-label.jpeg",
+        "alt": "Dharma Trading Co. label showing 100% rayon",
+        "sha256": "662b28d1b2c8cbfed5eb55f3d9457cbd54cd0676a39b5095868a04be6916b2ba"
+      }
+    ]
+  },
+  {
+    "number": 13,
+    "slug": "handmade-tie-dye-doggy-bandana-13",
+    "name": "Handmade Tie-Dye Doggy Bandana",
+    "size": "",
+    "product": "other",
+    "design": "spiral",
+    "category": "accessories",
+    "stock": "regular",
+    "priceMinor": 1500,
+    "description": "A triangular dog bandana hand-dyed with a multicolor spiral in red, orange, blue and green.",
+    "photos": [
+      {
+        "file": "13-bandana.jpeg",
+        "alt": "Triangular dog bandana with a red, orange, blue and green spiral",
+        "sha256": "444d727e9b4135413be96d2785ef5f9daf58f6f53510156120ffcbefe68a8792"
+      }
+    ]
+  },
+  {
+    "number": 14,
+    "slug": "handmade-tie-dye-gap-button-up-shirt-14",
+    "name": "Handmade Tie-Dye GAP Button-Up Shirt",
+    "size": "Medium",
+    "product": "button-up",
+    "design": "standard",
+    "category": "",
+    "stock": "bargain-bin",
+    "priceMinor": 2500,
+    "description": "A short-sleeve GAP button-up with decorative embroidered panels, hand-dyed in rust, teal, blue and lavender.",
+    "photos": [
+      {
+        "file": "14-front.jpeg",
+        "alt": "Front of the GAP button-up with embroidered panels",
+        "sha256": "fbf16892aa291758cada0a6a0a79d43841d251b51ffeb1132183c71ff3b6ccfa"
+      },
+      {
+        "file": "14-back.jpeg",
+        "alt": "Back of the GAP button-up in rust, teal, blue and lavender",
+        "sha256": "956757d47bccc4ac0fdce6792137936461682a42c4103b01d6994f4c3abd811d"
+      },
+      {
+        "file": "14-label.jpeg",
+        "alt": "GAP manufacturer label showing size Medium",
+        "sha256": "bcc83e40b566cad8ed063496510f401f0952819d1741a5378effbbbea986fc32"
+      }
+    ]
+  },
+  {
+    "number": 15,
+    "slug": "handmade-tie-dye-heavyweight-doggy-hoodie-15",
+    "name": "Handmade Tie-Dye Heavyweight Doggy Hoodie",
+    "size": "Dogs up to 10 pounds",
+    "product": "other",
+    "design": "standard",
+    "category": "accessories",
+    "stock": "regular",
+    "priceMinor": 3500,
+    "description": "A heavyweight dog hoodie with a back pouch pocket, hand-dyed in yellow, orange, red and pink. Fits dogs up to 10 pounds.",
+    "photos": [
+      {
+        "file": "15-front.jpeg",
+        "alt": "Front of the heavyweight tie-dye dog hoodie with leg openings",
+        "sha256": "a6225538aafec460b8efea9617134a279968fd7cb74fe53c88e07ffe26f33046"
+      },
+      {
+        "file": "15-back.jpeg",
+        "alt": "Back of the yellow, orange, red and pink dog hoodie with a pouch pocket",
+        "sha256": "e50bfc690c93fc4baa14b81b5a9816a6efb81e9687a56c7d79da6a7ea7eba662"
+      }
+    ]
+  },
+  {
+    "number": 16,
+    "slug": "handmade-tie-dye-graphic-t-shirt-16",
+    "name": "Handmade Tie-Dye Graphic T-Shirt",
+    "size": "Large",
+    "product": "shirt",
+    "design": "spiral",
+    "category": "t-shirts",
+    "stock": "bargain-bin",
+    "priceMinor": 2000,
+    "description": "A short-sleeve T-shirt hand-dyed in a multicolor spiral. The graphic reads “Be in position to not be put in a position”.",
+    "photos": [
+      {
+        "file": "16-graphic-shirt.jpeg",
+        "alt": "Short-sleeve multicolor spiral T-shirt with the position graphic",
+        "sha256": "b81fd4f641e96729c2ea1f4389711907358847a31b5ecad3225ebc838f79626a"
+      }
+    ]
+  }
+]
