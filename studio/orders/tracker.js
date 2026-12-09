@@ -6,7 +6,7 @@ const base = '/api/apparel-sync/v1/';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const orderId = /^TDH-[A-F0-9]{16}$/;
 
-async function authorized(request, env) {
+async function bearerAuthorized(request, env) {
   const configured = env.APPAREL_SYNC_SECRET;
   const header = request.headers.get('Authorization') || '';
   if (typeof configured !== 'string' || configured.length < 32 || !header.startsWith('Bearer ') ||
@@ -14,6 +14,36 @@ async function authorized(request, env) {
   const digest = async value => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
   const [supplied, expected] = await Promise.all([digest(header.slice(7)), digest(configured)]);
   return supplied.reduce((difference, byte, i) => difference | (byte ^ expected[i]), 0) === 0;
+}
+
+function decodeBase64Url(value) {
+  return Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/')), byte => byte.charCodeAt(0));
+}
+
+async function authorize(request, env, db) {
+  const publicKey = env.APPAREL_SYNC_PUBLIC_KEY;
+  if (!publicKey) return bearerAuthorized(request, env);
+  const url = new URL(request.url);
+  const time = request.headers.get('X-Apparel-Time') || '';
+  const nonce = request.headers.get('X-Apparel-Nonce') || '';
+  const signature = request.headers.get('X-Apparel-Signature') || '';
+  const now = Math.floor(Date.now() / 1000);
+  if (url.origin !== env.SITE_ORIGIN || !/^[0-9]{10}$/.test(time) || Math.abs(now - Number(time)) > 120 ||
+      !uuid.test(nonce) || !/^[a-zA-Z0-9_-]{86}$/.test(signature) || !/^[a-zA-Z0-9_-]{43}$/.test(publicKey)) return false;
+  const bytes = request.method === 'POST' ? await (await limitedRequest(request.clone())).arrayBuffer() : new Uint8Array();
+  const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+    .map(byte => byte.toString(16).padStart(2, '0')).join('');
+  const message = new TextEncoder().encode([request.method, url.pathname + url.search, time, nonce, digest].join('\n'));
+  const key = await crypto.subtle.importKey('raw', decodeBase64Url(publicKey), 'Ed25519', false, ['verify']);
+  if (!await crypto.subtle.verify('Ed25519', key, decodeBase64Url(signature), message)) return false;
+  if (request.method === 'POST' && db) {
+    const [, claimed] = await db.batch([
+      db.prepare('DELETE FROM shop_tracker_signatures WHERE expires_at < ?').bind(now),
+      db.prepare('INSERT INTO shop_tracker_signatures VALUES (?, ?) ON CONFLICT DO NOTHING').bind(nonce, Number(time) + 120),
+    ]);
+    return claimed.meta.changes === 1;
+  }
+  return true;
 }
 
 async function body(request) {
@@ -172,8 +202,8 @@ async function recordRefund(db, request) {
 }
 
 export async function apparelSync(request, env, pathname) {
-  requireInput(await authorized(request, env), 'Apparel synchronization authorization required.', 403);
   const db = env.ORDERS_DB;
+  requireInput(await authorize(request, env, db), 'Apparel synchronization authorization required.', 403);
   requireInput(db, 'Apparel synchronization storage is unavailable.', 503);
   const action = pathname.slice(base.length);
   const params = new URL(request.url).searchParams;

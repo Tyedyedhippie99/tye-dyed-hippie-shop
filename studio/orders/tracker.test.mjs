@@ -43,7 +43,7 @@ async function setup(t) {
     await database.prepare('INSERT INTO orders (id,request_key,created_at,customer,details,management) VALUES (?,?,1,?,?,?)')
       .bind(id,crypto.randomUUID(),JSON.stringify({name:'Isolated customer'}),JSON.stringify(details),JSON.stringify(management)).run();
   }
-  return { database, listing, order, jobs, request, bridge:(path,data)=>request('/api/apparel-sync/v1/'+path,data,key) };
+  return { database, env, listing, order, jobs, request, bridge:(path,data)=>request('/api/apparel-sync/v1/'+path,data,key) };
 }
 
 test('catalog and orders require a private key; zero stock does not stop a reproducible shirt', async t=>{
@@ -138,4 +138,34 @@ test('refund records retry safely and cannot exceed confirmed receipts or quanti
   const {orders}=await(await h.bridge('orders')).json();
   assert.equal(orders[0].refunds.length,1);
   assert.equal(orders[0].refunds[0].net,4500);
+});
+
+
+test('signed requests authorize the exact operation, reject replays and disable the bearer fallback', async t => {
+  const h = await setup(t);
+  const load = async (path, message, headers, override) => handleOrderRequest(
+    new Request((override || origin) + path, {method:message ? 'POST' : 'GET', body:message, headers}),
+    h.env, {waitUntil:()=>{}});
+  const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+  h.env.APPAREL_SYNC_PUBLIC_KEY = Buffer.from(await crypto.subtle.exportKey('raw', keys.publicKey)).toString('base64url');
+  const data = id => JSON.stringify({id});
+  const id = 'TDH-A100000000000010';
+  await h.order(id, 1);
+  const route = '/api/apparel-sync/v1/allocate';
+  const sign = async (path, body, time = Math.floor(Date.now()/1000)) => {
+    const nonce = crypto.randomUUID();
+    const digest = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body || ''))).toString('hex');
+    const payload = new TextEncoder().encode([body?'POST':'GET', path, time, nonce, digest].join('\n'));
+    const signature = Buffer.from(await crypto.subtle.sign('Ed25519', keys.privateKey, payload)).toString('base64url');
+    return {'Content-Type':'application/json','X-Apparel-Time':String(time),'X-Apparel-Nonce':nonce,'X-Apparel-Signature':signature};
+  };
+  const headers = await sign(route, data(id));
+  assert.equal((await load(route, data('TDH-A100000000000011'), headers)).status, 403);
+  assert.equal((await load(route, data(id), headers)).status, 200);
+  assert.equal((await load(route, data(id), headers)).status, 403);
+  const orders = '/api/apparel-sync/v1/orders?after=';
+  assert.equal((await load(orders, undefined, await sign(orders))).status, 200);
+  assert.equal((await load(orders, undefined, await sign(orders, undefined, Math.floor(Date.now()/1000)-180))).status, 403);
+  assert.equal((await load(orders, undefined, await sign(orders), 'https://elsewhere.test')).status, 403);
+  assert.equal((await h.bridge('orders')).status, 403);
 });

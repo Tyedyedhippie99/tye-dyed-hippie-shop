@@ -176,3 +176,9 @@ CREATE TABLE IF NOT EXISTS shop_tracker_refunds (
   amount INTEGER NOT NULL CHECK (amount >= 0)
 );
 CREATE INDEX IF NOT EXISTS shop_tracker_refund_order ON shop_tracker_refunds(order_id);
+
+CREATE TABLE IF NOT EXISTS shop_tracker_signatures (
+  nonce TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS shop_tracker_signature_expiration ON shop_tracker_signatures(expires_at);
