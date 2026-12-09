@@ -1,5 +1,5 @@
 import { studio, categories, products, gallery } from './content/store.mjs';
-import { defaultPricing, paymentHeadline, priceLabel, priceRows, shippingMessage, signaturePrices } from './assets/pricing.js';
+import { defaultPricing, isSleeveChoiceShirt, paymentHeadline, priceLabel, priceRows, shippingMessage, shirtSleeveOptions, signaturePrices } from './assets/pricing.js';
 import { artistJourney } from './content/artist-journey.mjs';
 import { designsWithPhotos, paymentMessage, storefrontPhotos } from './content/designs.mjs';
 import { portfolioCopy } from './content/portfolio-copy.mjs';
@@ -259,15 +259,23 @@ function flagshipCard(collection, photo, companion) {
   </article>`;
 }
 
+function shirtOrderButtons(selection) {
+  if (!isSleeveChoiceShirt(selection.product)) return '';
+  return shirtSleeveOptions(defaultPricing, selection.design).map(([product, sleeve]) =>
+    button(`Order ${sleeve}`, orderLink({ ...selection, product }), product === selection.product ? '' : 'secondary')).join('');
+}
+
 function offerCard(offer, photo) {
-  const selection = photoSelection(photo, offer);
+  const selection = { ...photoSelection(photo, offer), listing: 'offer:' + offerId(offer) };
   const quote = priceLabel(defaultPricing, offer.product, offer.design, offer.collection).includes('Quote');
   const action = quote ? 'Request a Custom Quote' : 'Order Now';
+  const shirtActions = shirtOrderButtons(selection);
   return `<article class="order-card">
     ${photo ? `<a class="order-card-photo" href="${offerPath(offer)}" aria-label="View ${escape(offer.title)}">${mediaAsset(photo)}</a>` : ''}
     <div class="order-card-copy">${madeToOrder()}<h3><a href="${offerPath(offer)}">${escape(offer.title)}</a></h3>
       ${priceBadge(offer.product, offer.design, offer.collection)}<p>${escape(offer.copy)}</p>
-      ${button(action, orderLink({ ...selection, listing: 'offer:' + offerId(offer) }), 'card-order', 'arrow', `${action} — ${offer.title}`)}
+      ${shirtActions ? `<div class="storefront-actions">${shirtActions}</div>`
+        : button(action, orderLink(selection), 'card-order', 'arrow', `${action} — ${offer.title}`)}
       ${textLink(offer.collectionPage ? 'Explore Matching Couples' : 'View details', offer.collectionPage || offerPath(offer))}</div>
   </article>`;
 }
@@ -802,7 +810,7 @@ function signatureDetail(design, photos, share) {
   const cover = designCover(design);
   const order = shareOrderLink(share);
   return `${pageIntro('My Signature Designs', design.name, design.description, 'sparkles', {
-    photo: cover, action: button('Order This Design', order), tone: design.id,
+    photo: cover, action: shirtOrderButtons({ ...share, listing: share.id }) || button('Order This Design', order), tone: design.id,
   })}
     <section class="shell inner-section signature-detail" aria-labelledby="inspiration-heading">
       ${shareTools(share)}
@@ -854,6 +862,7 @@ function custom(inspiration, photos, direct = false) {
             </div>
             <div class="form-row" data-custom-only>
               <label>Product type <select name="product" required><option value="">Choose a product</option></select></label>
+              <label id="shirt-sleeves-field" hidden>Sleeve length <select id="shirt-sleeves" disabled></select></label>
               <label id="collection-field" hidden>Product option <select name="collection" disabled></select></label>
               <label id="other-product-field" hidden>Garment or product type <input name="otherProduct" maxlength="120" disabled></label>
               <label>Signature design <select name="design" required></select></label>
@@ -1005,7 +1014,7 @@ function ownerGalleryPage(entries) {
 
 function shareListingPage(item, photo) {
   return `${pageIntro(item.availability, item.name, item.description, 'sparkles', {
-    photo, action: button('Order This Design', shareOrderLink(item)),
+    photo, action: shirtOrderButtons({ ...item, listing: item.id }) || button('Order This Design', shareOrderLink(item)),
   })}<section class="shell inner-section">
     ${shopBrowseLinks()}
     ${item.product ? priceBadge(item.product, item.design, item.collection) : ''}
@@ -1114,8 +1123,8 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
       sharing: item.id, body: shareListingPage(item, byId.get(item.photo)),
     })),
     { path: '/pricing/', title: 'Custom Pricing', description: 'See my custom TYE DYE prices by product, design and size.', body: pricingPage(byId) },
-    { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', module: 'custom-order.js?v=5', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), byId) },
-    { path: customOrderPath, title: 'Customize Your Creation', description: 'Choose your garment, size and colors for your original TYE DYE creation.', module: 'custom-order.js?v=5',
+    { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', module: 'custom-order.js?v=6', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), byId) },
+    { path: customOrderPath, title: 'Customize Your Creation', description: 'Choose your garment, size and colors for your original TYE DYE creation.', module: 'custom-order.js?v=6',
       canonicalPath: '/custom/', noIndex: true, body: custom([], byId, true) },
     { path: '/owner/', title: 'Order Requests', description: 'Manage in-stock and custom creation requests.', script: 'owner-orders.js?v=2', body: ownerPage() },
     { path: '/owner/listings/', title: 'Listings & Sharing', description: 'List and share TYE DYE artwork.', module: 'owner-listings.js?v=4', body: ownerListingsPage() },

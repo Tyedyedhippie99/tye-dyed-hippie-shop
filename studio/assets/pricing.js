@@ -66,6 +66,13 @@ export function priceRule(pricing, productId, variantId = '') {
   return option ? { ...product, ...option } : null;
 }
 
+const shirtSleeves = [['shirt', 'Short Sleeve'], ['long-sleeve', 'Long Sleeve']];
+export const isSleeveChoiceShirt = product => shirtSleeves.some(([id]) => id === product);
+
+export function shirtSleeveOptions(pricing, design) {
+  return shirtSleeves.filter(([id]) => Object.hasOwn(priceRule(pricing, id)?.designs || {}, design));
+}
+
 export function priceEstimate(pricing, selection) {
   const { product, variant, design, quantity, size, first, second, counts, extraPairs = 0 } = selection;
   const rule = priceRule(pricing, product, variant);

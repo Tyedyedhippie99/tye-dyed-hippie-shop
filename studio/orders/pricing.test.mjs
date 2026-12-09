@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { defaultPricing, priceEstimate, priceLabel, validatePricing } from '../assets/pricing.js';
+import { defaultPricing, priceEstimate, priceLabel, shirtSleeveOptions, validatePricing } from '../assets/pricing.js';
 import { handleOrderRequest } from './api.js';
 import { previewDatabase } from './preview-db.mjs';
 
@@ -13,6 +13,7 @@ test('all approved apparel prices match the design, upgrade, size and quantity r
   const shirts = { standard: 35, hearts: 35, spiral: 35, 'lost-universe': 35, 'lost-universe-stars': 40,
     'mr-charlie': 45, 'smiley-face': 45, 'peace-signs': 45, ripple: 50 };
   for (const [design, base] of Object.entries(shirts)) {
+    assert.deepEqual(shirtSleeveOptions(defaultPricing, design).map(([product]) => product), ['shirt', 'long-sleeve']);
     for (const [product, premium] of [['shirt', 0], ['long-sleeve', 5], ['tank-top', 0]]) {
       for (const [size, surcharge] of [['XS', 0], ['3XL', 0], ['4XL', 10]]) {
         assert.equal(price(product, { design, size, quantity: 3 }).subtotal, (base + premium + surcharge) * 300);
@@ -32,6 +33,9 @@ test('all approved apparel prices match the design, upgrade, size and quantity r
   assert(price('shirt', { design: 'spiral', size: '5XL' }).error);
   assert(price('shirt', { design: 'spiral', size: 'M', quantity: 0 }).error);
   assert(price('shirt', { design: 'spiral', size: 'M', quantity: 1000 }).error);
+  const disabled = structuredClone(defaultPricing);
+  disabled.products['long-sleeve'].available = false;
+  assert.deepEqual(shirtSleeveOptions(disabled, 'hearts').map(([product]) => product), ['shirt']);
 });
 
 test('bedding inclusions, upgrades and pillowcase pricing use the approved sizes', () => {

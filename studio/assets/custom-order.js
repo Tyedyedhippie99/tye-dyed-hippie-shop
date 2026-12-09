@@ -1,5 +1,5 @@
 import { orderReferral } from './sharing.js?v=3';
-import { moneyUSD, priceEstimate, priceLabel, priceRule } from './pricing.js';
+import { isSleeveChoiceShirt, moneyUSD, priceEstimate, priceLabel, priceRule, shirtSleeveOptions } from './pricing.js?v=2';
 
 const form = document.querySelector('#custom-order');
 const availability = document.querySelector('#custom-availability');
@@ -10,6 +10,7 @@ const status = form.querySelector('.form-status');
 const submit = form.querySelector('button[type="submit"]');
 const design = form.elements.design;
 const product = form.elements.product;
+const sleeves = form.querySelector('#shirt-sleeves');
 const collection = form.elements.collection;
 const inspiration = form.elements.inspiration;
 const matchingHearts = 'two-hearts-become-one';
@@ -81,6 +82,12 @@ function selectProduct(variant = '', requestedDesign = design.value) {
   selectOptions(requestedDesign);
 }
 
+function syncSleeveOptions() {
+  const choices = isSleeveChoiceShirt(product.value) ? shirtSleeveOptions(pricing.book, design.value) : [];
+  options(sleeves, choices, product.value);
+  field('#shirt-sleeves-field', choices.length > 1);
+}
+
 function selectOptions(requestedDesign) {
   rule = priceRule(pricing.book, product.value, collection.value);
   const overalls = product.value === 'overalls';
@@ -94,6 +101,7 @@ function selectOptions(requestedDesign) {
     options(input, sizes, input.value, 'Choose a size');
   }
   options(design, Object.keys(rule?.designs || {}).map(id => [id, pricing.book.designs[id]]), requestedDesign);
+  syncSleeveOptions();
   field('#priced-size-field', Boolean(rule?.sizes?.length) && !mixed && !pair, true);
   field('#regular-size-field', custom, true);
   field('#first-shirt-size', pair, true);
@@ -261,8 +269,16 @@ async function prepareForm() {
   submit.disabled = false;
 }
 
-design.addEventListener('change', () => orderPhotos());
+design.addEventListener('change', () => {
+  syncSleeveOptions();
+  orderPhotos();
+});
 product.addEventListener('change', () => {
+  selectProduct();
+  orderPhotos();
+});
+sleeves.addEventListener('change', () => {
+  product.value = sleeves.value;
   selectProduct();
   orderPhotos();
 });
