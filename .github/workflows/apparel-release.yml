@@ -1,8 +1,8 @@
-name: Stage apparel shop integration
+name: Activate apparel shop integration
 
 on:
   push:
-    branches: [codex/apparel-release-staging]
+    branches: [codex/apparel-release-production]
 
 permissions:
   contents: read
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  stage:
+  release:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -24,8 +24,8 @@ jobs:
           npm ci --no-audit --no-fund
           npx --yes --package=node@24 -- node --test studio/orders/*.test.mjs
           npx --yes --package=node@24 -- node studio/build.mjs --public-gallery
-      - name: Verify the isolated Pages deployment
+      - name: Publish and verify the shop connection
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.APPAREL_CLOUDFLARE_API_TOKEN }}
-        run: node .github/apparel-release/stage.mjs
+        run: node .github/apparel-release/production.mjs
