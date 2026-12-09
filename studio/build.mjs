@@ -220,7 +220,7 @@ for (const page of documents) {
 for (const [name, contents] of Object.entries(controlFiles)) await writeFile(join(output, name), contents);
 const worker = join(output, '_worker.js');
 await mkdir(worker);
-for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js', 'request.js', 'art-in-action.js', 'pricing-store.js', 'listings.js', 'references.js', 'referrals.js']) {
+for (const name of ['index.js', 'api.js', 'access.js', 'notifications.js', 'workflow.js', 'request.js', 'art-in-action.js', 'pricing-store.js', 'listings.js', 'references.js', 'referrals.js', 'tracker.js']) {
   await cp(join(root, 'orders', name), join(worker, name));
 }
 await cp(join(assets, 'pricing.js'), join(worker, 'pricing.js'));

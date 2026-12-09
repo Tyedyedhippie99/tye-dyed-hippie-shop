@@ -147,3 +147,38 @@ CREATE TABLE IF NOT EXISTS shop_referral_counts (
   shares INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, listing_id, channel)
 );
+
+CREATE TABLE IF NOT EXISTS shop_tracker_policy (
+  listing_id TEXT PRIMARY KEY REFERENCES shop_listings(id),
+  one_of_a_kind INTEGER NOT NULL CHECK (one_of_a_kind IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS shop_tracker_movements (
+  id TEXT PRIMARY KEY,
+  items TEXT NOT NULL,
+  lease TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS shop_tracker_allocations (
+  order_id TEXT NOT NULL REFERENCES orders(id),
+  listing_id TEXT NOT NULL REFERENCES shop_listings(id),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  lease TEXT NOT NULL,
+  released_at INTEGER,
+  PRIMARY KEY (order_id, listing_id)
+);
+
+CREATE TABLE IF NOT EXISTS shop_tracker_refunds (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(id),
+  payload TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount >= 0)
+);
+CREATE INDEX IF NOT EXISTS shop_tracker_refund_order ON shop_tracker_refunds(order_id);
+
+CREATE TABLE IF NOT EXISTS shop_tracker_signatures (
+  nonce TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS shop_tracker_signature_expiration ON shop_tracker_signatures(expires_at);
