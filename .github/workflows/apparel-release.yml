@@ -1,0 +1,31 @@
+name: Stage apparel shop integration
+
+on:
+  push:
+    branches: [codex/apparel-release-staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-order-configuration
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Build and test the storefront
+        run: |
+          npm ci --no-audit --no-fund
+          npx --yes --package=node@24 -- node --test studio/orders/*.test.mjs
+          npx --yes --package=node@24 -- node studio/build.mjs --public-gallery
+      - name: Verify the isolated Pages deployment
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUD_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.APPAREL_CLOUDFLARE_API_TOKEN }}
+        run: node .github/apparel-release/stage.mjs
