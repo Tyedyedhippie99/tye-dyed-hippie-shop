@@ -2,6 +2,8 @@ export const shopPath = '/shop/';
 export const bargainStock = 'bargain-bin';
 export const stockTypes = [['regular', 'Regular Stock'], [bargainStock, 'Bargain Bin']];
 export const stockPath = (stock = '') => stock ? `${shopPath}?stock=${stock}` : shopPath;
+export const reproducibleShirtTypes = Object.freeze(['shirt', 'long-sleeve', 'tank-top', 'two-hearts-become-one',
+  'hoodie', 'sweatshirt', 'kids-shirt', 'button-up', 'polo']);
 export const stockFrom = category => category === bargainStock ? bargainStock : 'regular';
 
 export function legacyBargainRedirect(request) {

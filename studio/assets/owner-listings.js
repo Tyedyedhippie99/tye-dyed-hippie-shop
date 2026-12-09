@@ -2,7 +2,7 @@ import { preparedPhoto, galleryRequest } from './action-upload.js';
 import { activateSharing } from './sharing.js?v=3';
 import { html, shareTools } from './share-markup.js?v=2';
 import { moneyUSD, priceLabel } from './pricing.js';
-import { bargainStock, stockFrom, stockTypes } from './shop-stock.js';
+import { bargainStock, reproducibleShirtTypes, stockFrom, stockTypes } from './shop-stock.js';
 
 const root = document.querySelector('#owner-listing-list');
 const editor = document.querySelector('#owner-listing-editor');
@@ -88,6 +88,7 @@ function showEditor(item) {
       <label>Description <textarea name="description" required maxlength="1600" rows="4">${html(item?.description)}</textarea></label>
       <label class="editor-toggle"><input name="custom" type="checkbox"${item?.custom !== false ? ' checked' : ''}> Offer a custom version of this design</label>
       <label class="editor-toggle"><input name="oneOfAKind" type="checkbox" value="true"${item?.oneOfAKind ? ' checked' : ''}> One-of-a-kind</label>
+      <p class="form-help" id="shirt-order-rule">Shirts can be ordered as custom reproductions when One-of-a-kind is off.</p>
       ${item?.photos.length ? `<fieldset><legend>Listing photos</legend><p class="form-help">Uncheck a photo to remove it from the listing. The earliest kept photo appears first.</p>
       <div class="listing-photo-editor">${item.photos.map(photo => `<div><img src="/api/owner/listing-photo/${photo.id}" alt="${html(photo.alt)}">
         <label class="editor-toggle"><input name="keepPhoto" type="checkbox" value="${photo.id}" checked> Keep photo</label>
@@ -116,9 +117,18 @@ function showEditor(item) {
       el.closest('label').hidden = !finished;
     }
   };
+  const updateOrdering = () => {
+    const isShirt = reproducibleShirtTypes.includes(fields.product.value);
+    fields.custom.closest('label').hidden = isShirt;
+    fields.custom.disabled = isShirt || fields.oneOfAKind.checked;
+    form.querySelector('#shirt-order-rule').hidden = !isShirt;
+    fields.quantity.max = fields.oneOfAKind.checked ? '1' : '999';
+  };
   updateOptions(item?.collection || '');
   updateStatus();
-  fields.product.addEventListener('change', () => updateOptions(''));
+  updateOrdering();
+  fields.product.addEventListener('change', () => { updateOptions(''); updateOrdering(); });
+  fields.oneOfAKind.addEventListener('change', updateOrdering);
   fields.status.addEventListener('change', updateStatus);
   fields.files.addEventListener('change', () => {
     form.querySelector('#listing-photo-alts').innerHTML = [...fields.files.files].slice(0, 3).map((_, i) =>

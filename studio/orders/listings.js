@@ -4,7 +4,7 @@ import { currentPricing } from './pricing-store.js';
 import { moneyUSD, priceLabel } from './pricing.js';
 import { imageType } from './references.js';
 import { productShareTitle, socialHeight, socialPhotoPath, socialWidth } from './social-preview.js';
-import { bargainStock, shopPath, stockFrom, stockPath, stockTypes } from './shop-stock.js';
+import { bargainStock, reproducibleShirtTypes, shopPath, stockFrom, stockPath, stockTypes } from './shop-stock.js';
 import { json, privateHeaders, readForm, RequestError, requireInput, value } from './request.js';
 
 const slug = /^[a-z\d]+(?:-[a-z\d]+)*$/;
@@ -17,8 +17,6 @@ const statuses = {
 const variations = 'Every piece is dyed by hand. I can use this photo for inspiration and work in the colors you choose. Your finished piece will have its own variations.';
 const listingRows = `SELECT l.*, s.stock_type, p.one_of_a_kind FROM shop_listings l
   LEFT JOIN shop_listing_stock s ON l.id = s.listing_id LEFT JOIN shop_tracker_policy p ON l.id = p.listing_id`;
-const shirtProducts = ['shirt', 'long-sleeve', 'tank-top', 'two-hearts-become-one', 'hoodie', 'sweatshirt', 'kids-shirt', 'button-up', 'polo'];
-const shirtProduct = product => shirtProducts.includes(product);
 
 
 function listRecord(row) {
@@ -30,7 +28,7 @@ function listRecord(row) {
     version: row.version, description: row.description, status: row.status, availability: statuses[row.status],
     product: row.product, design: row.design, category: row.category, stockType: row.stock_type ?? stockFrom(row.category), collection: row.option_id, size: row.size,
     quantity: row.quantity, priceMinor: row.price, oneOfAKind: row.one_of_a_kind === 1,
-    custom: row.one_of_a_kind !== 1 && (shirtProduct(row.product) || Boolean(row.custom)) };
+    custom: row.one_of_a_kind !== 1 && row.status !== 'archived' && (reproducibleShirtTypes.includes(row.product) || Boolean(row.custom)) };
 }
 
 async function readListing(db, key) {
@@ -193,7 +191,7 @@ export async function catalogListings(request, env) {
   const requestedStock = params.get('stock');
   const stock = stockTypes.some(([type]) => type === requestedStock) ? requestedStock : requestedCategory === bargainStock ? bargainStock : '';
   const references = params.get('collection') === 'references';
-  const shirtIds = shirtProducts.map(id => "'" + id + "'").join(',');
+  const shirtIds = reproducibleShirtTypes.map(id => "'" + id + "'").join(',');
   const status = references ? `l.status IN ('reference','sold') AND COALESCE(p.one_of_a_kind, 0) = 0
     AND (l.custom = 1 OR l.product IN (${shirtIds}))` : "l.status = 'available' AND l.quantity > 0";
   const { results } = await db.prepare(`${listingRows} WHERE ${status} AND (? = '' OR l.category = ?)
