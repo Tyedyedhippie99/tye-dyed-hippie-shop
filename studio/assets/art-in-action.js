@@ -1,4 +1,4 @@
-import { galleryRequest, startPhotoUpload } from './action-upload.js';
+import { galleryRequest, startPhotoUpload } from './action-upload.js?v=2';
 
 const route = '/api/art-in-action';
 const featured = document.querySelector('#action-featured');
@@ -199,11 +199,11 @@ async function prepareSubmission() {
       status.textContent = 'I’ll open photo submissions when the shop is ready.';
       return;
     }
+    status.textContent = '';
     await startPhotoUpload(form, {
       url: route + '/submissions', siteKey,
       success: 'Thanks for sending me your photo! I’ll review it before it appears in the gallery.',
     });
-    status.textContent = '';
   } catch {
     status.textContent = 'Photo submissions couldn’t load. Refresh this page to try again.';
   }

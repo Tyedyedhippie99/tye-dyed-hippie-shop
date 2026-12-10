@@ -1108,7 +1108,7 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
   const actionPhotos = privatePreview || publicGallery ? ['gallery-003', 'gallery-add-122', 'gallery-027', 'gallery-add-031', 'gallery-025', 'gallery-050'].flatMap(id =>
     byId.has(id) ? [byId.get(id)] : []) : [];
   const actionPage = {
-    active: 'my-art-in-action', title: 'My Art in Action', module: 'art-in-action.js',
+    active: 'my-art-in-action', title: 'My Art in Action', module: 'art-in-action.js?v=2',
     description: 'Join my little Hippie family. Share a photo and a story about your handmade TYE DYE, and meet the Happy Hippies who wear my artwork.',
     body: artInActionGallery(actionEntries, actionPhotos, privatePreview),
   };
@@ -1117,7 +1117,7 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
     ? 'Explore Andrew’s historical TYE DYE artwork, see past creations by category, and find inspiration for a custom piece.'
     : 'Explore Andrew’s creative process, TYE DYE demonstrations, and past one-of-a-kind work.';
   return [
-    { path: '/', title: studio.name, description: `I’m Andrew. Let’s make custom TYE DYED bedding, overalls or wearable art in your colors. ${studio.slogan}`, image: (byId.get('gallery-add-046') || byId.get('gallery-001'))?.src, body: home(byId, process, actionPhotos, familySection), module: 'art-in-action.js' },
+    { path: '/', title: studio.name, description: `I’m Andrew. Let’s make custom TYE DYED bedding, overalls or wearable art in your colors. ${studio.slogan}`, image: (byId.get('gallery-add-046') || byId.get('gallery-001'))?.src, body: home(byId, process, actionPhotos, familySection), module: 'art-in-action.js?v=2' },
     ...flagships.map(collection => {
       const photos = collection.photoIds.flatMap(id => byId.has(id) ? [byId.get(id)] : []);
       const lead = byId.get(collection.detailPhoto) || photos[0];
