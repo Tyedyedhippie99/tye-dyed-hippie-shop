@@ -105,7 +105,7 @@ export function layout({ title, description, path, active, body, image, structur
   <meta name="twitter:description" content="${escape(description)}">
   ${socialImage ? `<meta name="twitter:image" content="${escape(socialImage)}">` : ''}
   ${socialImage && imageAlt ? `<meta name="twitter:image:alt" content="${escape(imageAlt)}">` : ''}
-  <link rel="stylesheet" href="/assets/styles.css?v=5">
+  <link rel="stylesheet" href="/assets/styles.css?v=6">
   <script src="/assets/site.js" defer></script>
   ${sharing || body.includes('data-share-id') || body.includes('data-live-listings') ? '<script type="module" src="/assets/sharing.js?v=3"></script>' : ''}
   ${body.includes('data-price-') || body.includes('data-signature-pricing') ? '<script type="module" src="/assets/pricing-display.js"></script>' : ''}
@@ -370,7 +370,29 @@ function homeShopPhoto(id, title, path, image, alt, height) {
   </a>`;
 }
 
-function home(photos, process, actionPhotos) {
+function familyPackages(photos) {
+  const indoor = photos.get('gallery-039');
+  const outdoor = photos.get('gallery-050');
+  if (!indoor || !outdoor) return '';
+  const sizes = '(max-width: 640px) calc(100vw - 68px), min(43vw, 575px)';
+  return `<section class="shell family-packages" id="family-packages" aria-labelledby="family-packages-title">
+    <div class="family-package-photos">
+      ${mediaAsset(indoor, { sizes })}
+      ${mediaAsset(outdoor, { sizes })}
+    </div>
+    <div class="family-package-copy">
+      ${label('Family Tie-Dye Packages', 'heart')}
+      <h2 id="family-packages-title">Let’s Color the Whole Family! 🌈</h2>
+      <p>There’s nothing quite like getting the entire family decked out in handmade tie-dyes!</p>
+      <p>Whether you want matching designs, coordinated colors or something different for everyone, I’d love to create something special for your family.</p>
+      <p class="family-package-discount"><strong>Special family discounts are available for orders of four or more people.</strong> Discounts are negotiated personally with me at the time of ordering.</p>
+      <p>Perfect for family vacations, reunions, concerts, festivals, holidays, family photos or just spreading a little color together!</p>
+      ${button('Let’s Create Your Family Package!', orderLink({ product: 'family' }))}
+    </div>
+  </section>`;
+}
+
+function home(photos, process, actionPhotos, familySection) {
   const { welcome } = studio;
   const portrait = photos.get('gallery-add-046') || photos.get('gallery-001');
   const hearts = photos.get('gallery-add-113') || photos.get('gallery-015');
@@ -392,7 +414,8 @@ function home(photos, process, actionPhotos) {
         ${paragraphs(welcome.paragraphs)}
         <p class="hero-slogan">${studio.slogan}</p>
         <p class="welcome-signoff">${escape(welcome.signoff)}<br>${escape(welcome.signature)}</p>
-        <div class="hero-actions">${textLink('See My Signature Designs', '/designs/')}</div>
+        <div class="hero-actions">${textLink('See My Signature Designs', '/designs/')}
+          ${familySection ? textLink('Family Tie-Dye Packages', '#family-packages') : ''}</div>
         ${audioControl()}
       </div>
       ${portrait ? `<div class="hero-collage${hearts && ripple ? ' with-details' : ''}">
@@ -405,6 +428,7 @@ function home(photos, process, actionPhotos) {
       </div>` : ''}
     </div>
   </section>
+  ${familySection}
   <section class="shell home-section" id="order" aria-labelledby="order-title">
     <div class="section-heading">
       <div><h2 id="order-title">Order Your Custom Creation</h2><p>${salesMessage}</p></div>${textLink('See all custom pricing', '/pricing/')}
@@ -836,7 +860,7 @@ function matchingCouples(photos, share) {
     </div>`;
 }
 
-function custom(inspiration, photos, direct = false) {
+function custom(inspiration, photos, { direct = false, familySection = '' } = {}) {
   const example = photos.get('gallery-024');
   const guidance = `<p>Choose your options to see an estimated product subtotal. I’ll confirm the details of your order personally.</p>
         ${paymentGuidance()}
@@ -848,7 +872,10 @@ function custom(inspiration, photos, direct = false) {
             <li>You pay the agreed amount, including shipping and applicable taxes.</li>
             <li>I ship your order once I confirm full payment.</li></ol>
         </details>`;
-  return `${direct ? '' : pageIntro('', 'Custom Creations', 'What have you been thinking up? Tell me what you’d like me to make, or send me the questions you’re still figuring out.', 'sparkles')}
+  return `${direct ? '' : pageIntro('', 'Custom Creations', 'What have you been thinking up? Tell me what you’d like me to make, or send me the questions you’re still figuring out.', 'sparkles', {
+    action: familySection ? textLink('Go to the custom request form', '#custom-order-heading') : '',
+  })}
+    ${familySection}
     <section class="shell inner-section ${direct ? 'direct-order' : 'writing-grid order-layout'}" aria-labelledby="custom-order-heading">
       <div class="prose">${direct ? '<h1 id="custom-order-heading">Customize Your Creation</h1>'
     : `<h2 id="custom-order-heading">Request a Custom Creation</h2><p>${handcrafted}</p>${guidance}`}
@@ -901,6 +928,7 @@ function custom(inspiration, photos, direct = false) {
               <option value="">Choose a method</option><option>Zelle</option><option>Venmo</option><option>Cash App</option>
             </select></label>
           </div>
+          <p class="form-help" id="family-order-help" hidden>List each person’s garment, size, design and colors on a separate line. For example, adult medium long-sleeve shirt with a red heart, or youth large hoodie with a blue and green spiral. Tell me what you’re still deciding on.</p>
           <label><span id="order-notes-label">Special requests</span> <textarea name="special" rows="4" maxlength="2000" placeholder="Any details or questions for me?"></textarea></label>
           <label data-custom-only>Reference photographs (optional) <input name="references" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help"></label>
           <p class="form-help" id="photo-help" data-custom-only>You can include up to three JPEG, PNG or WebP photos, each 1.5 MB or smaller.</p>
@@ -1056,6 +1084,7 @@ function productSchema(product) {
 export function pages(importedPhotos = [], { privatePreview = false, publicGallery = false, sharing } = {}) {
   const photos = storefrontPhotos(importedPhotos);
   const byId = new Map(photos.map(photo => [photo.id, photo]));
+  const familySection = familyPackages(byId);
   const designs = designsWithPhotos(photos);
   const shares = new Map((sharing || shareCatalog(photos, designs, products)).map(item => [item.id, item]));
   const artistPhotos = photos.filter(photo => photo.category === 'artist');
@@ -1078,7 +1107,7 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
     ? 'Explore Andrew’s historical TYE DYE artwork, see past creations by category, and find inspiration for a custom piece.'
     : 'Explore Andrew’s creative process, TYE DYE demonstrations, and past one-of-a-kind work.';
   return [
-    { path: '/', title: studio.name, description: `I’m Andrew. Let’s make custom TYE DYED bedding, overalls or wearable art in your colors. ${studio.slogan}`, image: (byId.get('gallery-add-046') || byId.get('gallery-001'))?.src, body: home(byId, process, actionPhotos), module: 'art-in-action.js' },
+    { path: '/', title: studio.name, description: `I’m Andrew. Let’s make custom TYE DYED bedding, overalls or wearable art in your colors. ${studio.slogan}`, image: (byId.get('gallery-add-046') || byId.get('gallery-001'))?.src, body: home(byId, process, actionPhotos, familySection), module: 'art-in-action.js' },
     ...flagships.map(collection => {
       const photos = collection.photoIds.flatMap(id => byId.has(id) ? [byId.get(id)] : []);
       const lead = byId.get(collection.detailPhoto) || photos[0];
@@ -1123,9 +1152,9 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
       sharing: item.id, body: shareListingPage(item, byId.get(item.photo)),
     })),
     { path: '/pricing/', title: 'Custom Pricing', description: 'See my custom TYE DYE prices by product, design and size.', body: pricingPage(byId) },
-    { path: '/custom/', title: 'Custom Creations', description: 'Request a one-of-a-kind TYE DYED piece with your preferred colors, patterns and garment.', module: 'custom-order.js?v=6', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), byId) },
-    { path: customOrderPath, title: 'Customize Your Creation', description: 'Choose your garment, size and colors for your original TYE DYE creation.', module: 'custom-order.js?v=6',
-      canonicalPath: '/custom/', noIndex: true, body: custom([], byId, true) },
+    { path: '/custom/', title: 'Custom Creations', description: 'Request custom TYE DYE for yourself or your whole family, with your choice of garments, colors and designs.', module: 'custom-order.js?v=7', body: custom(portfolio.filter(entry => entry.category === 'matching-sets'), byId, { familySection }) },
+    { path: customOrderPath, title: 'Customize Your Creation', description: 'Choose your garment, size and colors for your original TYE DYE creation.', module: 'custom-order.js?v=7',
+      canonicalPath: '/custom/', noIndex: true, body: custom([], byId, { direct: true }) },
     { path: '/owner/', title: 'Order Requests', description: 'Manage in-stock and custom creation requests.', script: 'owner-orders.js?v=2', body: ownerPage() },
     { path: '/owner/listings/', title: 'Listings & Sharing', description: 'List and share TYE DYE artwork.', module: 'owner-listings.js?v=4', body: ownerListingsPage() },
     { path: '/owner/pricing/', title: 'Manage Product Pricing', description: 'Edit the current storefront prices.', module: 'owner-pricing.js', body: ownerPricingPage() },

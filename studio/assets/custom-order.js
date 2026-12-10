@@ -91,6 +91,7 @@ function syncSleeveOptions() {
 function selectOptions(requestedDesign) {
   rule = priceRule(pricing.book, product.value, collection.value);
   const overalls = product.value === 'overalls';
+  const family = product.value === 'family';
   mixed = overalls && Boolean(collection.value) && collection.value !== 'individual';
   const pair = rule?.sizeMode === 'pair';
   const custom = rule?.sizeMode === 'custom' || rule?.sizeMode === 'dimensions';
@@ -109,7 +110,13 @@ function selectOptions(requestedDesign) {
   field('#other-product-field', product.value === 'other', true);
   const pillowcases = priceRule(pricing.book, 'bedding', 'pillowcases');
   field('#extra-pairs-field', product.value === 'bedding' && collection.value === 'complete-set' && Number.isInteger(pillowcases?.base));
-  document.querySelector('#regular-size-label').textContent = rule?.sizeMode === 'dimensions' ? 'Preferred dimensions' : 'Preferred size';
+  document.querySelector('#regular-size-label').textContent = family ? 'Family sizes' : rule?.sizeMode === 'dimensions' ? 'Preferred dimensions' : 'Preferred size';
+  form.elements.customSize.placeholder = family ? 'For example, adult M, youth L or still deciding' : '';
+  document.querySelector('#family-order-help').hidden = !family;
+  document.querySelector('#order-notes-label').textContent = family ? 'Garments, designs and colors for each person' : 'Special requests';
+  const notes = form.elements.special;
+  if (family) notes.setAttribute('aria-describedby', 'family-order-help');
+  else notes.removeAttribute('aria-describedby');
   for (const label of form.querySelectorAll('.overall-measure')) {
     label.hidden = !overalls;
     label.querySelector('input').disabled = !overalls;
@@ -129,7 +136,7 @@ function selectOptions(requestedDesign) {
   counts.hidden = !mixed;
   if (quantity.readOnly && !mixed) quantity.value = '1';
   quantity.readOnly = mixed;
-  document.querySelector('#quantity-label').textContent = rule?.unit === 'pair' ? 'Quantity (pairs)' : 'Quantity';
+  document.querySelector('#quantity-label').textContent = family ? 'Total garments' : rule?.unit === 'pair' ? 'Quantity (pairs)' : 'Quantity';
   showEstimate();
 }
 
