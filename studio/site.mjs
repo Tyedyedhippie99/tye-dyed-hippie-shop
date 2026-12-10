@@ -105,7 +105,7 @@ export function layout({ title, description, path, active, body, image, structur
   <meta name="twitter:description" content="${escape(description)}">
   ${socialImage ? `<meta name="twitter:image" content="${escape(socialImage)}">` : ''}
   ${socialImage && imageAlt ? `<meta name="twitter:image:alt" content="${escape(imageAlt)}">` : ''}
-  <link rel="stylesheet" href="/assets/styles.css?v=6">
+  <link rel="stylesheet" href="/assets/styles.css?v=7">
   <script src="/assets/site.js" defer></script>
   ${sharing || body.includes('data-share-id') || body.includes('data-live-listings') ? '<script type="module" src="/assets/sharing.js?v=3"></script>' : ''}
   ${body.includes('data-price-') || body.includes('data-signature-pricing') ? '<script type="module" src="/assets/pricing-display.js"></script>' : ''}
@@ -667,9 +667,9 @@ const artInActionMessage = [
   'Come meet some of my Happy Hippies and see my art in action!',
 ];
 
-function artInActionIntro(heading) {
+function artInActionIntro() {
   return `<div class="action-intro">
-    <${heading} id="art-in-action-title">My Art in Action</${heading}>
+    <h2 id="art-in-action-title">My Art in Action</h2>
     <p class="action-tagline">Real People. Real Smiles. Groovy TYE DYE.</p>
     <p class="action-subtitle">Bringing color to life, one Happy Hippie at a time.</p>
     <div class="action-rainbow" aria-hidden="true"></div>
@@ -680,7 +680,7 @@ function artInActionIntro(heading) {
 
 function artInActionHome(photos) {
   return `<section class="action-celebration action-home" aria-labelledby="art-in-action-title">
-    ${artInActionIntro('h2')}
+    ${artInActionIntro()}
     ${actionMosaic(photos)}
     <div class="action-home-link">${button('See My Art in Action', artInActionPath, 'action-primary')}</div>
     <details class="action-note"><summary>A note from Andrew</summary>
@@ -726,7 +726,8 @@ function actionUploadForm(owner = false) {
     <label>${owner ? 'Photographs' : 'Photograph'} <input name="file" type="file" accept="image/*,.heic,.heif" required aria-describedby="action-photo-help"${owner ? ' multiple' : ''}></label>
     <p class="form-help" id="action-photo-help">${owner ? 'Choose up to 30 photos. You can add captions and descriptions to individual photos in Pending Review.'
       : 'Choose a photo showing original TYE DYED HIPPIE artwork. Photos are resized for the gallery.'}</p>
-    ${owner ? '' : `<label>Caption (optional) <input name="caption" maxlength="200"></label>
+    ${owner ? '' : `<label>Photo caption or short story (optional) <textarea name="caption" rows="3" maxlength="200" aria-describedby="action-caption-help"></textarea></label>
+      <p class="form-help" id="action-caption-help">Up to 200 characters.</p>
       <label>Describe the photo for someone who can’t see it <input name="alt" maxlength="200" required></label>`}
     ${owner ? '<label>Collection name (optional) <input name="group" list="action-collections" maxlength="80"></label>'
       : `<label class="action-check"><input name="permission" type="checkbox" value="yes" required><span>I took this photo or have the photographer’s permission to share it. Everyone pictured, or their parent or legal guardian, has agreed to let TYE DYED HIPPIE publish this photo on its website.</span></label>
@@ -741,8 +742,16 @@ function actionUploadForm(owner = false) {
 function artInActionGallery(entries, photos, privatePreview) {
   return `<div class="shell inner-section action-page">
     <header class="action-celebration action-page-intro">
-      ${artInActionIntro('h1')}
-      <div class="action-home-link">${button('Send my photo', '#send-my-photo', 'action-primary', 'camera')}</div>
+      ${label('My Art in Action', 'camera')}
+      <h1>Join My Little Hippie Family! <span aria-hidden="true">☮️❤️🌈</span></h1>
+      <div class="action-invitation-copy">
+        <p class="action-tagline">Have you ever purchased a tie-dye from me? I want YOU right here!</p>
+        <p>Whether you bought your first tie-dye yesterday or years ago, you’re part of my little Hippie family!</p>
+        <p>Share a picture of yourself, your family or even your four-legged friends wearing my artwork. Tell us your story, share a memory or just spread a little love.</p>
+        <p>Who knows? You might even become a world-famous TYE DYED HIPPIE model! 😂</p>
+      </div>
+      ${button('ADD YOUR PHOTO & SHARE YOUR STORY', '#send-my-photo', 'action-participate-button', 'camera')}
+      <p class="action-signature">Peace and love, Andrew</p>
     </header>
     <section id="customer-photos" class="action-gallery" aria-label="Customer photo gallery">
       <div id="action-gallery-groups">
@@ -1100,7 +1109,7 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
     byId.has(id) ? [byId.get(id)] : []) : [];
   const actionPage = {
     active: 'my-art-in-action', title: 'My Art in Action', module: 'art-in-action.js',
-    description: 'Meet the Happy Hippies wearing my original handmade TYE DYE, from families and couples to a run down the slopes.',
+    description: 'Join my little Hippie family. Share a photo and a story about your handmade TYE DYE, and meet the Happy Hippies who wear my artwork.',
     body: artInActionGallery(actionEntries, actionPhotos, privatePreview),
   };
   const archiveOptions = { hasPortfolio: portfolio.length > 0, hasCustomers: customers.length > 0, availableCategories, process };

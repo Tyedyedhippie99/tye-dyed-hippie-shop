@@ -438,7 +438,7 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
   background: radial-gradient(ellipse at 14% 10%, #ffe1d7, transparent 50%),
     radial-gradient(ellipse at 93% 12%, #eadbff, transparent 55%), linear-gradient(145deg, #fff2dc, #fffaf4 70%, #f9e2ef);
 }
-.action-intro :is(h1, h2) { color: var(--purple-deep); font: 700 clamp(2.75rem, 6vw, 5.25rem)/.98 var(--heading); letter-spacing: -.055em; }
+.action-intro h2 { color: var(--purple-deep); font: 700 clamp(2.75rem, 6vw, 5.25rem)/.98 var(--heading); letter-spacing: -.055em; }
 .action-tagline { margin-top: 1rem; font-size: clamp(1rem, 2.15vw, 1.48rem); font-weight: 700; color: var(--ink); }
 .action-subtitle { margin-top: .35rem; color: var(--quiet); font-size: clamp(.965rem, 1.75vw, 1.17rem); }
 .action-rainbow {
@@ -466,10 +466,25 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
 .action-primary { min-height: 52px; padding-inline: 1.45rem; background: var(--berry); border-color: var(--berry); font-size: .96rem; }
 .action-primary:hover { background: #642043; border-color: #642043; }
 .action-page { padding-top: clamp(.75rem, 2vw, 1.6rem); }
-.action-page-intro { padding-block: clamp(.85rem, 2.6vw, 1.6rem); }
-.action-page-intro .action-tagline { margin-top: .55rem; }
-.action-page-intro .action-rainbow { margin-block: .8rem .55rem; }
-.action-page-intro .action-signature { margin-top: .2rem; }
+.action-page-intro { padding: clamp(1rem, 3.4vw, 2.65rem); }
+.action-page-intro .eyebrow { justify-content: center; margin-bottom: .55rem; }
+.action-page-intro h1 { color: var(--purple-deep); font-size: clamp(1.95rem, 5.1vw, 4.55rem); }
+.action-page-intro h1 span { display: inline-block; font-size: .62em; white-space: nowrap; }
+.action-invitation-copy { max-width: 62ch; margin-inline: auto; color: var(--quiet); font-size: clamp(.94rem, 1.6vw, 1.1rem); line-height: 1.5; }
+.action-invitation-copy p { margin-top: .55rem; }
+.action-invitation-copy .action-tagline { margin-top: .85rem; font-size: clamp(1rem, 1.9vw, 1.28rem); }
+.action-participate-button {
+  min-height: 56px; margin-top: 1rem; padding-inline: clamp(.75rem, 2.5vw, 1.65rem);
+  border-color: var(--purple-deep); background: linear-gradient(115deg, #502283, #8a285f 55%, #a43d24);
+  box-shadow: 0 5px 16px #652c6240; font-size: clamp(.85rem, 1.8vw, 1.06rem); line-height: 1.3;
+}
+.action-participate-button:hover { background: var(--purple-deep); }
+.action-page-intro .action-signature { margin-top: .7rem; font-size: clamp(1.3rem, 2.5vw, 1.8rem); }
+@media (max-width: 350px) {
+  .action-page-intro { padding-inline: .7rem; }
+  .action-page-intro h1 { font-size: 1.75rem; }
+  .action-invitation-copy { line-height: 1.45; }
+}
 .action-gallery, .action-gallery .action-featured { margin-top: .75rem; }
 .action-gallery .action-featured { max-width: none; }
 .action-archive, #action-live-groups:not(:empty), .action-invitations { margin-top: clamp(1rem, 4vw, 2.8rem); }
