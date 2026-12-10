@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { handleOrderRequest } from './api.js';
 import { previewDatabase } from './preview-db.mjs';
+import { startPhotoUpload } from '../assets/action-upload.js';
 
 const origin = 'https://shop.example.test';
 const gallery = '/api/art-in-action';
@@ -155,4 +156,47 @@ test('an existing archive photo can be queued once and hidden from the preview',
   const featured = await (await request(gallery + '?featured=1')).json();
   assert.deepEqual(featured, { photos: [], hiddenArchive: [archiveId] });
   assert.deepEqual(await (await request(gallery + '?featured=1', 'GET', undefined, {})).json(), { photos: [] });
+});
+
+
+test('the public upload uses the explicit async challenge callback and keeps the form visible on failure', async t => {
+  const original = { document: globalThis.document, window: globalThis.window };
+  t.after(() => Object.assign(globalThis, original));
+  const status = { textContent: '' };
+  const submit = { disabled: false };
+  const form = {
+    hidden: true,
+    querySelector: selector => selector === '.form-status' ? status : submit,
+    addEventListener() {},
+  };
+  let script;
+  globalThis.document = {
+    createElement: () => ({ remove() {} }),
+    querySelector: () => ({ clientWidth: 260 }),
+    head: { append: element => { script = element; } },
+  };
+  let renderOptions;
+  globalThis.window = {
+    turnstile: {
+      ready: () => assert.fail('Async Turnstile cannot use ready()'),
+      render: (_target, options) => { renderOptions = options; return 'widget'; },
+    },
+  };
+  const setup = { url: '/upload', siteKey: 'fixture-key', success: 'Saved' };
+  const pending = startPhotoUpload(form, setup);
+  assert.equal(form.hidden, false);
+  assert.equal(submit.disabled, true);
+  const callback = new URL(script.src).searchParams.get('onload');
+  window[callback]();
+  await pending;
+  assert.equal(renderOptions.action, 'gallery_photo');
+  assert.equal(renderOptions.size, 'compact');
+  assert.equal(submit.disabled, false);
+
+  const failed = startPhotoUpload(form, setup);
+  script.onerror();
+  await failed;
+  assert.equal(form.hidden, false);
+  assert.equal(submit.disabled, true);
+  assert.match(status.textContent, /security check couldn’t load/);
 });

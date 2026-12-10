@@ -83,23 +83,49 @@ export async function uploadGalleryPhoto(url, file, fields, key) {
   return galleryRequest(url, { method: 'POST', body: fields });
 }
 
+const challengeLoadError = 'The security check couldn’t load. Refresh the page or open this link in Safari or Chrome.';
+
 function loadChallenge(siteKey) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=renderGalleryChallenge';
     script.async = true;
-    script.onload = () => window.turnstile.ready(() => {
-      resolve(window.turnstile.render('#action-challenge', { sitekey: siteKey, action: 'gallery_photo' }));
-    });
-    script.onerror = () => reject(new Error('The spam check could not load. Refresh the page to try again.'));
+    const timer = setTimeout(fail, 12000);
+    function cleanUp() {
+      clearTimeout(timer);
+      delete window.renderGalleryChallenge;
+    }
+    function fail() {
+      cleanUp();
+      script.remove();
+      reject(new Error(challengeLoadError));
+    }
+    window.renderGalleryChallenge = () => {
+      try {
+        const width = document.querySelector('#action-challenge').clientWidth;
+        const widget = window.turnstile.render('#action-challenge', {
+          sitekey: siteKey, action: 'gallery_photo', size: width < 300 ? 'compact' : 'flexible',
+        });
+        if (!widget) {
+          fail();
+          return;
+        }
+        cleanUp();
+        resolve(widget);
+      } catch {
+        fail();
+      }
+    };
+    script.onerror = fail;
     document.head.append(script);
   });
 }
 
 export async function startPhotoUpload(form, { url, siteKey, success, afterUpload, limit = 1 }) {
-  const widget = siteKey ? await loadChallenge(siteKey) : null;
   const status = form.querySelector('.form-status');
   const submit = form.querySelector('button[type="submit"]');
+  let widget = null;
+  submit.disabled = Boolean(siteKey);
   let keys = [];
   const saved = new Set();
   const resetSelection = () => {
@@ -112,6 +138,10 @@ export async function startPhotoUpload(form, { url, siteKey, success, afterUploa
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit.disabled) return;
+    if (widget !== null && !window.turnstile.getResponse(widget)) {
+      status.textContent = 'Complete the security check before sending your photo.';
+      return;
+    }
     const fields = new FormData(form);
     const files = fields.getAll('file').filter(file => file.size);
     fields.delete('file');
@@ -151,4 +181,14 @@ export async function startPhotoUpload(form, { url, siteKey, success, afterUploa
     }
   });
   form.hidden = false;
+  if (siteKey) {
+    status.textContent = 'Loading the security check…';
+    try {
+      widget = await loadChallenge(siteKey);
+      status.textContent = '';
+      submit.disabled = false;
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
 }
