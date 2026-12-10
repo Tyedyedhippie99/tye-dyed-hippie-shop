@@ -24,11 +24,13 @@ function listRecord(row) {
     ...photo, src: listingPhotoPath(photo.id, photo.mime), thumb: listingPhotoPath(photo.id, photo.mime), title: row.name,
     product: row.product, design: row.design, collection: row.option_id,
   }));
+  const oneOfAKind = row.one_of_a_kind === 1;
+  const custom = !oneOfAKind && row.status !== 'archived' && (reproducibleShirtTypes.includes(row.product) || Boolean(row.custom));
   return { id: row.id, trackId: 'piece:' + row.slug, slug: row.slug, path: listingPath(row.slug), photos, name: row.name,
-    version: row.version, description: row.description, status: row.status, availability: statuses[row.status],
+    version: row.version, description: row.description, status: row.status,
+    availability: row.status === 'sold' && custom ? 'Sold out as shown · Made to order' : statuses[row.status],
     product: row.product, design: row.design, category: row.category, stockType: row.stock_type ?? stockFrom(row.category), collection: row.option_id, size: row.size,
-    quantity: row.quantity, priceMinor: row.price, oneOfAKind: row.one_of_a_kind === 1,
-    custom: row.one_of_a_kind !== 1 && row.status !== 'archived' && (reproducibleShirtTypes.includes(row.product) || Boolean(row.custom)) };
+    quantity: row.quantity, priceMinor: row.price, oneOfAKind, custom };
 }
 
 async function readListing(db, key) {
@@ -116,17 +118,18 @@ function listingBody(item, photo, price, path) {
       ${path === item.path ? `<figcaption><a class="text-link" href="${photoPath(photo)}">Open this photograph</a></figcaption>` : ''}</figure>
       ${item.photos.filter(entry => entry.id !== photo.id).map(entry => `<figure>${picture(entry)}
         <figcaption><a href="${photoPath(entry)}">View this photograph</a>
-        ${item.custom ? `<a class="text-link" href="${html(orderUrl(item, entry))}">Order from this photo</a>` : ''}
+        ${item.custom ? `<a class="text-link" href="${html(orderUrl(item, entry))}">Order From This Photo</a>` : ''}
         ${sharing(entry, photoPath(entry), true)}</figcaption></figure>`).join('')}</div>
     <div><p class="eyebrow">${html(item.availability)}</p><h1>${html(item.name)}</h1><p>${html(item.description)}</p>
       ${price ? `<p class="product-price">${html(price)}</p>` : ''}
       ${item.size ? `<p>Size ${html(item.size)}</p>` : ''}
       <div class="storefront-actions">
-        ${item.status === 'available' && item.quantity > 0 ? `<a class="button" href="${html(orderUrl(item, photo, 'ready'))}">Ask About This Piece</a>` : ''}
+        ${item.status === 'available' && item.quantity > 0 ? `<a class="button" href="${html(orderUrl(item, photo, 'ready'))}">Request This Finished Piece</a>` : ''}
         ${item.custom ? `<a class="button secondary" href="${html(orderUrl(item, photo))}">Order This Design</a>` : ''}
         <a class="text-link" href="/shop/">See available creations</a>
       </div>
       ${item.custom ? `<p>${variations}</p>` : ''}
+      ${item.oneOfAKind ? '<p>This is a one-of-a-kind piece.</p>' : ''}
       ${sharing(photo, path)}
     </div></div></section>`;
 }

@@ -219,10 +219,12 @@ for (const element of document.querySelectorAll('[data-live-listings]')) {
   }).then(({ listings }) => {
     if (message) {
       message.hidden = hasStaticItems || listings.length > 0;
-      message.textContent = stock === 'regular' ? 'There’s no regular stock available right now. Browse All Items to see what’s in the shop.'
+      message.textContent = stock === 'regular' ? 'There are no finished regular-stock pieces right now. Pick a design from the gallery and I can make one for you.'
         : stock === bargainStock ? 'There are no Bargain Bin pieces available right now.' : 'There are no finished pieces listed here right now.';
     }
     if (!listings.length) return;
+    const referenceShelf = element.closest('[data-reference-shelf]');
+    if (referenceShelf) referenceShelf.hidden = false;
     element.insertAdjacentHTML('afterbegin', `<div class="product-grid">${listings.map(item => `<article class="product-card"><a href="${html(item.path)}">
       <img src="${html(item.image)}" alt="${html(item.alt)}" loading="lazy" decoding="async">
       <div class="product-card-copy"><h3>${html(item.name)}</h3><p>${html(item.price)}${item.size ? ` · Size ${html(item.size)}` : ''}</p>

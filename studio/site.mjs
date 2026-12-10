@@ -107,7 +107,7 @@ export function layout({ title, description, path, active, body, image, structur
   ${socialImage && imageAlt ? `<meta name="twitter:image:alt" content="${escape(imageAlt)}">` : ''}
   <link rel="stylesheet" href="/assets/styles.css?v=7">
   <script src="/assets/site.js" defer></script>
-  ${sharing || body.includes('data-share-id') || body.includes('data-live-listings') ? '<script type="module" src="/assets/sharing.js?v=3"></script>' : ''}
+  ${sharing || body.includes('data-share-id') || body.includes('data-live-listings') ? '<script type="module" src="/assets/sharing.js?v=4"></script>' : ''}
   ${body.includes('data-price-') || body.includes('data-signature-pricing') ? '<script type="module" src="/assets/pricing-display.js"></script>' : ''}
   ${script ? `<script src="/assets/${script}" defer></script>` : ''}
   ${module ? `<script type="module" src="/assets/${module}"></script>` : ''}
@@ -175,17 +175,9 @@ function portfolioCards(entries) {
       ${mediaAsset(cover)}
       <div class="portfolio-card-copy"><h3 id="${headingId}">${escape(entry.title)}</h3>
         ${entry.photos.length > 1 ? `<p>${entry.photos.length} photos</p>` : ''}</div>
-    </a><div class="portfolio-order">${textLink(artworkOrderText(cover), orderLink(photoSelection(cover)))}</div></article>`;
+    </a><div class="portfolio-order">${textLink('Order From This Photo', shareOrderLink({ id: 'art:' + cover.id }, cover.id),
+      `Order From This Photo — ${entry.title}`)}</div></article>`;
   }).join('')}</div>`;
-}
-
-function artworkOrderText(photo) {
-  const selection = photoSelection(photo);
-  if (selection.product === 'shirt') {
-    const designs = { 'mr-charlie': 'Order Your Own Mr. Charlie', hearts: 'Create Your Custom Heart Shirt', spiral: 'Choose Your Spiral Colors' };
-    return designs[selection.design] || selection.button;
-  }
-  return selection.button;
 }
 
 function storyCard(kind, heading, copy, action, url, photo) {
@@ -490,8 +482,14 @@ function catalog(category, archiveAvailable, photos) {
     ${categories.filter(item => item.slug !== bargainStock).map(item => `<a href="${route(`shop/${item.slug}`)}"${item === category ? ' aria-current="page"' : ''}>${escape(item.name)}</a>`).join('')}
   </nav>`;
   return `${pageIntro('', stockHeading,
-    category?.description || 'Shop finished TYE DYE pieces ready for purchase.', 'bag')}
+    category?.description || 'See what’s ready now or find a design you’d love me to make for you.', 'bag')}
     <section class="shell inner-section" aria-labelledby="browse-heading">
+      ${category ? '' : `<div class="order-guidance">
+        <h2 class="small-heading">Found a design you love?</h2>
+        <p>Open a finished piece to request that exact item. To have something made for you, choose <strong>Order This Design</strong> on a listing that offers it or <strong>Order From This Photo</strong> in the gallery.</p>
+        <p>I can make a similar heart, Mr. Charlie, line or spiral design in your size and colors. Every piece is dyed by hand and will have its own variations.</p>
+        ${textLink('Find a design in the gallery', '/gallery/#past-creations')}
+      </div>`}
       <h2 id="browse-heading" class="small-heading">${category ? 'Browse by category' : 'Browse available items'}</h2>
       ${category ? categoryLinks : `<nav class="filters stock-filters" aria-label="Available stock">
         ${[['', 'All Items'], ...stockTypes].map(([type, title]) => `<a href="${stockPath(type)}" data-stock-filter="${type}"${type ? '' : ' aria-current="page"'}>${title}</a>`).join('')}
@@ -640,16 +638,18 @@ function galleryFilters(category, availableCategories) {
 
 function galleryPage(entries, category, { hasPortfolio, hasCustomers, availableCategories, process }) {
   const shopCategory = category && categories.find(item => item.slug === category.shop);
-  const intro = hasPortfolio ? 'Come have a look at what I’ve made. If any of these colors or designs speak to you, let’s use them to start something of your own.'
+  const intro = hasPortfolio ? 'Pick a photo of a design you love and ask me to make something similar in your size and colors.'
     : 'Come see how I turn folded, tied and dyed fabric into something you can wear.';
   return `${pageIntro(category ? 'From My Gallery' : '', category?.name || 'My Creative Gallery', category?.description || intro, 'camera')}
     <section class="shell inner-section" id="past-creations" aria-labelledby="past-heading"><h2 id="past-heading">Past Creations</h2>
-      ${hasPortfolio ? `<p class="archive-notice">${archiveNotice}</p>
+      ${hasPortfolio ? `<p class="archive-notice">Choose <strong>Order From This Photo</strong> to start a custom request with that photo attached. I’ll use it as a reference, and your piece will have its own variations.</p>
         <div class="archive-actions">${textLink('Plan a custom creation', '/custom/')}
         ${hasCustomers ? textLink('Meet the Happy Hippies', '/gallery/happy-hippies/') : ''}
         ${category?.slug === 'matching-sets' ? textLink('Explore Matching Couples', '/matching-couples/') : ''}
         ${shopCategory ? textLink(`Browse ${shopCategory.name.toLowerCase()} in the shop`, route(`shop/${shopCategory.slug}`)) : ''}</div>
         ${galleryFilters(category, availableCategories)}
+        ${category ? '' : `<div data-reference-shelf hidden><h3 class="archive-subheading">Past shop pieces I can make again</h3>
+          <div data-live-listings="references"></div></div>`}
         ${entries.length ? portfolioCards(entries) : emptyState('Nothing in this corner yet', 'Have a look through another part of my gallery.', 'spiral')}`
       : sold.length ? productCards(sold) : emptyState('More color is on the way', 'I’ll share my past work here as I add it. In the meantime, tell me what you’d like me to make.', 'spiral', textLink('Explore custom creations', '/custom/'))}
       ${hasPortfolio && !category && sold.length ? `<h3 class="archive-subheading">Past shop listings</h3>${productCards(sold)}` : ''}
@@ -804,7 +804,7 @@ function archiveDetail(entry, shares) {
         const caption = photo.caption || (entry.photos.length > 1 ? photo.title : '');
         return `<figure>${mediaAsset(photo, { eager: index === 0, sizes: portraitSizes })}
           <figcaption>${caption ? `<p>${escape(caption)}</p>` : ''}
-            ${textLink(artworkOrderText(photo), shareOrderLink(shares.get('art:' + photo.id)), `${artworkOrderText(photo)} — ${photo.alt}`)}
+            ${textLink('Order From This Photo', shareOrderLink(shares.get('art:' + photo.id)), `Order From This Photo — ${photo.alt}`)}
             ${textLink('Open this photograph', photoSharePath(photo))}
             ${shareTools(shares.get('art:' + photo.id), true)}</figcaption></figure>`;
       }).join('')}</div>
@@ -1136,8 +1136,7 @@ export function pages(importedPhotos = [], { privatePreview = false, publicGalle
     ...[...available, ...sold].map(product => ({ path: productPath(product), active: product.status === 'sold' ? 'gallery' : 'shop', title: product.seoTitle || product.name,
       description: product.seoDescription || product.description, image: product.photos[0].src, body: productDetail(product, shares.get('stock:' + product.slug)), imageAlt: product.photos[0].alt, sharing: 'stock:' + product.slug, structuredData: productSchema(product) })),
     { path: '/artist/', active: 'artist', title: 'Meet the Hippie', description: 'I’m Andrew, the TYE DYE artist behind TYE DYED HIPPIE. Here’s a little about my faith, my work and why I love making things in your colors.', body: artist(artistPhotos, process, byId) },
-    { path: '/gallery/', active: 'gallery', title: 'My Creative Gallery', description: galleryDescription, body: galleryPage(portfolio, undefined, archiveOptions) +
-      '<section class="shell inner-section"><div data-live-listings="references"></div></section>' },
+    { path: '/gallery/', active: 'gallery', title: 'My Creative Gallery', description: galleryDescription, body: galleryPage(portfolio, undefined, archiveOptions) },
     ...availableCategories.map(category => ({
       path: route(`gallery/${category.slug}`), active: 'gallery', title: `${category.name} · Past Creations`,
       description: category.description,
