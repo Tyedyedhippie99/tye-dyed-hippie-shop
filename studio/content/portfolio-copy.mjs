@@ -25,7 +25,7 @@ export const portfolioCopy = {
     description: 'I put Mr. Charlie’s rainbow rings and bright hearts together for these matching family shirts.',
   },
   'gallery-050': {
-    title: 'Mr. Charlie’s & Hearts | Custom Group Collection',
+    title: 'Lisa’s Motley Crew',
     description: 'For this group I used Mr. Charlie rings and hearts, with variations so each person’s shirt had a little character of its own.',
   },
   'gallery-006': {
