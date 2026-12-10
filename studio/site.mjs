@@ -742,6 +742,7 @@ function artInActionGallery(entries, photos, privatePreview) {
   return `<div class="shell inner-section action-page">
     <header class="action-celebration action-page-intro">
       ${artInActionIntro('h1')}
+      <div class="action-home-link">${button('Send my photo', '#send-my-photo', 'action-primary', 'camera')}</div>
     </header>
     <section id="customer-photos" class="action-gallery" aria-label="Customer photo gallery">
       <div id="action-gallery-groups">
@@ -766,7 +767,7 @@ function artInActionGallery(entries, photos, privatePreview) {
     </section>
     <div class="action-letter prose">${paragraphs(artInActionMessage)}</div>
     <div class="action-invitations">
-      <section id="send-my-photo" class="action-invite" aria-labelledby="action-send-title">
+      <section id="send-my-photo" class="action-invite" aria-labelledby="action-send-title" tabindex="-1">
         <h2 id="action-send-title">Already one of my Happy Hippies?</h2>
         <p>Send me a picture of you wearing your TYE DYE! I’d love to feature you in My Art in Action.</p>
         <p id="action-submission-status" role="status">Checking photo submissions…</p>
