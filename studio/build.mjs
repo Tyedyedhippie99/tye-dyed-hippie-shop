@@ -174,9 +174,9 @@ const documents = pages(archive, { privatePreview, publicGallery, sharing: share
 unique(documents.map(page => page.path), 'Page paths');
 const controlFiles = publicGallery ? {
   '_headers': '/*\n  X-Content-Type-Options: nosniff\n/owner/*\n  X-Robots-Tag: noindex, nofollow\n',
-  'robots.txt': `User-agent: *\nDisallow: /owner/\nDisallow: /api/\nSitemap: ${studio.origin}/sitemap.xml\n`,
+  'robots.txt': `User-agent: *\nDisallow: /owner/\nAllow: /api/listings\nDisallow: /api/\nSitemap: ${studio.origin}/sitemap.xml\n`,
   'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${documents.filter(page =>
-    !page.path.startsWith('/owner/') && !page.canonicalPath && page.path !== '/404.html')
+    !page.path.startsWith('/owner/') && !page.noIndex && !page.canonicalPath && page.path !== '/404.html')
     .map(page => `<url><loc>${studio.origin}${page.path}</loc></url>`).join('\n')}\n</urlset>\n`,
 } : {
   '_headers': '/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n',
@@ -228,9 +228,11 @@ await cp(join(assets, 'share-markup.js'), join(worker, 'share-markup.js'));
 await cp(join(assets, 'social-preview.js'), join(worker, 'social-preview.js'));
 await cp(join(assets, 'shop-stock.js'), join(worker, 'shop-stock.js'));
 const template = layout({ title: 'TDH_LISTING_TITLE', description: 'TDH_LISTING_DESCRIPTION', path: '/TDH_LISTING_PATH',
+  canonicalPath: '/TDH_LISTING_CANONICAL', socialPath: '/TDH_LISTING_PATH',
   body: 'TDH_LISTING_BODY', image: '/TDH_LISTING_PHOTO', imageAlt: 'TDH_LISTING_ALT',
   socialTitle: 'TDH_LISTING_SOCIALTITLE', socialProduct: 'TDH_LISTING_SOCIAL', sharing: 'TDH_LISTING_TRACK', active: 'shop' }, { launch: publicGallery });
 await writeFile(join(worker, 'listing-shell.js'), `export const listingShell = ${JSON.stringify(template
+  .replaceAll('https://shop.tyedyedhippie.com/TDH_LISTING_CANONICAL', 'https://shop.tyedyedhippie.comTDH_LISTING_CANONICAL')
   .replaceAll('https://shop.tyedyedhippie.com/TDH_LISTING_PATH', 'https://shop.tyedyedhippie.comTDH_LISTING_PATH')
   .replaceAll('https://shop.tyedyedhippie.com/TDH_LISTING_PHOTO', 'TDH_LISTING_PHOTO'))};\n`);
 const stock = new Map(stockPhotos(products).map(photo => [photo.id, photo]));

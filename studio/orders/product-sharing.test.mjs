@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { handleOrderRequest } from './api.js';
-import { legacyOrderRedirect, listingPage } from './listings.js';
+import { addListingsToSitemap, legacyOrderRedirect, listingPage } from './listings.js';
 import { preserveLegacyReferences } from './references.js';
 import { previewDatabase } from './preview-db.mjs';
 import { paddedPhoto } from '../padded-photo.mjs';
 import { socialListingImage } from './listings.js';
+import { shopOrigin } from '../assets/share-markup.js';
 import { legacyBargainRedirect } from './shop-stock.js';
 
 const origin = 'https://shop.example.test';
@@ -105,6 +106,26 @@ test('stock filters use one existing listing and keep its product category, phot
   assert.deepEqual(await paths(), both);
 });
 
+test('the sitemap includes active product URLs once and excludes private or retired listings', async t => {
+  const { env, request } = await harness(t);
+  const list = async (name, values) => (await (await request('/api/owner/listings', edit({ name, ...values }))).json()).listing;
+  const inStock = await list('In-stock shirt', {});
+  const madeToOrder = await list('Made-to-order shirt', { status: 'sold' });
+  const unavailable = await list('Sold one-of-a-kind shirt', { status: 'sold', oneOfAKind: 'true' });
+  const archived = await list('Archived shirt', { status: 'archived' });
+  const draft = await list('Private draft', { status: 'draft' });
+  const initial = [shopOrigin + '/', shopOrigin + inStock.path];
+  const asset = new Response(`<urlset>${initial.map(url => `<url><loc>${url}</loc></url>`).join('')}</urlset>`, {
+    headers: { 'Content-Type': 'application/xml', ETag: 'static-sitemap' },
+  });
+  const response = await addListingsToSitemap(asset, env);
+  const xml = await response.text();
+  assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), [...initial, shopOrigin + madeToOrder.path]);
+  for (const item of [unavailable, archived, draft]) assert.ok(!xml.includes(item.path));
+  assert.equal(response.headers.get('Content-Type'), 'application/xml');
+  assert.equal(response.headers.get('ETag'), null);
+});
+
 test('owner listings have stable links, public photo previews and separate draft access', async t => {
   const { request, env } = await harness(t);
   assert.equal((await request('/api/owner/listings', edit(), false)).status, 403);
@@ -115,7 +136,8 @@ test('owner listings have stable links, public photo previews and separate draft
   const oldPhoto = listing.photos[0];
   assert.equal((await request(oldPhoto.src, undefined, false)).headers.get('content-type'), 'image/jpeg');
   const read = new Request(origin + listing.path);
-  const shell = 'TDH_LISTING_TITLE TDH_LISTING_DESCRIPTION TDH_LISTING_PATH TDH_LISTING_PHOTO TDH_LISTING_SOCIAL TDH_LISTING_BODY';
+  const shell = 'TDH_LISTING_TITLE TDH_LISTING_DESCRIPTION TDH_LISTING_PHOTO TDH_LISTING_SOCIAL TDH_LISTING_BODY' +
+    `<link rel="canonical" href="${shopOrigin}TDH_LISTING_CANONICAL"><meta property="og:url" content="${shopOrigin}TDH_LISTING_PATH">`;
   const page = await (await listingPage(read, env, listing.path, shell)).text();
   assert.match(page, /72\.00/);
   assert.match(page, new RegExp(oldPhoto.id));
@@ -128,6 +150,8 @@ test('owner listings have stable links, public photo previews and separate draft
   assert.equal((await request(oldPhoto.src, undefined, false)).status, 200);
   const historical = listing.path + oldPhoto.id + '/';
   const olderPage = await (await listingPage(new Request(origin + historical), env, historical, shell)).text();
+  assert.ok(olderPage.includes(`<link rel="canonical" href="${shopOrigin}${listing.path}">`));
+  assert.ok(olderPage.includes(`<meta property="og:url" content="${shopOrigin}${historical}">`));
   assert.match(olderPage, /Sold out/);
   assert.match(olderPage, /Order This Design/);
   assert.match(olderPage, new RegExp(oldPhoto.id));

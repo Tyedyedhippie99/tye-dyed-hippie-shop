@@ -17,7 +17,10 @@ const statuses = {
 const variations = 'Every piece is dyed by hand. I can use this photo for inspiration and work in the colors you choose. Your finished piece will have its own variations.';
 const listingRows = `SELECT l.*, s.stock_type, p.one_of_a_kind FROM shop_listings l
   LEFT JOIN shop_listing_stock s ON l.id = s.listing_id LEFT JOIN shop_tracker_policy p ON l.id = p.listing_id`;
-
+const availableListings = "l.status = 'available' AND l.quantity > 0";
+const shirtIds = reproducibleShirtTypes.map(id => "'" + id + "'").join(',');
+const reorderableListings = `l.status IN ('reference','sold') AND COALESCE(p.one_of_a_kind, 0) = 0
+    AND (l.custom = 1 OR l.product IN (${shirtIds}))`;
 
 function listRecord(row) {
   const photos = JSON.parse(row.photo_ids).map(photo => ({
@@ -162,6 +165,7 @@ export async function listingPage(request, env, pathname, shell) {
     item.priceMinor == null ? '' : `<meta property="product:price:amount" content="${(item.priceMinor / 100).toFixed(2)}"><meta property="product:price:currency" content="USD">`,
   ].join('');
   const meta = { TDH_LISTING_TITLE: html(item.name), TDH_LISTING_DESCRIPTION: html(description), TDH_LISTING_PATH: html(path),
+    TDH_LISTING_CANONICAL: html(item.path),
     TDH_LISTING_TRACK: html(item.trackId), TDH_LISTING_PHOTO: html(image), TDH_LISTING_ALT: html(photo.alt), TDH_LISTING_SOCIAL: social,
     TDH_LISTING_SOCIALTITLE: html(productShareTitle(item.name, item.size, displayPrice)),
     TDH_LISTING_BODY: listingBody(item, photo, price, path) };
@@ -194,9 +198,7 @@ export async function catalogListings(request, env) {
   const requestedStock = params.get('stock');
   const stock = stockTypes.some(([type]) => type === requestedStock) ? requestedStock : requestedCategory === bargainStock ? bargainStock : '';
   const references = params.get('collection') === 'references';
-  const shirtIds = reproducibleShirtTypes.map(id => "'" + id + "'").join(',');
-  const status = references ? `l.status IN ('reference','sold') AND COALESCE(p.one_of_a_kind, 0) = 0
-    AND (l.custom = 1 OR l.product IN (${shirtIds}))` : "l.status = 'available' AND l.quantity > 0";
+  const status = references ? reorderableListings : availableListings;
   const { results } = await db.prepare(`${listingRows} WHERE ${status} AND (? = '' OR l.category = ?)
     AND (? = '' OR COALESCE(s.stock_type, CASE l.category WHEN 'bargain-bin' THEN 'bargain-bin' ELSE 'regular' END) = ?)
     ORDER BY l.created_at DESC, l.id DESC ${references ? 'LIMIT 48' : ''}`).bind(category, category, stock, stock).all();
@@ -206,6 +208,22 @@ export async function catalogListings(request, env) {
       ...(item.stockType === bargainStock && { size: item.size, description: item.description }),
       price: item.status === 'available' && item.priceMinor != null ? moneyUSD(item.priceMinor) : item.availability };
   }) });
+}
+
+export async function addListingsToSitemap(asset, env) {
+  if (!asset.ok || !env.ORDERS_DB) return asset;
+  const { results } = await env.ORDERS_DB.prepare(`SELECT l.slug FROM shop_listings l
+    LEFT JOIN shop_tracker_policy p ON l.id = p.listing_id
+    WHERE (${availableListings}) OR (${reorderableListings}) ORDER BY l.slug`).all();
+  const xml = await asset.clone().text();
+  const urls = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]));
+  const additions = results.filter(row => row.slug.length <= 80 && slug.test(row.slug))
+    .map(row => shopOrigin + listingPath(row.slug)).filter(url => !urls.has(url));
+  if (!additions.length) return asset;
+  const headers = new Headers(asset.headers);
+  for (const name of ['content-length', 'content-encoding', 'etag', 'last-modified']) headers.delete(name);
+  headers.set('Cache-Control', 'public, max-age=60');
+  return new Response(xml.replace('</urlset>', additions.map(url => `<url><loc>${url}</loc></url>\n`).join('') + '</urlset>'), { headers });
 }
 
 async function editListing(request, env) {

@@ -77,7 +77,7 @@ function audioControl() {
 }
 
 export function layout({ title, description, path, active, body, image, structuredData, script, module, sharing, imageAlt, socialProduct,
-  socialPreview, socialTitle, noIndex, canonicalPath = path }, { launch = false } = {}) {
+  socialPreview, socialTitle, noIndex, canonicalPath = path, socialPath = canonicalPath }, { launch = false } = {}) {
   const fullTitle = title === studio.name ? `${title} | Handmade TYE DYE & Wearable Art` : `${title} | ${studio.name}`;
   const canonical = new URL(canonicalPath, studio.origin).href;
   const socialImage = socialPreview || image ? new URL(socialPreview || image, studio.origin).href : '';
@@ -94,7 +94,7 @@ export function layout({ title, description, path, active, body, image, structur
   <meta property="og:site_name" content="${studio.name}">
   <meta property="og:title" content="${escape(socialTitle || fullTitle)}">
   <meta property="og:description" content="${escape(description)}">
-  <meta property="og:url" content="${escape(canonical)}">
+  <meta property="og:url" content="${escape(new URL(socialPath, studio.origin).href)}">
   <meta property="og:type" content="${structuredData || socialProduct ? 'product' : 'website'}">
   ${socialImage ? `<meta property="og:image" content="${escape(socialImage)}">` : ''}
   ${socialPreview ? `<meta property="og:image:width" content="${socialWidth}"><meta property="og:image:height" content="${socialHeight}"><meta property="og:image:type" content="image/jpeg">` : ''}
