@@ -1,6 +1,7 @@
 import { apparelSync } from './tracker.js';
 import { checkOwner, checkTurnstile } from './access.js';
 import { currentPricing, pricedOrder, pricingRoute } from './pricing-store.js';
+import { surpriseModes } from './pricing.js';
 import { handleArtInAction } from './art-in-action.js';
 import { listingApi, listingImageData, listingReference } from './listings.js';
 import { imageType, preserveLegacyReferences, referenceImage, referenceStatements, referenceUrl } from './references.js';
@@ -163,9 +164,23 @@ async function orderRoute(request, env, services) {
   requireInput(services.demo || (typeof token === 'string' && await checkTurnstile(token, env, env.SITE_ORIGIN)),
     'Please complete the spam check and try again.');
   const pricing = env.ORDER_CATALOG.priced ? await currentPricing(env) : null;
+  const surprise = value(form, 'surprise', 'Surprise Me option', 20, false);
+  if (surprise) {
+    requireInput(pricing && Object.hasOwn(surpriseModes, surprise) && !form.get('listing'), 'Choose a valid Surprise Me option.');
+    form.set('product', 'shirt');
+    form.set('design', 'standard');
+    form.set('quantity', '1');
+    for (const key of ['intent', 'collection', 'inspiration', 'colors', 'placement', 'references', 'extraPairs']) form.delete(key);
+  }
   const reference = await listingReference(env, value(form, 'listing', 'original listing', 120, false),
     value(form, 'inspiration', 'inspiration photograph', 64, false), value(form, 'intent', 'request type', 12, false));
   const { customer, details } = orderInput(form, env.ORDER_CATALOG, pricing, reference);
+  if (surprise) {
+    details.surprise = surprise;
+    details.designId = 'artist-choice';
+    details.designName = surpriseModes[surprise];
+    details.attribution.listing = 'offer:surprise-' + surprise;
+  }
   const inStock = isStockOrder(details);
   const files = inStock ? [] : await orderPhotos(form, 'references');
   const id = 'TDH-' + crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();

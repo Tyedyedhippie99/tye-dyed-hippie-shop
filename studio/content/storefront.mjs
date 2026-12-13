@@ -17,7 +17,7 @@ export const matchingHearts = {
     'Two Shirts. One Heart.',
     'Stand beside the one you love, put your arms around each other, and bring your two hearts together.',
     'Choose your favorite colors and individual shirt sizes, and I would love to make a pair special for you!',
-    'Perfect for couples, weddings, anniversaries, Valentine’s Day or simply celebrating your love for one another.',
+    'Perfect for anniversaries, weddings, engagements, Valentine’s Day or simply celebrating your love for one another.',
   ],
   examples: [
     { name: 'See the shirts worn together', photos: [

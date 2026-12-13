@@ -111,7 +111,7 @@ async function allocate(db, request) {
     ]);
     return json({ changed: restored.meta.changes > 0 });
   }
-  if (existing || details.originalListing?.intent === 'ready' ||
+  if (existing || details.surprise || details.originalListing?.intent === 'ready' ||
       !['Details and Price Confirmed'].includes(management.productionStatus) || management.outcome !== 'Open' ||
       details.colors || details.placement || details.special || !details.size ||
       !Number.isSafeInteger(details.quantity) || details.quantity <= 0) return json({ changed: false });

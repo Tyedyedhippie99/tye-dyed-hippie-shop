@@ -198,14 +198,25 @@ export async function catalogListings(request, env) {
   const requestedStock = params.get('stock');
   const stock = stockTypes.some(([type]) => type === requestedStock) ? requestedStock : requestedCategory === bargainStock ? bargainStock : '';
   const references = params.get('collection') === 'references';
+  const fresh = params.get('collection') === 'fresh';
   const status = references ? reorderableListings : availableListings;
   const { results } = await db.prepare(`${listingRows} WHERE ${status} AND (? = '' OR l.category = ?)
     AND (? = '' OR COALESCE(s.stock_type, CASE l.category WHEN 'bargain-bin' THEN 'bargain-bin' ELSE 'regular' END) = ?)
-    ORDER BY l.created_at DESC, l.id DESC ${references ? 'LIMIT 48' : ''}`).bind(category, category, stock, stock).all();
+    ${fresh ? 'AND json_array_length(l.photo_ids) > 0' : ''}
+    ORDER BY l.created_at DESC, l.id DESC ${fresh ? 'LIMIT 4' : references ? 'LIMIT 48' : ''}`).bind(category, category, stock, stock).all();
   return json({ listings: results.map(row => {
     const item = listRecord(row);
+    const front = item.photos.find(photo => /\bfront view\b|\bfront of\b|\bfront$/i.test(photo.alt)) || item.photos[0];
+    const back = item.photos.find(photo => photo !== front && /\b(back|rear) view\b|\b(back|rear) of\b|\b(back|rear)$/i.test(photo.alt))
+      || item.photos.find(photo => photo !== front);
     return { path: item.path, name: item.name, image: item.photos[0]?.src, alt: item.photos[0]?.alt,
       ...(item.stockType === bargainStock && { size: item.size, description: item.description }),
+      ...(fresh && {
+        size: item.size,
+        photos: [front, back].filter(Boolean).map(({ src, alt, width, height }) => ({ src, alt, width, height })),
+        ready: orderUrl(item, front, 'ready'),
+        custom: item.custom ? orderUrl(item, front) : null,
+      }),
       price: item.status === 'available' && item.priceMinor != null ? moneyUSD(item.priceMinor) : item.availability };
   }) });
 }

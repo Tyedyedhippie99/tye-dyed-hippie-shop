@@ -1,5 +1,5 @@
-import { orderReferral } from './sharing.js?v=3';
-import { isSleeveChoiceShirt, moneyUSD, priceEstimate, priceLabel, priceRule, shirtSleeveOptions } from './pricing.js?v=2';
+import { orderReferral } from './sharing.js?v=5';
+import { isSleeveChoiceShirt, moneyUSD, priceEstimate, priceLabel, priceRule, shirtSleeveOptions, surpriseModes } from './pricing.js?v=3';
 
 const form = document.querySelector('#custom-order');
 const availability = document.querySelector('#custom-availability');
@@ -220,6 +220,8 @@ function loadChallenge(sitekey) {
 
 async function prepareForm() {
   const query = new URLSearchParams(location.search);
+  const requestedSurprise = query.get('surprise');
+  const surprise = !query.has('listing') && Object.hasOwn(surpriseModes, requestedSurprise) ? requestedSurprise : '';
   const linked = new URLSearchParams();
   if (query.has('listing')) for (const field of ['listing', 'photo', 'intent']) {
     if (query.has(field)) linked.set(field, query.get(field));
@@ -237,7 +239,8 @@ async function prepareForm() {
   reference = config.reference;
   form.elements.listing.value = linked.get('listing') || '';
   form.elements.intent.value = reference?.intent || '';
-  const linkedPhoto = catalog.photos.find(photo => photo.id === query.get('photo'));
+  form.elements.surprise.value = surprise;
+  const linkedPhoto = surprise ? null : catalog.photos.find(photo => photo.id === query.get('photo'));
   fixedPhoto = reference?.photo || linkedPhoto;
   if (reference?.intent === 'ready') {
     for (const section of form.querySelectorAll('[data-custom-only]')) {
@@ -255,14 +258,26 @@ async function prepareForm() {
       : `${moneyUSD(reference.priceMinor)} each`;
     showEstimate();
   } else {
-    const initialDesign = query.get('design') || reference?.design || linkedPhoto?.design;
-    const initialProduct = query.get('product') || reference?.product || linkedPhoto?.product;
+    const initialDesign = surprise ? 'standard' : query.get('design') || reference?.design || linkedPhoto?.design;
+    const initialProduct = surprise ? 'shirt' : query.get('product') || reference?.product || linkedPhoto?.product;
     options(product, Object.entries(pricing.book.products).filter(([, item]) => item.available !== false)
       .map(([id, { name }]) => [id, name]), initialProduct, 'Choose a product');
-    selectProduct(query.get('collection') || reference?.collection || '', initialDesign);
+    selectProduct(surprise ? '' : query.get('collection') || reference?.collection || '', initialDesign);
     if (reference && initialProduct === 'other') form.elements.otherProduct.value = reference.name;
   }
-  orderPhotos(query.get('photo'));
+  if (surprise) {
+    for (const section of form.querySelectorAll('[data-surprise-hide]')) {
+      section.hidden = true;
+      const inputs = section.querySelectorAll('input, select, textarea');
+      for (const input of inputs) input.disabled = true;
+    }
+    document.querySelector('#custom-order-heading').textContent = surpriseModes[surprise];
+    document.querySelector('#surprise-order-help').hidden = false;
+    document.querySelector('#order-notes-label').textContent = surprise === 'relationship' ? 'How do we know each other? (optional)' : 'Order notes (optional)';
+    form.elements.special.placeholder = '';
+    document.querySelector('#order-contact-help').textContent = 'I’ll use your contact details to follow up about your request.';
+    submit.firstChild.textContent = 'Send my surprise request ';
+  } else orderPhotos(query.get('photo'));
   setDestination();
   availability.textContent = demo ? 'Private test preview. Use sample information only. Email is captured locally.' : '';
   form.hidden = false;

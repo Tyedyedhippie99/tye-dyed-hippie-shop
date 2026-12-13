@@ -1,5 +1,9 @@
 export const shippingMessage = 'All prices are plus shipping. I’ll confirm your shipping costs along with your personalized order details before I begin creating your artwork.';
 export const paymentHeadline = 'No Deposits. No Upfront Payment. See Your Finished Creation Before You Pay.';
+export const surpriseModes = Object.freeze({
+  imagination: 'Let My Imagination Run Wild!',
+  relationship: 'How Well Does the Hippie Know You?',
+});
 
 const apparelSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
 const shirtDesigns = { standard: 0, hearts: 0, spiral: 0, 'lost-universe': 0, 'lost-universe-stars': 500,

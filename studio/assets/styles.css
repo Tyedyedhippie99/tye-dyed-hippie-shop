@@ -662,6 +662,50 @@ p.made-to-order { display: flex; align-items: center; gap: .41rem; color: var(--
 .referral-report { overflow-x: auto; }
 .referral-report td, .referral-report th { padding: .4rem .6rem; text-align: left; }
 .production-sheet { display: none; }
+.art-order-steps {
+  padding: .9rem 1rem;
+  margin-block: 1rem;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--purple);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: .92rem;
+}
+.art-order-steps :is(h2, h3) { font-size: 1.4rem; margin: 0; }
+.art-order-steps p { margin: .4rem 0 0; }
+.art-order-steps ol { margin: .3rem 0; padding-inline-start: 1.35rem; }
+.fresh-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.fresh-card > .fresh-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  background: var(--mat);
+}
+.fresh-card > .fresh-photos.single { grid-template-columns: minmax(0, 1fr); }
+.fresh-card .fresh-photos img { width: 100%; height: clamp(130px, 27vw, 260px); aspect-ratio: auto; object-fit: contain; }
+.fresh-card .product-card-copy { overflow-wrap: anywhere; }
+.fresh-card .product-card-copy > * + * { margin-top: .4rem; }
+.fresh-card .text-link { margin-inline-start: .6rem; }
+.surprise-promise, .valentine-banner { padding: .85rem 1rem; border-radius: var(--radius); background: var(--pink); }
+.surprise-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.surprise-grid article, .song-feature, .signature-story {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.surprise-grid .surprise-relationship { border-color: var(--purple); background: var(--lavender); }
+.surprise-grid h3, .valentine-banner h2, .song-feature :is(h2, h3) { margin-top: 0; }
+.valentine-banner, .song-feature, .signature-story { margin-block: 1.5rem; }
+.action-home-link { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4rem 1rem; }
+@media (max-width: 640px) {
+  .surprise-grid, .fresh-grid { grid-template-columns: minmax(0, 1fr); }
+  .fresh-card .text-link { margin-inline-start: .35rem; }
+}
 @media print {
   body:has(.production-sheet) * { visibility: hidden; }
   body:has(.production-sheet) :is(.production-sheet, .production-sheet *) { visibility: visible; }

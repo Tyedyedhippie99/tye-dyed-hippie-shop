@@ -193,7 +193,22 @@ document.addEventListener('click', async event => {
   }
 });
 
+function freshCard(item) {
+  return `<article class="product-card fresh-card">
+    <a class="fresh-photos${item.photos.length === 1 ? ' single' : ''}" href="${html(item.path)}" aria-label="See ${html(item.name)}">
+      ${item.photos.map(photo => `<img src="${html(photo.src)}" alt="${html(photo.alt)}" width="${html(photo.width)}" height="${html(photo.height)}" loading="lazy" decoding="async">`).join('')}
+    </a>
+    <div class="product-card-copy">
+      <h3><a href="${html(item.path)}">${html(item.name)}</a></h3>
+      <p>${html(item.price)}${item.size ? ` · Size ${html(item.size)}` : ''}</p>
+      <a class="button" href="${html(item.ready)}" aria-label="Request this finished piece — ${html(item.name)}">Request this finished piece</a>
+      ${item.custom ? `<a class="text-link" href="${html(item.custom)}" aria-label="Ask for one like it — ${html(item.name)}">Ask for one like it</a>` : ''}
+    </div>
+  </article>`;
+}
+
 for (const element of document.querySelectorAll('[data-live-listings]')) {
+  const fresh = element.dataset.liveListings === 'fresh';
   const options = new URLSearchParams();
   if (element.dataset.category) options.set('category', element.dataset.category);
   if (element.dataset.liveListings) options.set('collection', element.dataset.liveListings);
@@ -219,10 +234,14 @@ for (const element of document.querySelectorAll('[data-live-listings]')) {
   }).then(({ listings }) => {
     if (message) {
       message.hidden = hasStaticItems || listings.length > 0;
-      message.textContent = stock === 'regular' ? 'There are no finished regular-stock pieces right now. Pick a design from the gallery and I can make one for you.'
+      message.textContent = fresh ? 'I’ll post my newest pieces here as they’re ready.' : stock === 'regular' ? 'There are no finished regular-stock pieces right now. Pick a design from the gallery and I can make one for you.'
         : stock === bargainStock ? 'There are no Bargain Bin pieces available right now.' : 'There are no finished pieces listed here right now.';
     }
     if (!listings.length) return;
+    if (fresh) {
+      element.insertAdjacentHTML('afterbegin', `<div class="fresh-grid">${listings.map(freshCard).join('')}</div>`);
+      return;
+    }
     const referenceShelf = element.closest('[data-reference-shelf]');
     if (referenceShelf) referenceShelf.hidden = false;
     element.insertAdjacentHTML('afterbegin', `<div class="product-grid">${listings.map(item => `<article class="product-card"><a href="${html(item.path)}">

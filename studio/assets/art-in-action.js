@@ -40,7 +40,7 @@ async function showFeatured(container, useViewer) {
     link.append(previewImage(photo));
     return link;
   });
-  container.replaceChildren(...[...approved, ...samples].slice(0, 6));
+  container.replaceChildren(...[...approved, ...samples].slice(0, useViewer ? 6 : 4));
   container.hidden = false;
 }
 

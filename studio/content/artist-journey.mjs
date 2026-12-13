@@ -10,6 +10,14 @@ export const artistJourney = {
   // Add verified family, historical, or vehicle photo IDs to the relevant chapter as Andrew supplies them.
   chapters: [
     {
+      id: 'the-hippies-comeback',
+      title: 'The Hippie’s Comeback',
+      paragraphs: [
+        'I’m back at the dye table, and one of my favorite parts is getting to reconnect with people I’ve known for years. I don’t have business relationships. I have relationships.',
+      ],
+      photoIds: [],
+    },
+    {
       id: 'two-old-hippies',
       title: 'Two Old Hippies With a Dream',
       paragraphs: [

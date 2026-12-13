@@ -15,14 +15,15 @@ function signedUpEmail(order, kind, env) {
     `Name: ${customer.name}`, `Email: ${customer.email}`, `Phone: ${customer.phone}`,
     `Preferred contact: ${customer.contact}`,
   ];
-  const design = details.designName;
   const estimate = details.pricing;
   const dollars = amount => '$' + (amount / 100).toFixed(2);
   const savedImage = order.reference_token && new URL(referenceUrl(order.reference_token), env.SITE_ORIGIN).href;
   const artwork = details.photo ? [details.photo.pair, details.photo.title || details.photo.alt,
     'Photo ID ' + details.photo.id, savedImage || new URL(details.photo.src, env.SITE_ORIGIN)].filter(Boolean).join('\n') : 'No photograph selected';
+  const artworkDetails = ready ? [`Item photo: ${artwork}`] : details.surprise
+    ? [`Surprise Me: ${details.designName}`] : [`Signature design: ${details.designName}`, `Inspiration: ${artwork}`];
   const response = [
-    `Request: ${order.id}`, ...(ready ? [`Item photo: ${artwork}`] : [`Signature design: ${design}`, `Inspiration: ${artwork}`]),
+    `Request: ${order.id}`, ...artworkDetails,
     ...(details.originalListing ? [`Original listing: ${details.originalListing.name}`, `Listing ID: ${details.originalListing.id}`] : []),
     `Product: ${details.product}`,
     ...(details.collectionName ? [`Collection: ${details.collectionName}`] : []),
@@ -34,13 +35,15 @@ function signedUpEmail(order, kind, env) {
     ...(estimate?.subtotal != null ? [`${ready ? 'Product' : 'Estimated product'} subtotal: ${dollars(estimate.subtotal)} before shipping and any tax`] : []),
     ...(details.destination ? [`Shipping destination: ${details.destination}`] : []),
     ...(ready ? (details.special ? [`Order notes: ${details.special}`] : []) : [
-      `Colors: ${details.colors || 'No preference'}`, ...(details.placement ? [`Color placement: ${details.placement}`] : []),
-      `Special requests: ${details.special || 'None'}`, `Desired date: ${details.desiredDate || 'Flexible'}`, `Preferred payment: ${details.payment}`,
+      ...(!details.surprise ? [`Colors: ${details.colors || 'No preference'}`] : []),
+      ...(details.placement ? [`Color placement: ${details.placement}`] : []),
+      `${details.surprise ? 'Order notes' : 'Special requests'}: ${details.special || 'None'}`, `Desired date: ${details.desiredDate || 'Flexible'}`, `Preferred payment: ${details.payment}`,
     ]),
     `Fulfillment: ${details.fulfillment}`,
   ];
   const opening = ready ? 'Thanks for requesting this piece. I’ll confirm availability, shipping or pickup, applicable taxes, and payment arrangements.'
-    : 'Thanks for telling me what you’d like me to make! I’ll get in touch so we can talk about the design, the price and when it might be ready.';
+    : details.surprise ? 'Thanks for trusting me with a surprise! I’ll confirm the details and show you your finished artwork before you pay.'
+      : 'Thanks for telling me what you’d like me to make! I’ll get in touch so we can talk about the design, the price and when it might be ready.';
   const text = owner
     ? [...requester, '', ...response, '', `Review the request and private reference photos: ${new URL('/owner/', env.SITE_ORIGIN)}?request=${order.id}`].join('\n')
     : [`Hi ${customer.name},`, '', opening, '', ...response,

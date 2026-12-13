@@ -47,6 +47,11 @@ export const studio = {
   socialLinks: [],
   testimonials: [],
   soundtrack: null,
+  song: {
+    title: 'Only a Prayer Away',
+    intro: 'I wrote the words to this song, and with the help of AI, those words were brought to life through music. The singing voice and musical arrangement aren’t mine, but the message comes from my heart.',
+    videoUrl: '',
+  },
 };
 
 export const categories = [

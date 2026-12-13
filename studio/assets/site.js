@@ -30,3 +30,9 @@ document.addEventListener('click', event => {
 });
 
 matchMedia('(max-width: 1170px)').addEventListener('change', () => setMenu(false));
+
+const valentineBanner = document.querySelector('[data-valentine-banner]');
+if (valentineBanner) {
+  const date = new Date();
+  valentineBanner.hidden = !(date.getMonth() === 0 || (date.getMonth() === 1 && date.getDate() <= 14));
+}
